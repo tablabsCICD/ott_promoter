@@ -1,0 +1,100 @@
+Flutter crash report.
+Please report a bug at https://github.com/flutter/flutter/issues.
+
+## command
+
+flutter run
+
+## exception
+
+ProcessPackageException: ProcessException: Failed to find "/Users/shivrajechaudhari/development/flutter/bin/cache/dart-sdk/bin/dartaotruntime" in the search path.
+  Command: /Users/shivrajechaudhari/development/flutter/bin/cache/dart-sdk/bin/dartaotruntime 
+
+```
+#0      LocalProcessManager.start (package:process/src/interface/local_process_manager.dart:56:7)
+#1      ErrorHandlingProcessManager.start.<anonymous closure> (package:flutter_tools/src/base/error_handling_io.dart:651:26)
+#2      _run (package:flutter_tools/src/base/error_handling_io.dart:511:20)
+#3      ErrorHandlingProcessManager.start (package:flutter_tools/src/base/error_handling_io.dart:649:12)
+#4      DefaultResidentCompiler._compile (package:flutter_tools/src/compile.dart:883:37)
+#5      DefaultResidentCompiler._recompile (package:flutter_tools/src/compile.dart:757:14)
+#6      _RecompileRequest._run (package:flutter_tools/src/compile.dart:426:84)
+#7      _CompilationRequest.run (package:flutter_tools/src/compile.dart:399:30)
+#8      DefaultResidentCompiler._handleCompilationRequest (package:flutter_tools/src/compile.dart:808:23)
+#9      _rootRunUnary (dart:async/zone.dart:1538:47)
+#10     _CustomZone.runUnary (dart:async/zone.dart:1429:19)
+#11     _CustomZone.runUnaryGuarded (dart:async/zone.dart:1329:7)
+#12     _BufferingStreamSubscription._sendData (dart:async/stream_impl.dart:381:11)
+#13     _DelayedData.perform (dart:async/stream_impl.dart:573:14)
+#14     _PendingEvents.handleNext (dart:async/stream_impl.dart:678:11)
+#15     _PendingEvents.schedule.<anonymous closure> (dart:async/stream_impl.dart:649:7)
+#16     _rootRun (dart:async/zone.dart:1517:47)
+#17     _CustomZone.run (dart:async/zone.dart:1422:19)
+#18     _CustomZone.runGuarded (dart:async/zone.dart:1321:7)
+#19     _CustomZone.bindCallbackGuarded.<anonymous closure> (dart:async/zone.dart:1362:23)
+#20     _rootRun (dart:async/zone.dart:1525:13)
+#21     _CustomZone.run (dart:async/zone.dart:1422:19)
+#22     _CustomZone.runGuarded (dart:async/zone.dart:1321:7)
+#23     _CustomZone.bindCallbackGuarded.<anonymous closure> (dart:async/zone.dart:1362:23)
+#24     _microtaskLoop (dart:async/schedule_microtask.dart:40:21)
+#25     _startMicrotaskLoop (dart:async/schedule_microtask.dart:49:5)
+#26     _runPendingImmediateCallback (dart:isolate-patch/isolate_patch.dart:127:13)
+#27     _RawReceivePort._handleMessage (dart:isolate-patch/isolate_patch.dart:194:5)
+```
+
+## flutter doctor
+
+```
+[33m[!][39m Flutter (Channel stable, 3.32.1, on macOS 15.5 24F74 darwin-arm64, locale en-US) [374ms]
+    [32m•[39m Flutter version 3.32.1 on channel stable at /Users/shivrajechaudhari/development/flutter
+    [33m![39m Warning: `flutter` on your path resolves to /Users/shivrajechaudhari/Development/flutter/bin/flutter, which is not inside
+      your current Flutter SDK checkout at /Users/shivrajechaudhari/development/flutter. Consider adding
+      /Users/shivrajechaudhari/development/flutter/bin to the front of your path.
+    [33m![39m Warning: `dart` on your path resolves to /Users/shivrajechaudhari/Development/flutter/bin/dart, which is not inside your
+      current Flutter SDK checkout at /Users/shivrajechaudhari/development/flutter. Consider adding
+      /Users/shivrajechaudhari/development/flutter/bin to the front of your path.
+    [32m•[39m Upstream repository https://github.com/flutter/flutter.git
+    [32m•[39m Framework revision b25305a883 (6 days ago), 2025-05-29 10:40:06 -0700
+    [32m•[39m Engine revision 1425e5e9ec
+    [32m•[39m Dart version 3.8.1
+    [32m•[39m DevTools version 2.45.1
+    [32m•[39m If those were intentional, you can disregard the above warnings; however it is recommended to use "git" directly to perform
+      update checks and upgrades.
+
+[32m[✓][39m Android toolchain - develop for Android devices (Android SDK version 35.0.0) [3.9s]
+    [32m•[39m Android SDK at /Users/shivrajechaudhari/Library/Android/sdk
+    [32m•[39m Platform android-35, build-tools 35.0.0
+    [32m•[39m Java binary at: /Applications/Android Studio.app/Contents/jbr/Contents/Home/bin/java
+      This is the JDK bundled with the latest Android Studio installation on this machine.
+      To manually set the JDK path, use: `flutter config --jdk-dir="path/to/jdk"`.
+    [32m•[39m Java version OpenJDK Runtime Environment (build 21.0.3+-79915917-b509.11)
+    [32m•[39m All Android licenses accepted.
+
+[32m[✓][39m Xcode - develop for iOS and macOS (Xcode 16.4) [1,714ms]
+    [32m•[39m Xcode at /Applications/Xcode.app/Contents/Developer
+    [32m•[39m Build 16F6
+    [32m•[39m CocoaPods version 1.16.2
+
+[32m[✓][39m Chrome - develop for the web [7ms]
+    [32m•[39m Chrome at /Applications/Google Chrome.app/Contents/MacOS/Google Chrome
+
+[32m[✓][39m Android Studio (version 2024.2) [6ms]
+    [32m•[39m Android Studio at /Applications/Android Studio.app/Contents
+    [32m•[39m Flutter plugin can be installed from:
+      🔨 https://plugins.jetbrains.com/plugin/9212-flutter
+    [32m•[39m Dart plugin can be installed from:
+      🔨 https://plugins.jetbrains.com/plugin/6351-dart
+    [32m•[39m Java version OpenJDK Runtime Environment (build 21.0.3+-79915917-b509.11)
+
+[32m[✓][39m VS Code (version 1.100.2) [4ms]
+    [32m•[39m VS Code at /Applications/Visual Studio Code.app/Contents
+    [32m•[39m Flutter extension version 3.112.0
+
+[32m[✓][39m Connected device (2 available) [6.9s]
+    [32m•[39m macOS (desktop) • macos  • darwin-arm64   • macOS 15.5 24F74 darwin-arm64
+    [32m•[39m Chrome (web)    • chrome • web-javascript • Google Chrome 137.0.7151.57
+
+[32m[✓][39m Network resources [624ms]
+    [32m•[39m All expected network resources are available.
+
+[33m![39m Doctor found issues in 1 category.
+```

@@ -1,0 +1,114 @@
+import 'package:flutter/material.dart';
+import 'package:promoter_ott/app/config/routes/route_generator.dart';
+import 'package:promoter_ott/app/config/routes/routes.dart';
+import 'package:promoter_ott/app/provider/PromoterProvider.dart';
+import 'package:promoter_ott/app/provider/count_dashboard_provider.dart';
+import 'package:promoter_ott/app/provider/graph_provider.dart';
+import 'package:promoter_ott/app/provider/language_provider.dart';
+import 'package:promoter_ott/app/provider/location_filter_provider.dart';
+import 'package:promoter_ott/app/provider/promoter_list_provider.dart';
+import 'package:promoter_ott/app/provider/settlement_provider.dart';
+import 'package:promoter_ott/app/provider/summary_access_provider.dart';
+import 'package:promoter_ott/app/provider/themeProvider.dart';
+import 'package:promoter_ott/app/provider/ticket_raised_provider.dart';
+import 'package:promoter_ott/app/provider/transactionProvider.dart';
+import 'package:promoter_ott/app/provider/user_list_provider.dart';
+import 'package:promoter_ott/app/provider/user_provider.dart';
+import 'package:promoter_ott/app/ui/pages/sign%20in%20page/SplashScreen.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:universal_html/js.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // Initialize SharedPreferences
+  final prefs = await SharedPreferences.getInstance();
+
+  // Check theme preference
+  final themeBool = prefs.getBool("isDark") ?? true;
+
+  // Check if user is logged in
+  final isLoggedIn = prefs.getBool("isLoggedIn") ?? false;
+
+  // Initialize Firebase
+
+  runApp(
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider(
+          create: (_) => ThemeProvider(isDark: themeBool),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => PromoterProvider(PromoterLevel.National),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => UserProvider(),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => CountDashboardProvider(),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => UserListProvider(),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => PromoterListProvider(),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => LanguageProvider(),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => SettlementProvider(),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => TransactionProvider(),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => TicketRaisedProvider(),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => GraphProvider(),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => LocationFilterProvider(),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => SummaryAccessProvider(),
+        ),
+      ],
+      child: MyApp(
+        isLoggedIn: isLoggedIn,
+      ),
+    ),
+  );
+}
+
+class MyApp extends StatelessWidget {
+  final bool isLoggedIn;
+
+  const MyApp({super.key, required this.isLoggedIn});
+
+  @override
+  Widget build(BuildContext context) {
+    return Consumer<ThemeProvider>(
+      builder: (context, ThemeProvider themeNotifier, child) {
+        return MaterialApp(
+          theme: themeNotifier.getTheme,
+          debugShowCheckedModeBanner: false,
+          onGenerateRoute: RouteGenerator.generateRoute,
+          initialRoute: AppRoutes.entry,
+          onGenerateInitialRoutes: (initialRoute) {
+            return [
+              MaterialPageRoute(
+                builder: (_) => SplashScreen(
+                  isLoggedIn: isLoggedIn,
+                ),
+                settings: RouteSettings(name: AppRoutes.entry),
+              )
+            ];
+          },
+        );
+      },
+    );
+  }
+}

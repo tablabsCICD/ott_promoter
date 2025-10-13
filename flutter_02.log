@@ -1,0 +1,85 @@
+Flutter crash report.
+Please report a bug at https://github.com/flutter/flutter/issues.
+
+## command
+
+flutter run
+
+## exception
+
+ShaderCompilerException: ShaderCompilerException: The impellerc utility is missing at "/Users/shivrajechaudhari/development/flutter/bin/cache/artifacts/engine/darwin-x64/impellerc". Run "flutter doctor".
+
+
+
+```
+#0      ShaderCompiler.compileShader (package:flutter_tools/src/build_system/tools/shader_compiler.dart:166:7)
+#1      writeBundle.<anonymous closure> (package:flutter_tools/src/bundle_builder.dart:215:41)
+<asynchronous suspension>
+#2      Future.wait.<anonymous closure> (dart:async/future.dart:525:21)
+<asynchronous suspension>
+#3      writeBundle (package:flutter_tools/src/bundle_builder.dart:177:3)
+<asynchronous suspension>
+#4      WebDevFS.update (package:flutter_tools/src/isolated/devfs_web.dart:1106:9)
+<asynchronous suspension>
+#5      ResidentWebRunner._updateDevFS (package:flutter_tools/src/isolated/resident_web_runner.dart:729:35)
+<asynchronous suspension>
+#6      ResidentWebRunner.run.<anonymous closure> (package:flutter_tools/src/isolated/resident_web_runner.dart:337:41)
+<asynchronous suspension>
+#7      asyncGuard.<anonymous closure> (package:flutter_tools/src/base/async_guard.dart:109:26)
+<asynchronous suspension>
+```
+
+## flutter doctor
+
+```
+[33m[!][39m Flutter (Channel stable, 3.32.1, on macOS 15.5 24F74 darwin-arm64, locale en-US) [310ms]
+    [32m•[39m Flutter version 3.32.1 on channel stable at /Users/shivrajechaudhari/development/flutter
+    [33m![39m Warning: `flutter` on your path resolves to /Users/shivrajechaudhari/Development/flutter/bin/flutter, which is not inside your current Flutter SDK checkout at
+      /Users/shivrajechaudhari/development/flutter. Consider adding /Users/shivrajechaudhari/development/flutter/bin to the front of your path.
+    [33m![39m Warning: `dart` on your path resolves to /Users/shivrajechaudhari/Development/flutter/bin/dart, which is not inside your current Flutter SDK checkout at
+      /Users/shivrajechaudhari/development/flutter. Consider adding /Users/shivrajechaudhari/development/flutter/bin to the front of your path.
+    [32m•[39m Upstream repository https://github.com/flutter/flutter.git
+    [32m•[39m Framework revision b25305a883 (6 days ago), 2025-05-29 10:40:06 -0700
+    [32m•[39m Engine revision 1425e5e9ec
+    [32m•[39m Dart version 3.8.1
+    [32m•[39m DevTools version 2.45.1
+    [32m•[39m If those were intentional, you can disregard the above warnings; however it is recommended to use "git" directly to perform update checks and upgrades.
+
+[32m[✓][39m Android toolchain - develop for Android devices (Android SDK version 35.0.0) [1,991ms]
+    [32m•[39m Android SDK at /Users/shivrajechaudhari/Library/Android/sdk
+    [32m•[39m Platform android-35, build-tools 35.0.0
+    [32m•[39m Java binary at: /Applications/Android Studio.app/Contents/jbr/Contents/Home/bin/java
+      This is the JDK bundled with the latest Android Studio installation on this machine.
+      To manually set the JDK path, use: `flutter config --jdk-dir="path/to/jdk"`.
+    [32m•[39m Java version OpenJDK Runtime Environment (build 21.0.3+-79915917-b509.11)
+    [32m•[39m All Android licenses accepted.
+
+[32m[✓][39m Xcode - develop for iOS and macOS (Xcode 16.4) [1,156ms]
+    [32m•[39m Xcode at /Applications/Xcode.app/Contents/Developer
+    [32m•[39m Build 16F6
+    [32m•[39m CocoaPods version 1.16.2
+
+[32m[✓][39m Chrome - develop for the web [6ms]
+    [32m•[39m Chrome at /Applications/Google Chrome.app/Contents/MacOS/Google Chrome
+
+[32m[✓][39m Android Studio (version 2024.2) [6ms]
+    [32m•[39m Android Studio at /Applications/Android Studio.app/Contents
+    [32m•[39m Flutter plugin can be installed from:
+      🔨 https://plugins.jetbrains.com/plugin/9212-flutter
+    [32m•[39m Dart plugin can be installed from:
+      🔨 https://plugins.jetbrains.com/plugin/6351-dart
+    [32m•[39m Java version OpenJDK Runtime Environment (build 21.0.3+-79915917-b509.11)
+
+[32m[✓][39m VS Code (version 1.100.2) [3ms]
+    [32m•[39m VS Code at /Applications/Visual Studio Code.app/Contents
+    [32m•[39m Flutter extension version 3.112.0
+
+[32m[✓][39m Connected device (2 available) [6.5s]
+    [32m•[39m macOS (desktop) • macos  • darwin-arm64   • macOS 15.5 24F74 darwin-arm64
+    [32m•[39m Chrome (web)    • chrome • web-javascript • Google Chrome 137.0.7151.57
+
+[32m[✓][39m Network resources [545ms]
+    [32m•[39m All expected network resources are available.
+
+[33m![39m Doctor found issues in 1 category.
+```

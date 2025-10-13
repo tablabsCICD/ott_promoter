@@ -1,0 +1,257 @@
+class ApiConstant {
+  static const String baseUrl =
+      "http://ec2-13-200-229-164.ap-south-1.compute.amazonaws.com:8080/ott/";
+
+  static String login = "${baseUrl}user/email/login2";
+
+  static String sendOTP(mobileNum) =>
+      "${baseUrl}userNew/SendOTPOnMobile?mobileNumber=$mobileNum";
+  static String verifyOTP(mobileNum, otp) =>
+      "${baseUrl}userNew/VerifyOtpJWT?mobileNumber=$mobileNum&otp=$otp";
+
+  static String getPromoterByUserId(id) =>
+      "${baseUrl}api/Promoters/getByUserId?userId=$id";
+  static String getPromoterByPromoterId(id) =>
+      "${baseUrl}api/Promoters/getById?id=$id";
+  static String getPromoterListByPromoterId(id, search, level) =>
+      "${baseUrl}api/promotersLineCharts/promoterByPromoterIdAndSearch?promoterId=$id&search=$search&level=$level";
+  static String getUsersByPromoterCode(code) =>
+      "${baseUrl}user/getUsersByPromoterReferralCode2?refferedBy=$code";
+  static String getPromotersByPromoterCode(code) =>
+      "${baseUrl}user/getPromotersByPromoterReferralCode2?refferedBy=$code";
+
+//dashboard count with location filter
+  static String dashboardCountLocationFilter(
+          id, nation, state, district, taluka) =>
+      "${baseUrl}api/promotersLineChartsLocation/AllCount?promoterId=$id&nation=$nation&state=$state&district=$district&taluka=$taluka";
+
+  // static String dashboardCount(id) =>
+  //     "${baseUrl}api/promotersLineCharts/AllCount?promoterId=$id";
+  // static String userCountChart(
+  //         id, isYear, isMonth, isWeek, startdate, enddate) =>
+  //     '${baseUrl}api/promotersLineCharts/promoterCountChart?promoterId=$id&isYear=$isYear&isMonth=$isMonth&isWeek=$isWeek';
+  static String getSettlementsByUserId(id) =>
+      '${baseUrl}api/settelment/user/$id';
+
+//add promoter
+  static String savePromoter = '${baseUrl}api/savePromoters';
+  static String savePromoterWithUser =
+      '${baseUrl}userNew/savePromoters/newUser';
+
+  static String getAllPromoter = "${baseUrl}api/Promoters/getAllActive";
+  static String getUserListByPromoterId(id) =>
+      "${baseUrl}api/promotersLineCharts/userByPromoterId?promoterId=$id";
+  static String getContentPurchasedByUserId(id) =>
+      "${baseUrl}api/filter/%7BuserId%7D?userId=$id";
+  static String fetchLang = "${baseUrl}api/Languages/getAll";
+  static String reportingPromoterApi(level, location) =>
+      "${baseUrl}api/getByLevelAndLocation?level=$level&location=$location";
+
+  static String registration = '${baseUrl}userNew/RegisterUser';
+  static String getAllUser = "${baseUrl}user/getAllActiveUsers";
+  static String editUserById = "${baseUrl}user/updateUserBy/%7Bid%7D";
+  static String getUserById(id) => "${baseUrl}user/getUser/$id";
+  static String deleteUserById(id) => "${baseUrl}user/deleteUserBy/$id";
+  static String searchUser(char) => "${baseUrl}user/search?search=$char";
+
+  static String userTransactionApi(userId, searchKey) =>
+      "${baseUrl}api/promoter/list?userId=$userId&search=$searchKey";
+  static String transactionRevenueGraph(
+          userId, startDate, endDate, isYear, isMonth, isWeek) =>
+      "${baseUrl}api/promoter/graph?userId=$userId&startDate=$startDate&endDate=$endDate&isYear=$isYear&isMonth=$isMonth&isWeek=$isWeek";
+
+  static String promoterRevenueGraphByUserid(
+          userId, startDate, endDate, isYear, isMonth, isWeek) =>
+      '${baseUrl}api/settelmentGraph/promoterRevenueByUserId?userId=$userId&startDate=$startDate&endDate=$endDate&isYear=$isYear&isMonth=$isMonth&isWeek=$isMonth';
+
+  // dashboard cards graph
+
+  //dashboard car - user count
+  static String usersOnboardedGraphWithLocationByPromoterId(
+    promoterId,
+    startDate,
+    endDate,
+    isYear,
+    isMonth,
+    isWeek,
+    nation,
+    state,
+    district,
+    taluka,
+  ) =>
+      '${baseUrl}api/promotersLineChartsLocation/userCountChart?promoterId=$promoterId&startDate=$startDate&endDate=$endDate&isYear=$isYear&isMonth=$isMonth&isWeek=$isWeek&nation=$nation&state=$state&district=$district&taluka=$taluka';
+
+//dashboard card - movies promoted
+  static String totalIncentiveGraphWithLocationByUserId(
+    userId,
+    startDate,
+    endDate,
+    isYear,
+    isMonth,
+    isWeek,
+    nation,
+    state,
+    district,
+    taluka,
+  ) =>
+      '${baseUrl}api/promotersLineChartsLocation/promoterMovieIncentiveByUserIdOnlySelf?userId=$userId&startDate=$startDate&endDate=$endDate&isYear=$isYear&isMonth=$isMonth&isWeek=$isWeek&nation=$nation&state=$state&district=$district&taluka=$taluka';
+
+  // dashboard card - movies promoted
+  // static String totalSalesGraphWithLocationByPromoterId(
+  //   promoterId,
+  //   startDate,
+  //   endDate,
+  //   isYear,
+  //   isMonth,
+  //   isWeek,
+  //   nation,
+  //   state,
+  //   district,
+  //   taluka,
+  // ) =>
+  //     '${baseUrl}api/promotersLineChartsLocation/moviePurchaseCountChart?promoterId=$promoterId&startDate=$startDate&endDate=$endDate&isYear=$isYear&isMonth=$isMonth&isWeek=$isWeek&nation=$nation&state=$state&district=$district&taluka=$taluka';
+
+  // //dashboard card - total user incentive
+  // static String totalUserIncentiveGraphWithLocationByUserId(
+  //   userId,
+  //   startDate,
+  //   endDate,
+  //   isYear,
+  //   isMonth,
+  //   isWeek,
+  //   nation,
+  //   state,
+  //   district,
+  //   taluka,
+  // ) =>
+  //     '${baseUrl}api/promotersLineChartsLocation/userOnboardingIncentiveByUserIdOnlySelf?userId=$userId&startDate=$startDate&endDate=$endDate&isYear=$isYear&isMonth=$isMonth&isWeek=$isWeek&nation=$nation&state=$state&district=$district&taluka=$taluka';
+
+  // //dashboard card - total movies incentive
+  // static String totalMoviesIncentiveWithLocation(
+  //   userId,
+  //   startDate,
+  //   endDate,
+  //   isYear,
+  //   isMonth,
+  //   isWeek,
+  //   nation,
+  //   state,
+  //   district,
+  //   taluka,
+  // ) =>
+  //     '${baseUrl}api/promotersLineChartsLocation/promoterMovieIncentiveByUserIdOnlySelf?userId=$userId&startDate=$startDate&endDate=$endDate&isYear=$isYear&isMonth=$isMonth&isWeek=$isWeek&nation=$nation&state=$state&district=$district&taluka=$taluka';
+
+  //dashboard card - total Taluka level promoters
+
+  static String totalTalukaPromoterGraphWithLocationByPromoterId(
+    promoterId,
+    startDate,
+    endDate,
+    isYear,
+    isMonth,
+    isWeek,
+    nation,
+    state,
+    district,
+    taluka,
+  ) =>
+      '${baseUrl}api/promotersLineChartsLocation/promoterCountChartTaluka?promoterId=$promoterId&startDate=$startDate&endDate=$endDate&isYear=$isYear&isMonth=$isMonth&isWeek=$isWeek&nation=$nation&state=$state&district=$district&taluka=$taluka';
+
+  //dashboard card - total District level promoters
+
+  static String totalDistrictPromoterGraphWithLocationByPromoterId(
+    promoterId,
+    startDate,
+    endDate,
+    isYear,
+    isMonth,
+    isWeek,
+    nation,
+    state,
+    district,
+    taluka,
+  ) =>
+      '${baseUrl}api/promotersLineChartsLocation/promoterCountChartDistrict?promoterId=$promoterId&startDate=$startDate&endDate=$endDate&isYear=$isYear&isMonth=$isMonth&isWeek=$isWeek&nation=$nation&state=$state&district=$district&taluka=$taluka';
+
+  //dashboard card - total State level promoters
+
+  static String totalStatePromoterGraphWithLocationByPromoterId(
+    promoterId,
+    startDate,
+    endDate,
+    isYear,
+    isMonth,
+    isWeek,
+    nation,
+    state,
+    district,
+    taluka,
+  ) =>
+      '${baseUrl}api/promotersLineChartsLocation/promoterCountChartState?promoterId=$promoterId&startDate=$startDate&endDate=$endDate&isYear=$isYear&isMonth=$isMonth&isWeek=$isWeek&nation=$nation&state=$state&district=$district&taluka=$taluka';
+
+  // static String usersOnboardedGraphByPromoterId(
+  //         promoterId, startDate, endDate, isYear, isMonth, isWeek) =>
+  //     '${baseUrl}api/promotersLineCharts/userCountChart?promoterId=$promoterId&startDate=$startDate&endDate=$endDate&isYear=$isYear&isMonth=$isMonth&isWeek=$isWeek';
+
+  // static String totalSalesGraphByPromoterId(
+  //         promoterId, startDate, endDate, isYear, isMonth, isWeek) =>
+  //     '${baseUrl}api/promotersLineCharts/moviePurchaseCountChart?promoterId=$promoterId&startDate=$startDate&endDate=$endDate&isYear=$isYear&isMonth=$isMonth&isWeek=$isWeek';
+  // static String totalIncentiveGraphByUserId(
+  //         userId, startDate, endDate, isYear, isMonth, isWeek) =>
+  //     '${baseUrl}api/settelmentGraph/promoterRevenueByUserIdOnlySelf?userId=$userId&startDate=$startDate&endDate=$endDate&isYear=$isYear&isMonth=$isMonth&isWeek=$isWeek';
+  static String totalMoviesIncentive(
+          userId, startDate, endDate, isYear, isMonth, isWeek) =>
+      '${baseUrl}api/promotersLineCharts/promoterMovieIncentiveByUserIdOnlySelf?userId=$userId&&startDate=$startDate&endDate=$endDate&isYear=$isYear&isMonth=$isMonth&isWeek=$isWeek';
+
+  // static String totalRevenueGraphByUserId(
+  //         userId, startDate, endDate, isYear, isMonth, isWeek) =>
+  //     '${baseUrl}api/promoter/graph?userId=$userId&startDate=$startDate&endDate=$endDate&isYear=$isYear&isMonth=$isMonth&isWeek=$isWeek';
+  static String totalRevenueGraphByUserIdWithLocation(userId, startDate,
+          endDate, isYear, isMonth, isWeek, nation, state, district, taluka) =>
+      '${baseUrl}api/promotersLineChartsLocation/promoter/graph?userId=$userId&startDate=$startDate&endDate=$endDate&isYear=$isYear&isMonth=$isMonth&isWeek=$isWeek&nation=$nation&state=$state&district=$district&taluka=$taluka';
+
+  // static String totalTalukaPromoterGraphByPromoterId(
+  //         promoterId, startDate, endDate, isYear, isMonth, isWeek) =>
+  //     '${baseUrl}api/promotersLineCharts/promoterCountChartTaluka?promoterId=$promoterId&startDate=$startDate&endDate=$endDate&isYear=$isYear&isMonth=$isMonth&isWeek=$isWeek';
+  // static String totalDistrictPromoterGraphByPromoterId(
+  //         promoterId, startDate, endDate, isYear, isMonth, isWeek) =>
+  //     '${baseUrl}api/promotersLineCharts/promoterCountChartDistrict?promoterId=$promoterId&startDate=$startDate&endDate=$endDate&isYear=$isYear&isMonth=$isMonth&isWeek=$isWeek';
+  // static String totalStatePromoterGraphByPromoterId(
+  //         promoterId, startDate, endDate, isYear, isMonth, isWeek) =>
+  //     '${baseUrl}api/promotersLineCharts/promoterCountChartState?promoterId=$promoterId&startDate=$startDate&endDate=$endDate&isYear=$isYear&isMonth=$isMonth&isWeek=$isWeek';
+  static String allPromotersRevenueByUserId(
+          userId, startDate, endDate, isYear, isMonth, isWeek) =>
+      '${baseUrl}api/settelmentGraph/AllPromotersRevenueForPromoter?userId=$userId&startDate=$startDate&endDate=$endDate&isYear=$isYear&isMonth=$isMonth&isWeek=$isWeek';
+//
+  //ticket raised
+  static String getTicketRaisedForPromoter(userId, isResolved) =>
+      "${baseUrl}api/TicketRaised/getTicketRaisedForPromoter?userId=$userId&isResolved=$isResolved";
+  static String updateTicketStatus(ticketId) =>
+      '${baseUrl}api/TicketRaised/update/$ticketId';
+  static String addTicket = '${baseUrl}api/TicketRaised/add';
+
+  // static String savePromoter = '${baseUrl}user/RegisterUser';
+  // static String editPromoterById = "${baseUrl}user/updateUserBy/%7Bid%7D";
+  // static String getAllPromoter = "${baseUrl}Notifications/getAllNotifications";
+  // static String getPromoterById(id) => "${baseUrl}user/getUser/$id";
+  // static String deletePromoterById(id) => "${baseUrl}user/getUser/$id";
+  // static String getPromoterByStatus(status) =>
+  //     "${baseUrl}api/content/filter/status?approvalStatus=$status";
+
+  static String uploadImg = "${baseUrl}api/saveImage/new";
+  static String dashboardData = "${baseUrl}api/filter/content-list/type?";
+
+  static String resetPassword(mobile, password) =>
+      "${baseUrl}user/resetPassword?mobileNumber=$mobile&password=$password";
+  static String forgotPassword(mobile) =>
+      "${baseUrl}user/forgotPassword/findUserAndSendOTP?mobileNumber=$mobile";
+  static String verifyOtp(mobile, otp) =>
+      "${baseUrl}user/verifyOTP?mobileNumber=$mobile&otp=$otp";
+
+  static String requestSummaryAccess(
+          int requestingPromoter, int targetPromoter, String reason) =>
+      "${baseUrl}api/request?promoterIdRequestingAccess=$requestingPromoter&targetPromoterId=$targetPromoter&reason=$reason";
+  static String requestList(promoterId) =>
+      "${baseUrl}api/my-requests?promoterId=$promoterId";
+  static String markOpened(requestId) => "${baseUrl}api/mark-opened/$requestId";
+}
