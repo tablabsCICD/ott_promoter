@@ -1,13 +1,14 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:promoter_ott/app/core/constant/image_constant.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:promoter_ott/app/core/utils/sharepreferences.dart';
 import 'package:promoter_ott/app/provider/themeProvider.dart';
 import 'package:promoter_ott/app/provider/user_provider.dart';
 import 'package:promoter_ott/app/widgets/custom_textfield.dart';
 import 'package:promoter_ott/app/widgets/custom_toast.dart';
 import 'package:promoter_ott/device/utils/ResponsiveWidget.dart';
-
-import 'package:provider/provider.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 class EditProfilePage extends StatefulWidget {
   const EditProfilePage({super.key});
@@ -22,73 +23,71 @@ class _EditProfilePageState extends State<EditProfilePage> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      getData();
-    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => getData());
   }
 
   Future<void> getData() async {
     final localSharePreferences = LocalSharePreferences();
     final user = await localSharePreferences.getUser();
-
-    if (user != null) {
-      if (mounted) {
-        await Provider.of<UserProvider>(context, listen: false)
-            .getUserById(user.id!);
-      }
+    if (user != null && mounted) {
+      await Provider.of<UserProvider>(context, listen: false)
+          .getUserById(user.id!);
     }
   }
-
-  @override
-  void dispose() {
-    super.dispose();
-  }
-
-  // Future<void> _saveProfile() async {
-  //   if (_formKey.currentState!.validate()) {
-  //     final userProvider = Provider.of<UserProvider>(context, listen: false);
-  //     var result = await userProvider.updateUser();
-  //     if (result['success'] == true) {
-  //       print(result['message']);
-
-  //       CustomToast.show(
-  //         context,
-  //         'Profile updated successfully!',
-  //         isSuccess: true,
-  //       );
-  //       Navigator.of(context).pop();
-  //     } else {
-  //       CustomToast.show(
-  //         context,
-  //         'Failure: ${result['message']}',
-  //         isSuccess: false,
-  //       );
-  //     }
-  //   } else {
-  //     CustomToast.show(
-  //       context,
-  //       'Fill all data',
-  //       isSuccess: false,
-  //     );
-  //   }
-  // }
 
   @override
   Widget build(BuildContext context) {
     var themeProvider = Provider.of<ThemeProvider>(context);
     var selectedThemeData = themeProvider.getTheme;
-    // return Consumer<UserProvider>(builder: (context, provider, child) {
     UserProvider userProvider = Provider.of<UserProvider>(context);
-
-    //   if (user == null) {
-    //     return const Center(child: CircularProgressIndicator());
-    //   }
 
     return Scaffold(
       backgroundColor: selectedThemeData.scaffoldBackgroundColor,
       appBar: AppBar(
         backgroundColor: selectedThemeData.primaryColor,
-        //title: Text(user.firstNameController.text ?? '-'),
+        title: const Text("Edit Profile"),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_ios_new_sharp, color: Colors.white),
+          onPressed: () async {
+            final shouldPop = await showDialog<bool>(
+              context: context,
+              builder: (BuildContext context) {
+                return CupertinoAlertDialog(
+                  title: const Text("Discard Changes?"),
+                  content: Padding(
+                    padding: const EdgeInsets.all(8.0),
+                    child: const Text(
+                      "Are you sure you want to go back?",
+                    ),
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.of(context).pop(false),
+                      child: Text(
+                        "Cancel",
+                        style: TextStyle(color: selectedThemeData.canvasColor),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () {
+                        userProvider.profileController.clear();
+                        Navigator.of(context).pop(true);
+                      },
+                      child: Text(
+                        "Discard",
+                        style: TextStyle(color: selectedThemeData.primaryColor),
+                      ),
+                    ),
+                  ],
+                );
+              },
+            );
+
+            if (shouldPop ?? false) {
+              Navigator.of(context).pop();
+            }
+          },
+        ),
       ),
       body: Center(
         child: Padding(
@@ -99,50 +98,47 @@ class _EditProfilePageState extends State<EditProfilePage> {
               width: ResponsiveWidget.isMobile(context) ? double.infinity : 400,
               child: Column(
                 children: [
-                  SizedBox(
-                    height: 150,
-                    child: Stack(
-                      alignment: Alignment.bottomRight,
-                      children: [
-                        // Circular image
-                        Hero(
-                          tag: 'profile',
-                          child: CircleAvatar(
-                            radius: 50, // Adjust the radius as needed
-                            backgroundColor: selectedThemeData.cardColor,
-                            foregroundImage: NetworkImage(
-                              userProvider.profileController.text,
+                  const SizedBox(height: 20),
+                  Stack(
+                    alignment: Alignment.bottomRight,
+                    children: [
+                      Hero(
+                        tag: 'profile',
+                        child: CircleAvatar(
+                          radius: 50,
+                          backgroundColor: selectedThemeData.cardColor,
+                          backgroundImage: userProvider
+                                  .profileController.text.isNotEmpty
+                              ? NetworkImage(
+                                  userProvider.profileController.text)
+                              : userProvider.userObj.profilePhoto!.isNotEmpty
+                                  ? NetworkImage(
+                                      userProvider.userObj.profilePhoto!)
+                                  : AssetImage(ImageConstant.profile),
+                        ),
+                      ),
+                      InkWell(
+                        onTap: () => userProvider.pickImage(),
+                        child: Container(
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: selectedThemeData.cardColor,
+                            border: Border.all(
+                              color: selectedThemeData.canvasColor,
+                              width: 0.5,
                             ),
                           ),
-                        ),
-                        // Edit icon
-                        InkWell(
-                          onTap: () async {
-                            await userProvider.pickImage();
-                          },
-                          child: Container(
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: selectedThemeData.canvasColor,
-                                width: 0.5,
-                              ),
-                              color: selectedThemeData
-                                  .cardColor, // Background color of the icon
-                            ),
-                            padding:
-                                EdgeInsets.all(8.0), // Adjust padding as needed
-                            child: Icon(
-                              Icons.edit,
-                              color: selectedThemeData
-                                  .canvasColor, // Color of the icon
-                              size: 20, // Adjust the size as needed
-                            ),
+                          padding: const EdgeInsets.all(8.0),
+                          child: Icon(
+                            Icons.edit,
+                            color: selectedThemeData.canvasColor,
+                            size: 20,
                           ),
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
+                  const SizedBox(height: 20),
                   CustomTextField(
                     controller: userProvider.firstNameController,
                     label: 'Enter First Name',
@@ -175,55 +171,45 @@ class _EditProfilePageState extends State<EditProfilePage> {
                     hintText: 'Enter a valid Mobile Number',
                     textInputType: TextInputType.number,
                   ),
-                  SizedBox(
-                    height: 20,
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.all(8.0),
-                    child: SizedBox(
-                      width: ResponsiveWidget.isMobile(context)
-                          ? double.infinity
-                          : 400,
-                      child: ElevatedButton(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: selectedThemeData.primaryColor,
-                          padding: EdgeInsets.symmetric(vertical: 14),
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(6)),
-                        ),
-                        onPressed: () async {
-                          var result = await userProvider.updateUser();
-                          if (result['success'] == true) {
-                            final prefs = await SharedPreferences.getInstance();
-                            await prefs.setBool('isLoggedIn', true);
+                  const SizedBox(height: 30),
+                  ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: selectedThemeData.primaryColor,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(6)),
+                    ),
+                    onPressed: () async {
+                      var result = await userProvider.updateUser();
+                      if (result['success'] == true) {
+                        final prefs = await SharedPreferences.getInstance();
+                        await prefs.setBool('isLoggedIn', true);
 
-                            CustomToast.show(
-                                context, "Profile updated successfully!",
-                                isSuccess: true);
-
-                            Navigator.of(context).pop();
-                          } else {
-                            CustomToast.show(
-                                context, 'Failure: ${result['message']}',
-                                isSuccess: false);
-                          }
-                        },
-                        child: Center(
-                          child: Text(
-                            "Save",
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ),
+                        CustomToast.show(
+                          context,
+                          "Profile updated successfully!",
+                          isSuccess: true,
+                        );
+                        Navigator.of(context).pop();
+                      } else {
+                        CustomToast.show(
+                          context,
+                          'Failure: ${result['message']}',
+                          isSuccess: false,
+                        );
+                      }
+                    },
+                    child: const Center(
+                      child: Text(
+                        "Save",
+                        style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white),
                       ),
                     ),
                   ),
-                  SizedBox(
-                    height: 30,
-                  )
+                  const SizedBox(height: 30),
                 ],
               ),
             ),
@@ -231,6 +217,5 @@ class _EditProfilePageState extends State<EditProfilePage> {
         ),
       ),
     );
-    //});
   }
 }

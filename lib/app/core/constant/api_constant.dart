@@ -1,6 +1,6 @@
 class ApiConstant {
   static const String baseUrl =
-      "http://ec2-13-200-229-164.ap-south-1.compute.amazonaws.com:8080/ott/";
+      "http://ec2-13-201-5-93.ap-south-1.compute.amazonaws.com:8080/ott/";
 
   static String login = "${baseUrl}user/email/login2";
 

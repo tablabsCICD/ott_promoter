@@ -1,11 +1,13 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'package:promoter_ott/app/core/constant/image_constant.dart';
 import 'package:promoter_ott/app/provider/PromoterProvider.dart';
 import 'package:promoter_ott/app/provider/graph_provider.dart';
 import 'package:promoter_ott/app/provider/summary_access_provider.dart';
 import 'package:promoter_ott/app/provider/themeProvider.dart';
 import 'package:promoter_ott/app/ui/pages/promoter%20details%20page/components/buildList.dart';
 import 'package:promoter_ott/app/ui/pages/promoter%20details%20page/components/stat_tile.dart';
+import 'package:promoter_ott/app/ui/pages/promoter_summary_listpage.dart/promoter_summary_list.dart';
 import 'package:promoter_ott/app/widgets/custom_textfield.dart';
 import 'package:promoter_ott/app/widgets/custom_toast.dart';
 import 'package:promoter_ott/data/models/entity/promoter.dart';
@@ -153,6 +155,14 @@ class _RequestPromoterDetailPageState extends State<RequestPromoterDetailPage> {
                   return;
                 }
                 Navigator.pop(context, reasonController.text.trim());
+                Navigator.pop(context);
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => PromoterSummaryList(),
+                  ),
+                );
+                //pop again and then navigate
               },
               child: Text(
                 "Ask",
@@ -194,14 +204,14 @@ class _RequestPromoterDetailPageState extends State<RequestPromoterDetailPage> {
         mainAxisSize: MainAxisSize.min,
         children: [
           const SizedBox(height: 40),
-          CircleAvatar(
-            radius: 50,
-            backgroundColor: theme.cardColor,
-            foregroundImage: NetworkImage(user?.profilePhoto ?? ''),
-            child: Icon(
-              Icons.person,
-              color: theme.scaffoldBackgroundColor,
-              size: 50,
+          Hero(
+            tag: widget.promoter.promoterName.toString(),
+            child: CircleAvatar(
+              radius: 50,
+              backgroundColor: theme.cardColor,
+              backgroundImage: (user!.profilePhoto?.isNotEmpty ?? false)
+                  ? NetworkImage(user.profilePhoto!)
+                  : AssetImage(ImageConstant.profile),
             ),
           ),
           const SizedBox(height: 20),

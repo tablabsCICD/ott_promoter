@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
+import 'package:promoter_ott/app/core/constant/image_constant.dart';
 import 'package:promoter_ott/app/core/utils/sharepreferences.dart';
 import 'package:promoter_ott/app/provider/graph_provider.dart';
 import 'package:promoter_ott/app/ui/pages/manage%20promoter%20page/components/add_promoter_dialog.dart';
@@ -367,76 +369,105 @@ class _ManagePromoterPageState extends State<ManagePromoterPage> {
         }
 
         if (provider.error != null) {
-          return Center(child: Text('Something went wrong'));
+          return const Center(child: Text('Something went wrong'));
         }
 
         if (provider.promoters.isEmpty) {
           return const Center(child: Text('No promoters found.'));
         }
 
-        return ListView.builder(
-          itemCount: provider.promoters.length,
-          itemBuilder: (context, index) {
-            final promoter = provider.promoters[index];
-            final user = promoter.userId;
-            return Card(
-              color: theme.cardColor,
-              child: Stack(
-                children: [
-                  ListTile(
-                    leading: CircleAvatar(
-                      backgroundColor: theme.cardColor,
-                      foregroundImage: NetworkImage(user?.profilePhoto ?? ''),
-                      child: Icon(
-                        Icons.person,
-                        color: theme.canvasColor,
-                      ),
-                    ),
-                    title: Text(
-                      promoter.promoterName ?? '',
-                      style: TextStyle(
-                        color: theme.canvasColor,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    subtitle: Row(
-                      mainAxisAlignment: MainAxisAlignment.start,
-                      children: [
-                        Text(
-                          user?.mobileNumber ?? '',
-                          style: TextStyle(color: theme.canvasColor),
+        // ✅ Add entry animation for list items
+        return AnimationLimiter(
+          child: ListView.builder(
+            itemCount: provider.promoters.length,
+            itemBuilder: (context, index) {
+              final promoter = provider.promoters[index];
+              final user = promoter.userId;
+
+              return AnimationConfiguration.staggeredList(
+                position: index,
+                duration: const Duration(milliseconds: 400),
+                child: SlideAnimation(
+                  verticalOffset: 50.0,
+                  child: FadeInAnimation(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 6),
+                      child: Card(
+                        color: theme.cardColor,
+                        elevation: 6,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
                         ),
-                        Text(' | '),
-                        Text(
-                          user?.emailId ?? '',
-                          style: TextStyle(color: theme.canvasColor),
+                        child: Stack(
+                          children: [
+                            ListTile(
+                              leading: Hero(
+                                tag: promoter.promoterName.toString(),
+                                child: CircleAvatar(
+                                  backgroundColor: theme.cardColor,
+                                  backgroundImage: (user!
+                                              .profilePhoto?.isNotEmpty ??
+                                          false)
+                                      ? NetworkImage(user.profilePhoto ?? '')
+                                      : AssetImage(ImageConstant.profile),
+                                ),
+                              ),
+                              title: Text(
+                                promoter.promoterName ?? '',
+                                style: TextStyle(
+                                  color: theme.canvasColor,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              subtitle: Row(
+                                mainAxisAlignment: MainAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    user.mobileNumber ?? '',
+                                    style: TextStyle(
+                                        color:
+                                            theme.canvasColor.withOpacity(0.7)),
+                                  ),
+                                  const Text(' | '),
+                                  Text(
+                                    user.emailId ?? '',
+                                    style: TextStyle(
+                                        color:
+                                            theme.canvasColor.withOpacity(0.7)),
+                                  ),
+                                ],
+                              ),
+                              onTap: () => Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => RequestPromoterDetailPage(
+                                    promoter: promoter,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            Positioned(
+                              right: 5,
+                              top: 2,
+                              child: Text(
+                                "${(promoter.level ?? '').toUpperCase()} LEVEL",
+                                style: TextStyle(
+                                  color: theme.primaryColor,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
-                    onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) =>
-                            RequestPromoterDetailPage(promoter: promoter),
                       ),
                     ),
                   ),
-                  Positioned(
-                    right: 5,
-                    top: 2,
-                    child: Text(
-                      "${(promoter.level ?? '').toUpperCase()} LEVEL",
-                      style: TextStyle(
-                        color: theme.primaryColor,
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  )
-                ],
-              ),
-            );
-          },
+                ),
+              );
+            },
+          ),
         );
       },
     );

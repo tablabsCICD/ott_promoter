@@ -7,7 +7,6 @@ import 'package:promoter_ott/app/widgets/custom_toast.dart';
 import 'package:promoter_ott/app/widgets/show_toast.dart';
 import 'package:promoter_ott/device/utils/ResponsiveWidget.dart';
 import 'package:provider/provider.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 class AddUserPage extends StatefulWidget {
   //final void Function(UserRequest) onAdd;

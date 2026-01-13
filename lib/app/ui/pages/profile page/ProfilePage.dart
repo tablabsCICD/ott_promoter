@@ -1,14 +1,18 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:promoter_ott/app/config/routes/routes.dart';
+import 'package:promoter_ott/app/core/constant/image_constant.dart';
+import 'package:promoter_ott/app/core/constant/prefrense_constant.dart';
+import 'package:promoter_ott/app/core/utils/sharepreferences.dart';
 import 'package:promoter_ott/app/provider/PromoterProvider.dart';
 import 'package:promoter_ott/app/provider/themeProvider.dart';
 import 'package:promoter_ott/app/provider/user_provider.dart';
 import 'package:promoter_ott/app/ui/pages/help%20support%20page/HelpSupportPage.dart';
 import 'package:promoter_ott/app/ui/pages/promoter_summary_listpage.dart/promoter_summary_list.dart';
-import 'package:promoter_ott/app/ui/pages/sign%20in%20page/LoginPage.dart';
 import 'package:promoter_ott/app/ui/pages/notification%20page/NotificationPage.dart';
 import 'package:promoter_ott/app/ui/pages/profile%20page/component/EditProfilePage.dart';
+import 'package:promoter_ott/app/ui/pages/sign%20in%20page/LoginCard.dart';
 import 'package:promoter_ott/app/widgets/custom_toast.dart';
 import 'package:promoter_ott/device/utils/ResponsiveWidget.dart';
 import 'package:share_plus/share_plus.dart';
@@ -63,9 +67,11 @@ class _ProfilePageState extends State<ProfilePage> {
                       tag: 'profile',
                       child: CircleAvatar(
                         radius: 50,
-                        backgroundImage: NetworkImage(
-                          userProvider.profileController.text,
-                        ),
+                        backgroundColor: selectedThemeData.cardColor,
+                        backgroundImage: userProvider
+                                .userObj.profilePhoto!.isNotEmpty
+                            ? NetworkImage(userProvider.userObj.profilePhoto!)
+                            : AssetImage(ImageConstant.profile),
                       ),
                     ),
                     const SizedBox(height: 10),
@@ -121,25 +127,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 ),
               ),
               const SizedBox(height: 20),
-              ProfileOption(
-                icon: Icons.share,
-                title: 'Refer- ${userProvider.userObject.refferCode}',
-                onTap: () {
-                  Clipboard.setData(ClipboardData(
-                      text: '${userProvider.userObject.refferCode}'));
-                  // ScaffoldMessenger.of(context).showSnackBar(
-                  //   SnackBar(content: Text('Copied to clipboard')),
-                  // );
-                  CustomToast.show(context, 'Refer code copied to clipboard');
-                  Share.share(
-                    '*Filmytell* – Stream. Discover. Enjoy.\n\n'
-                    '*Download Now:* https://filmytell.app.link/download\n\n'
-                    '*Referral Code:* ${userProvider.userObject.refferCode}\n'
-                    'Use this code to unlock exclusive rewards and early access to premium features!\n\n'
-                    '🎬 Discover, Watch & Collect the Latest Movies & TV!',
-                  );
-                },
-              ),
+
               ProfileOption(
                 icon: Icons.group,
                 title: "Promoter Summary Requests",
@@ -171,15 +159,29 @@ class _ProfilePageState extends State<ProfilePage> {
                 ),
               ),
               ProfileOption(
+                icon: Icons.share,
+                title: 'Refer- ${userProvider.userObject.refferCode}',
+                onTap: () {
+                  Clipboard.setData(ClipboardData(
+                      text: '${userProvider.userObject.refferCode}'));
+                  // ScaffoldMessenger.of(context).showSnackBar(
+                  //   SnackBar(content: Text('Copied to clipboard')),
+                  // );
+                  CustomToast.show(context, 'Refer code copied to clipboard');
+                  Share.share(
+                    '*Filmytell* – Stream. Discover. Enjoy.\n\n'
+                    '*Download Now:* https://filmytell.app.link/download\n\n'
+                    '*Referral Code:* ${userProvider.userObject.refferCode}\n'
+                    'Use this code to unlock exclusive rewards and early access to premium features!\n\n'
+                    '🎬 Discover, Watch & Collect the Latest Movies & TV!',
+                  );
+                },
+              ),
+              ProfileOption(
                 icon: Icons.logout,
                 title: "Logout",
-                onTap: () async {
-                  final prefs = await SharedPreferences.getInstance();
-                  await prefs.remove('isLoggedIn');
-                  Navigator.pushReplacementNamed(
-                    context,
-                    AppRoutes.login,
-                  );
+                onTap: () {
+                  _showCupertinoDialog(context);
                 },
               ),
               const SizedBox(height: 350),
@@ -192,6 +194,47 @@ class _ProfilePageState extends State<ProfilePage> {
         ),
       );
     }));
+  }
+
+  void _showCupertinoDialog(BuildContext context) {
+    final theme = Theme.of(context);
+
+    showCupertinoDialog(
+      context: context,
+      builder: (context) => CupertinoAlertDialog(
+        title: Text('Are you sure you want Logout?'),
+        actions: [
+          CupertinoDialogAction(
+            textStyle: TextStyle(color: theme.canvasColor),
+            child: Text('Cancel'),
+            onPressed: () {
+              Navigator.of(context).pop();
+            },
+          ),
+          CupertinoDialogAction(
+            textStyle: TextStyle(color: theme.primaryColor),
+            child: Text('Logout'),
+            onPressed: () async {
+              Navigator.of(context).pop(); // Close the dialog
+              final prefs = await SharedPreferences.getInstance();
+              await prefs.remove('isLoggedIn');
+              LocalSharePreferences localSharePreferences =
+                  LocalSharePreferences();
+              localSharePreferences.setBool(
+                  SharedPreferencesConstant.isLogin, false);
+              print(
+                  "check  SEtLogin ${await localSharePreferences.getBool(SharedPreferencesConstant.isLogin)}");
+              localSharePreferences.setString(
+                  SharedPreferencesConstant.currentUser, '');
+              Navigator.pushReplacementNamed(
+                context,
+                AppRoutes.login,
+              );
+            },
+          ),
+        ],
+      ),
+    );
   }
 }
 

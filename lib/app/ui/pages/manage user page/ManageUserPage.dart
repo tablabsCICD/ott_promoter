@@ -1,6 +1,8 @@
 import 'dart:developer';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
+import 'package:promoter_ott/app/core/constant/image_constant.dart';
 import 'package:promoter_ott/app/provider/themeProvider.dart';
 import 'package:promoter_ott/app/provider/user_list_provider.dart';
 import 'package:promoter_ott/app/ui/pages/manage%20user%20page/components/AddUserPage.dart';
@@ -133,23 +135,35 @@ class _ManageUserPageState extends State<ManageUserPage> {
               ? Center(child: Text('No users found'))
               : Padding(
                   padding: const EdgeInsets.all(16.0),
-                  child: GridView.builder(
-                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: ResponsiveWidget.isMobile(context)
-                          ? 2
-                          : ResponsiveWidget.isTablet(context)
-                              ? 3
-                              : 5,
-                      crossAxisSpacing: 8.0,
-                      mainAxisSpacing: 8.0,
-                      childAspectRatio:
-                          ResponsiveWidget.isMobile(context) ? 2 / 3 : 3 / 4,
+                  child: AnimationLimiter(
+                    child: GridView.builder(
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: ResponsiveWidget.isMobile(context)
+                            ? 2
+                            : ResponsiveWidget.isTablet(context)
+                                ? 3
+                                : 5,
+                        crossAxisSpacing: 12.0,
+                        mainAxisSpacing: 12.0,
+                        childAspectRatio:
+                            ResponsiveWidget.isMobile(context) ? 2 / 3 : 3 / 4,
+                      ),
+                      itemCount: filteredUsers.length,
+                      itemBuilder: (context, index) {
+                        final user = filteredUsers[index];
+                        return AnimationConfiguration.staggeredGrid(
+                          position: index,
+                          duration: const Duration(milliseconds: 400),
+                          columnCount: 2,
+                          child: ScaleAnimation(
+                            child: FadeInAnimation(
+                              child:
+                                  _buildAnimatedUserCard(context, user, theme),
+                            ),
+                          ),
+                        );
+                      },
                     ),
-                    itemCount: filteredUsers.length,
-                    itemBuilder: (context, index) {
-                      final user = filteredUsers[index];
-                      return _buildUserCard(context, user, theme);
-                    },
                   ),
                 ),
       floatingActionButton: FloatingActionButton(
@@ -177,51 +191,107 @@ class _ManageUserPageState extends State<ManageUserPage> {
     );
   }
 
-  void _onUserPromoter(UserRequest userRequest) {}
-
-  Widget _buildUserCard(BuildContext context, User user, ThemeData theme) {
+  Widget _buildAnimatedUserCard(
+      BuildContext context, User user, ThemeData theme) {
     final fullName = '${user.firstName ?? ''} ${user.lastName ?? ''}';
-    return InkWell(
-      onTap: () => Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (context) => UserDetailsPage(
-            user: user,
-            onRemoveUser: () {}, // Hook this to your actual logic
+    return TweenAnimationBuilder(
+      tween: Tween<double>(begin: 1.0, end: 1.0),
+      duration: const Duration(milliseconds: 200),
+      builder: (context, scale, child) =>
+          Transform.scale(scale: scale, child: child),
+      child: InkWell(
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => UserDetailsPage(
+              user: user,
+              onRemoveUser: () {},
+            ),
           ),
         ),
-      ),
-      child: Card(
-        color: theme.cardColor,
-        elevation: 5,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
-        child: Padding(
-          padding: const EdgeInsets.all(8),
-          child: SingleChildScrollView(
-            scrollDirection: Axis.vertical,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.center,
+        child: MouseRegion(
+          cursor: SystemMouseCursors.click,
+          child: Card(
+            elevation: 6,
+            color: theme.cardColor,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Stack(
               children: [
-                Align(
-                  alignment: Alignment.topRight,
-                  child: Text(user.joinDate ?? '',
-                      style: TextStyle(fontSize: 10, color: Colors.grey)),
+                Expanded(
+                    child: Container(
+                  height: 70,
+                  decoration: BoxDecoration(
+                    color: theme.canvasColor.withOpacity(0.1),
+                    borderRadius: BorderRadius.only(
+                      topLeft: Radius.circular(15),
+                      topRight: Radius.circular(15),
+                    ),
+                  ),
+                )),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
+                  child: SingleChildScrollView(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Align(
+                          alignment: Alignment.topRight,
+                          child: Text(
+                            user.joinDate ?? '',
+                            style: TextStyle(fontSize: 10, color: Colors.grey),
+                          ),
+                        ),
+                        Hero(
+                          tag: user.id ?? fullName,
+                          child: CircleAvatar(
+                            backgroundColor: theme.scaffoldBackgroundColor,
+                            backgroundImage:
+                                (user.profilePhoto?.isNotEmpty ?? false)
+                                    ? NetworkImage(user.profilePhoto!)
+                                    : AssetImage(ImageConstant.profile),
+                            radius: 40,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          fullName,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 14,
+                          ),
+                          maxLines: 1,
+                        ),
+                        const SizedBox(height: 4),
+                        Text(user.mobileNumber ?? '',
+                            style: const TextStyle(
+                                fontSize: 12, color: Colors.grey)),
+                        Text(user.emailId!.isEmpty ? 'email' : user.emailId!,
+                            style: const TextStyle(
+                                fontSize: 12, color: Colors.grey)),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Location: ${user.location?.taluka ?? ''}',
+                          style:
+                              const TextStyle(fontSize: 12, color: Colors.grey),
+                          textAlign: TextAlign.center,
+                        ),
+                        Text(
+                          'Invited by: ${user.refferedBy ?? ''}',
+                          style:
+                              const TextStyle(fontSize: 12, color: Colors.grey),
+                          textAlign: TextAlign.center,
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
-                CircleAvatar(
-                  backgroundImage: NetworkImage(user.profilePhoto ?? ''),
-                  radius: 50,
-                ),
-                SizedBox(height: 8),
-                Text(fullName,
-                    style: TextStyle(fontWeight: FontWeight.bold), maxLines: 1),
-                Text(user.mobileNumber ?? '',
-                    style: TextStyle(fontSize: 12, color: Colors.grey)),
-                Text(user.emailId ?? '',
-                    style: TextStyle(fontSize: 12, color: Colors.grey)),
-                Text('Location: ${user.location?.taluka ?? ''}',
-                    style: TextStyle(fontSize: 12, color: Colors.grey)),
-                Text('Invited by: ${user.refferedBy ?? ''}',
-                    style: TextStyle(fontSize: 12, color: Colors.grey)),
               ],
             ),
           ),
@@ -311,12 +381,16 @@ class _UserDetailsPageState extends State<UserDetailsPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Center(
-              child: CircleAvatar(
-                backgroundImage: (widget.user.profilePhoto?.isNotEmpty ?? false)
-                    ? NetworkImage(widget.user.profilePhoto!)
-                    : const AssetImage('assets/images/default_user.png')
-                        as ImageProvider,
-                radius: 60,
+              child: Hero(
+                tag: widget.user.id ??
+                    '${widget.user.firstName}${widget.user.lastName}',
+                child: CircleAvatar(
+                  backgroundImage:
+                      (widget.user.profilePhoto?.isNotEmpty ?? false)
+                          ? NetworkImage(widget.user.profilePhoto!)
+                          : AssetImage(ImageConstant.profile),
+                  radius: 60,
+                ),
               ),
             ),
             const SizedBox(height: 16),

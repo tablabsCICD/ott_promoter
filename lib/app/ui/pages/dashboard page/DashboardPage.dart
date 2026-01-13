@@ -128,7 +128,7 @@ class _DashboardPageState extends State<DashboardPage> {
                         children: [
                           CircleAvatar(
                             radius: 20,
-                            backgroundImage: AssetImage(ImageConstant.logo2),
+                            backgroundImage: AssetImage(ImageConstant.profile),
                             backgroundColor:
                                 selectedThemeData.scaffoldBackgroundColor,
                             foregroundImage: NetworkImage(
@@ -395,7 +395,7 @@ class _DashboardPageState extends State<DashboardPage> {
                     ),
                     labelBackgroundColor: selectedThemeData.primaryColor,
                     backgroundColor: selectedThemeData.primaryColor,
-                    onTap: () {},
+                    onTap: _refreshDashboard,
                   ),
                 ],
         )
@@ -508,5 +508,42 @@ class _DashboardPageState extends State<DashboardPage> {
       selectedRange = range;
       isLoading = false;
     });
+  }
+
+  //refresh page
+  Future<void> _refreshDashboard() async {
+    setState(() => isLoading = true);
+
+    final locationProvider =
+        Provider.of<LocationFilterProvider>(context, listen: false);
+
+    // Reload filters and location values
+    await locationProvider.loadFilters();
+
+    // Update selected filters
+    setState(() {
+      selectedCountry = locationProvider.country;
+      selectedState = locationProvider.state;
+      selectedDistrict = locationProvider.district;
+      selectedTaluka = locationProvider.taluka;
+    });
+
+    // Refresh dashboard counts
+    await Provider.of<CountDashboardProvider>(context, listen: false)
+        .getDashboardData(locationFilterProvider: locationProvider);
+
+    // Refresh settlements
+    await Provider.of<SettlementProvider>(context, listen: false)
+        .fetchSettlementRecords();
+
+    // Refresh graph
+    await fetchGraphData(range: selectedRange);
+
+    setState(() => isLoading = false);
+
+    // Optional toast/snackbar
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Dashboard refreshed successfully!')),
+    );
   }
 }
