@@ -9,7 +9,7 @@ import 'package:promoter_ott/app/ui/pages/profile%20page/component/EditProfilePa
 import 'package:promoter_ott/app/ui/pages/promoter%20details%20page/promoter_details_page.dart';
 import 'package:promoter_ott/app/ui/pages/settlement_page/SettlementPage.dart';
 import 'package:promoter_ott/app/ui/pages/sign%20in%20page/LoginCard.dart';
-import 'package:promoter_ott/app/ui/pages/sign%20in%20page/LoginPage.dart';
+import 'package:promoter_ott/app/ui/pages/sign%20in%20page/RegisterPage.dart';
 import 'package:promoter_ott/app/ui/pages/sign%20in%20page/SplashScreen.dart';
 import 'package:promoter_ott/app/ui/pages/transaction%20page/TransactionPage.dart';
 import 'package:promoter_ott/data/models/entity/promoter.dart';

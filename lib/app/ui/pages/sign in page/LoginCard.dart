@@ -1,5 +1,3 @@
-import 'dart:developer';
-
 import 'package:flutter/material.dart';
 import 'package:intl_phone_field/country_picker_dialog.dart';
 import 'package:intl_phone_field/intl_phone_field.dart';
@@ -9,9 +7,9 @@ import 'package:promoter_ott/app/core/constant/image_constant.dart';
 import 'package:promoter_ott/app/core/utils/sharepreferences.dart';
 import 'package:promoter_ott/app/provider/PromoterProvider.dart';
 import 'package:promoter_ott/app/provider/user_provider.dart';
+import 'package:promoter_ott/app/ui/pages/sign%20in%20page/RegisterPage.dart';
 import 'package:provider/provider.dart';
 import 'package:promoter_ott/app/provider/themeProvider.dart';
-import 'package:promoter_ott/app/widgets/custom_textfield.dart';
 import 'package:promoter_ott/app/widgets/custom_toast.dart';
 import 'package:promoter_ott/device/utils/ResponsiveWidget.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -33,7 +31,6 @@ class _LoginCardState extends State<LoginCard> {
   bool _readOnly = false;
 
   String selectedCode = '+91';
-  final List<String> countryCodes = ['+91', '+1', '+44', '+61', '+971'];
 
   @override
   void initState() {
@@ -88,13 +85,15 @@ class _LoginCardState extends State<LoginCard> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 SizedBox(
-                  height: ResponsiveWidget.isMobile(context) ? 120 : 150,
+                  height: ResponsiveWidget.isMobile(context) ? 90 : 150,
                   child: Hero(
-                    tag: 'logo',
-                    child: Image.asset(
-                      ImageConstant.logo,
-                      fit: BoxFit.contain,
-                      //width: 200,
+                    tag: "logo",
+                    child: ClipRRect(
+                      borderRadius: BorderRadiusGeometry.circular(25),
+                      child: Image.asset(
+                        ImageConstant.logo,
+                        fit: BoxFit.contain,
+                      ),
                     ),
                   ),
                 ),
@@ -338,6 +337,43 @@ class _LoginCardState extends State<LoginCard> {
                                       ),
                               ),
                             ),
+                            SizedBox(
+                              height: 10,
+                            ),
+                            otpSent
+                                ? SizedBox()
+                                : GestureDetector(
+                                    onTap: () {
+                                      Navigator.pushReplacement(
+                                        context,
+                                        MaterialPageRoute(
+                                            builder: (context) =>
+                                                RegisterPage()),
+                                      );
+                                    },
+                                    child: Text.rich(
+                                      TextSpan(
+                                        children: [
+                                          TextSpan(
+                                            text: "New user? ",
+                                            style: TextStyle(
+                                              color: theme.canvasColor,
+                                              fontWeight: FontWeight.normal,
+                                              fontSize: 14,
+                                            ),
+                                          ),
+                                          TextSpan(
+                                            text: 'Register',
+                                            style: TextStyle(
+                                              color: theme.primaryColor,
+                                              fontWeight: FontWeight.bold,
+                                              fontSize: 16,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
                           ],
                         ),
                       ),

@@ -160,7 +160,10 @@ class _AddPromoterDialogState extends State<AddPromoterDialog> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
+            child: Text(
+              'Cancel',
+              style: TextStyle(color: theme.canvasColor),
+            ),
           ),
           GestureDetector(
             onTap: () async {

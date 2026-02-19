@@ -26,6 +26,8 @@
 	<string>$(PRODUCT_COPYRIGHT)</string>
 	<key>NSMainNibFile</key>
 	<string>MainMenu</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Camera access is required to capture live profile photos and registration documents.</string>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
 </dict>

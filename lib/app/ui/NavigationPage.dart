@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:promoter_ott/app/core/constant/app_constant.dart';
 import 'package:promoter_ott/app/core/constant/image_constant.dart';
 import 'package:promoter_ott/app/core/utils/sharepreferences.dart';
 import 'package:promoter_ott/app/provider/PromoterProvider.dart';
@@ -300,6 +301,7 @@ class _NavigationPageState extends State<NavigationPage> {
           appBar: ResponsiveWidget.isDesktop(context)
               ? null
               : AppBar(
+                  surfaceTintColor: Colors.transparent,
                   centerTitle: true,
                   title: Text(
                     pages[_selectedIndex].title,
@@ -372,34 +374,37 @@ class _NavigationPageState extends State<NavigationPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SizedBox(
-          height: ResponsiveWidget.isDesktop(context) ? 190 : 200,
-          child: DrawerHeader(
-            decoration: BoxDecoration(
-              color: selectedThemeData.primaryColor,
-            ),
-            child: Center(
-              child: Image.asset(ImageConstant.logo3),
+        DrawerHeader(
+          decoration: BoxDecoration(
+            color: selectedThemeData.primaryColor,
+          ),
+          child: Hero(
+            tag: "logo",
+            child: ClipRRect(
+              borderRadius: BorderRadiusGeometry.circular(25),
+              child: Image.asset(
+                ImageConstant.logo2,
+              ),
             ),
           ),
         ),
         Row(
           children: [
-            Expanded(
-              child: DropdownButton<PromoterLevel>(
-                dropdownColor: selectedThemeData.cardColor,
-                value: context.watch<PromoterProvider>().currentLevel,
-                onChanged: (newLevel) => newLevel != null
-                    ? context.read<PromoterProvider>().updateLevel(newLevel)
-                    : null,
-                items: PromoterLevel.values.map((level) {
-                  return DropdownMenuItem(
-                    value: level,
-                    child: Text(level.toString().split('.').last),
-                  );
-                }).toList(),
-              ),
-            ),
+            // Expanded(
+            //   child: DropdownButton<PromoterLevel>(
+            //     dropdownColor: selectedThemeData.cardColor,
+            //     value: context.watch<PromoterProvider>().currentLevel,
+            //     onChanged: (newLevel) => newLevel != null
+            //         ? context.read<PromoterProvider>().updateLevel(newLevel)
+            //         : null,
+            //     items: PromoterLevel.values.map((level) {
+            //       return DropdownMenuItem(
+            //         value: level,
+            //         child: Text(level.toString().split('.').last),
+            //       );
+            //     }).toList(),
+            //   ),
+            // ),
             Spacer(),
             IconButton(
               icon: Icon(
@@ -412,6 +417,7 @@ class _NavigationPageState extends State<NavigationPage> {
         Expanded(
           child: ListView.builder(
             itemCount: pages.length,
+            padding: EdgeInsets.zero,
             itemBuilder: (context, index) {
               return ListTile(
                 leading: Icon(
@@ -441,6 +447,28 @@ class _NavigationPageState extends State<NavigationPage> {
             },
           ),
         ),
+        Column(
+          children: [
+            Text(
+              "Version · ${AppConstant.appVersion}",
+              style: const TextStyle(
+                color: Colors.grey,
+                fontWeight: FontWeight.bold,
+                fontSize: 10,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              "© Filmytell - All Rights Reserved.",
+              style: const TextStyle(
+                color: Colors.grey,
+                fontWeight: FontWeight.bold,
+                fontSize: 8,
+              ),
+            ),
+            const SizedBox(height: 30),
+          ],
+        )
       ],
     );
   }

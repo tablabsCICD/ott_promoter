@@ -37,6 +37,8 @@ class ApiConstant {
   static String savePromoter = '${baseUrl}api/savePromoters';
   static String savePromoterWithUser =
       '${baseUrl}userNew/savePromoters/newUser';
+  static String savePromoterWithUserNew =
+      '${baseUrl}userNew/savePromotersNew/newUser';
 
   static String getAllPromoter = "${baseUrl}api/Promoters/getAllActive";
   static String getUserListByPromoterId(id) =>
@@ -238,7 +240,7 @@ class ApiConstant {
   // static String getPromoterByStatus(status) =>
   //     "${baseUrl}api/content/filter/status?approvalStatus=$status";
 
-  static String uploadImg = "${baseUrl}api/saveImage/new";
+  static String uploadImg = "${baseUrl}api/other/upload-file";
   static String dashboardData = "${baseUrl}api/filter/content-list/type?";
 
   static String resetPassword(mobile, password) =>

@@ -17,7 +17,6 @@ import 'package:promoter_ott/app/provider/user_provider.dart';
 import 'package:promoter_ott/app/ui/pages/sign%20in%20page/SplashScreen.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:universal_html/js.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
