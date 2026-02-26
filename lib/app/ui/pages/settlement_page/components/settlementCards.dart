@@ -153,44 +153,46 @@ class _SettlementCardState extends State<SettlementCard> {
       padding: const EdgeInsets.symmetric(horizontal: 4.0),
       child: GestureDetector(
         onTap: () => _showDetailsDialog(context, data, theme),
-        child: SizedBox(
-          width: 320,
-          child: Card(
+        child: Container(
+          decoration: BoxDecoration(
             color: theme.cardColor,
-            child: Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: SingleChildScrollView(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      "Settlement ID: ${data.transactionId ?? 'N/A'}",
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                        color: theme.primaryColor,
-                      ),
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: theme.canvasColor.withOpacity(0.2)),
+          ),
+          width: 320,
+          child: Padding(
+            padding: const EdgeInsets.all(16.0),
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    "Settlement ID: ${data.transactionId ?? 'N/A'}",
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                      color: theme.primaryColor,
                     ),
-                    const SizedBox(height: 5),
-                    Text(
-                      "${DateFormat('yyyy-MM-dd').format(DateTime.fromMillisecondsSinceEpoch(data.startDate))} - "
-                      "${DateFormat('yyyy-MM-dd').format(DateTime.fromMillisecondsSinceEpoch(data.endDate))}",
-                    ),
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 5.0),
-                      child: Divider(),
-                    ),
-                    _buildDetailRow(
-                      'Total Revenue', '0',
-                      //data.netRevenue.toString(),
-                    ),
-                    _buildDetailRow(
-                      'Total Incentive', '0',
-                      //data.netRevenue.toString(),
-                    ),
-                    const SizedBox(height: 5),
-                  ],
-                ),
+                  ),
+                  const SizedBox(height: 5),
+                  Text(
+                    "${DateFormat('yyyy-MM-dd').format(DateTime.fromMillisecondsSinceEpoch(data.startDate))} - "
+                    "${DateFormat('yyyy-MM-dd').format(DateTime.fromMillisecondsSinceEpoch(data.endDate))}",
+                  ),
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 5.0),
+                    child: Divider(),
+                  ),
+                  _buildDetailRow(
+                    'Total Revenue', '0',
+                    //data.netRevenue.toString(),
+                  ),
+                  _buildDetailRow(
+                    'Total Incentive', '0',
+                    //data.netRevenue.toString(),
+                  ),
+                  const SizedBox(height: 5),
+                ],
               ),
             ),
           ),

@@ -2,11 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:promoter_ott/app/provider/settlement_provider.dart';
 import 'package:promoter_ott/app/provider/themeProvider.dart';
-import 'package:promoter_ott/app/ui/pages/settlement_page/components/settlementCards.dart';
 import 'package:promoter_ott/app/ui/pages/help%20support%20page/HelpSupportPage.dart';
+import 'package:promoter_ott/app/widgets/custom_textfield.dart';
+import 'package:promoter_ott/app/widgets/custom_toast.dart';
 import 'package:promoter_ott/data/models/response/settlement_model.dart';
+import 'package:promoter_ott/device/utils/ResponsiveWidget.dart';
 import 'package:provider/provider.dart';
-import 'package:shimmer/shimmer.dart';
 
 class SettlementPage extends StatefulWidget {
   const SettlementPage({super.key});
@@ -16,208 +17,438 @@ class SettlementPage extends StatefulWidget {
 }
 
 class _SettlementPageState extends State<SettlementPage> {
-  final int _rowsPerPage = 10;
-  int? _sortColumnIndex;
-  bool _sortAscending = true;
-  SettlementDataSource? _settlementDataSource;
+  final TextEditingController _searchController = TextEditingController();
+  bool _errorToastShown = false;
 
   @override
   void initState() {
     super.initState();
-    Future.microtask(() {
-      final provider = Provider.of<SettlementProvider>(context, listen: false);
-      provider.fetchSettlementRecords().then((_) {
-        setState(() {
-          _settlementDataSource = SettlementDataSource(provider.records);
-        });
-      });
-    });
-  }
-
-  void _sort<T>(
-    Comparable<T> Function(SettlementRecord d) getField,
-    int columnIndex,
-    bool ascending,
-  ) {
-    setState(() {
-      _sortColumnIndex = columnIndex;
-      _sortAscending = ascending;
-      _settlementDataSource?.sort(getField, ascending);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _loadData(showToast: false);
     });
   }
 
   @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadData({bool showToast = true}) async {
+    await context.read<SettlementProvider>().fetchSettlementRecords();
+    if (!mounted || !showToast) return;
+
+    final provider = context.read<SettlementProvider>();
+    if (provider.errorMessage == null) {
+      CustomToast.show(context, 'Settlement data refreshed.', isSuccess: true);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final settlementProvider = Provider.of<SettlementProvider>(context);
-    final theme = Provider.of<ThemeProvider>(context, listen: false).getTheme;
+    final theme = context.watch<ThemeProvider>().getTheme;
 
     return Scaffold(
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          children: [
-            SettlementCard(settlementsData: settlementProvider.records),
-            const SizedBox(height: 10),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.all(8.0),
-                child: SingleChildScrollView(
-                  child: DataTableTheme(
-                    data: DataTableThemeData(
-                      headingRowColor: WidgetStateProperty.all(theme.cardColor),
-                      dataRowColor: WidgetStateProperty.all(theme.cardColor),
-                    ),
-                    child: _settlementDataSource == null
-                        ? Shimmer.fromColors(
-                            baseColor: theme.cardColor,
-                            highlightColor:
-                                theme.scaffoldBackgroundColor.withOpacity(0.5),
-                            child: Column(
-                              children: [
-                                Container(
-                                  height: 900,
-                                  decoration: BoxDecoration(
-                                    color: theme.cardColor,
-                                    borderRadius: BorderRadius.circular(
-                                      15,
-                                    ),
-                                    border: Border.all(
-                                      color: theme.cardColor,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          )
-                        : settlementProvider.records.isEmpty
-                            ? SizedBox()
-                            : PaginatedDataTable(
-                                header: Text(
-                                  'Settlement Records',
-                                  style: TextStyle(
-                                    color: theme.primaryColor,
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                                columns: _buildColumns(theme),
-                                source: _settlementDataSource!,
-                                rowsPerPage: _rowsPerPage,
-                                sortColumnIndex: _sortColumnIndex,
-                                sortAscending: _sortAscending,
-                                showCheckboxColumn: false,
-                              ),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
+      backgroundColor: theme.scaffoldBackgroundColor,
       floatingActionButton: FloatingActionButton(
         backgroundColor: theme.primaryColor,
         onPressed: () => Navigator.push(
           context,
           MaterialPageRoute(builder: (_) => const HelpSupportPage()),
         ),
-        child: const Icon(Icons.message_rounded),
+        child: const Icon(Icons.message_rounded, color: Colors.white),
+      ),
+      body: Consumer<SettlementProvider>(
+        builder: (context, provider, _) {
+          final records = provider.records;
+          final filteredRecords = _applySearch(records, _searchController.text);
+
+          if (provider.errorMessage != null && !_errorToastShown) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (!mounted) return;
+              _errorToastShown = true;
+              CustomToast.show(context, provider.errorMessage!,
+                  isSuccess: false);
+            });
+          }
+          if (provider.errorMessage == null) {
+            _errorToastShown = false;
+          }
+
+          return RefreshIndicator(
+            onRefresh: () => _loadData(showToast: false),
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(12, 12, 12, 80),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _buildHeader(theme),
+                  const SizedBox(height: 10),
+                  _buildSearch(theme),
+                  const SizedBox(height: 10),
+                  _buildSummary(theme, records),
+                  const SizedBox(height: 12),
+                  _buildContent(theme, provider, filteredRecords),
+                ],
+              ),
+            ),
+          );
+        },
       ),
     );
   }
 
-  List<DataColumn> _buildColumns(ThemeData theme) {
-    return [
-      _buildSortableColumn(
-          'Transaction ID', (d) => d.transactionId ?? '', 0, theme),
-      _buildSortableColumn('Start Date', (d) => d.startDate, 1, theme),
-      _buildSortableColumn('End Date', (d) => d.endDate, 2, theme),
-      _buildSortableColumn('Gross Revenue', (d) => d.grossRevenue, 3, theme,
-          numeric: true),
-      _buildSortableColumn('Tax Deduction', (d) => d.taxDeduction, 4, theme,
-          numeric: true),
-      _buildSortableColumn('Net Revenue', (d) => d.netRevenue, 5, theme,
-          numeric: true),
-      _buildSortableColumn(
-          'OTT Share', (d) => d.ottPlatformRevenueShare, 6, theme,
-          numeric: true),
-      _buildSortableColumn(
-          'Media House Share', (d) => d.mediaHouseRevenueShare, 7, theme,
-          numeric: true),
-      _buildSortableColumn('Total Purchases', (d) => d.totalPurchases, 8, theme,
-          numeric: true),
-      _buildSortableColumn(
-          'Most Purchased Movie', (d) => d.mostPurchasedMovie, 9, theme),
-    ];
+  Widget _buildHeader(ThemeData theme) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [
+            theme.primaryColor.withValues(alpha: 0.12),
+            theme.cardColor,
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: theme.canvasColor.withValues(alpha: 0.14)),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.receipt_long_rounded, color: theme.primaryColor),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Settlement Center',
+                  style: TextStyle(
+                    color: theme.canvasColor,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                Text(
+                  'Review settlement cycles, revenue, and purchase metrics',
+                  style: TextStyle(
+                    color: theme.canvasColor.withValues(alpha: 0.7),
+                    fontSize: 12,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
-  DataColumn _buildSortableColumn(
-    String title,
-    Comparable Function(SettlementRecord) getField,
-    int index,
-    ThemeData theme, {
-    bool numeric = false,
-  }) {
-    return DataColumn(
-      label: Text(
-        title,
-        style: TextStyle(
-          fontWeight: FontWeight.bold,
-          color: theme.primaryColor,
+  Widget _buildSearch(ThemeData theme) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: theme.cardColor,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: theme.canvasColor.withValues(alpha: 0.14)),
+      ),
+      child: CustomTextField(
+        controller: _searchController,
+        hintText: 'Search by transaction id, movie, or date...',
+        textInputType: TextInputType.text,
+        prefixIcon: const Icon(Icons.search),
+        isValidator: false,
+        onValueChange: (_) => setState(() {}),
+      ),
+    );
+  }
+
+  Widget _buildSummary(ThemeData theme, List<SettlementRecord> records) {
+    final totalNetRevenue =
+        records.fold<num>(0, (sum, item) => sum + item.netRevenue);
+    final totalPurchases =
+        records.fold<int>(0, (sum, item) => sum + item.totalPurchases);
+
+    final cards = [
+      _SummaryData('Total Settlements', '${records.length}', Icons.list_alt),
+      _SummaryData(
+          'Total Net Revenue', _currency(totalNetRevenue), Icons.payments),
+      _SummaryData('Total Purchases', '$totalPurchases', Icons.shopping_cart),
+    ];
+
+    return Wrap(
+      spacing: 10,
+      runSpacing: 10,
+      children: cards
+          .map(
+            (item) => Container(
+              width: ResponsiveWidget.isMobile(context) ? double.infinity : 250,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: theme.cardColor,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: theme.canvasColor.withValues(alpha: 0.14),
+                ),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: theme.primaryColor.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Icon(item.icon, color: theme.primaryColor, size: 18),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          item.label,
+                          style: TextStyle(
+                            color: theme.canvasColor.withValues(alpha: 0.7),
+                            fontSize: 12,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          item.value,
+                          style: TextStyle(
+                            color: theme.canvasColor,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 16,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          )
+          .toList(),
+    );
+  }
+
+  Widget _buildContent(
+    ThemeData theme,
+    SettlementProvider provider,
+    List<SettlementRecord> filteredRecords,
+  ) {
+    if (provider.isLoading) {
+      return Container(
+        width: double.infinity,
+        height: 240,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: theme.cardColor,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: theme.canvasColor.withValues(alpha: 0.14)),
+        ),
+        child: CircularProgressIndicator(color: theme.primaryColor),
+      );
+    }
+
+    if (filteredRecords.isEmpty) {
+      return Container(
+        width: double.infinity,
+        height: 160,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: theme.cardColor,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: theme.canvasColor.withValues(alpha: 0.14)),
+        ),
+        child: Text(
+          'No settlement records found',
+          style: TextStyle(color: theme.canvasColor.withValues(alpha: 0.8)),
+        ),
+      );
+    }
+
+    return ResponsiveWidget.isMobile(context)
+        ? _buildMobileCards(theme, filteredRecords)
+        : _buildTable(theme, filteredRecords);
+  }
+
+  Widget _buildMobileCards(ThemeData theme, List<SettlementRecord> records) {
+    return Column(
+      children: records.map((r) {
+        return Container(
+          margin: const EdgeInsets.only(bottom: 10),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: theme.cardColor,
+            borderRadius: BorderRadius.circular(12),
+            border:
+                Border.all(color: theme.canvasColor.withValues(alpha: 0.14)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      r.transactionId ?? 'N/A',
+                      style: TextStyle(
+                        color: theme.primaryColor,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    _currency(r.netRevenue),
+                    style: TextStyle(
+                      color: theme.canvasColor,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                '${_date(r.startDate)}  to  ${_date(r.endDate)}',
+                style: TextStyle(
+                  color: theme.canvasColor.withValues(alpha: 0.75),
+                  fontSize: 12,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  _chip(theme, 'Gross ${_currency(r.grossRevenue)}'),
+                  _chip(theme, 'Tax ${_currency(r.taxDeduction)}'),
+                  _chip(theme, 'Purchases ${r.totalPurchases}'),
+                  _chip(theme,
+                      'Top ${r.mostPurchasedMovie.isEmpty ? 'N/A' : r.mostPurchasedMovie}'),
+                ],
+              ),
+            ],
+          ),
+        );
+      }).toList(),
+    );
+  }
+
+  Widget _buildTable(ThemeData theme, List<SettlementRecord> records) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: theme.cardColor,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: theme.canvasColor.withValues(alpha: 0.14)),
+      ),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: DataTable(
+          columnSpacing: 26,
+          headingRowColor:
+              WidgetStatePropertyAll(theme.scaffoldBackgroundColor),
+          dataRowMinHeight: 48,
+          columns: [
+            _col(theme, 'Transaction ID'),
+            _col(theme, 'Period'),
+            _col(theme, 'Gross'),
+            _col(theme, 'Tax'),
+            _col(theme, 'Net'),
+            _col(theme, 'Purchases'),
+            _col(theme, 'Top Movie'),
+          ],
+          rows: records
+              .map(
+                (r) => DataRow(cells: [
+                  DataCell(Text(r.transactionId ?? 'N/A')),
+                  DataCell(Text('${_date(r.startDate)} - ${_date(r.endDate)}')),
+                  DataCell(Text(_currency(r.grossRevenue))),
+                  DataCell(Text(_currency(r.taxDeduction))),
+                  DataCell(Text(_currency(r.netRevenue))),
+                  DataCell(Text('${r.totalPurchases}')),
+                  DataCell(Text(r.mostPurchasedMovie.isEmpty
+                      ? 'N/A'
+                      : r.mostPurchasedMovie)),
+                ]),
+              )
+              .toList(),
         ),
       ),
-      numeric: numeric,
-      onSort: (columnIndex, ascending) =>
-          _sort(getField, columnIndex, ascending),
     );
+  }
+
+  DataColumn _col(ThemeData theme, String label) {
+    return DataColumn(
+      label: Text(
+        label,
+        style: TextStyle(
+          color: theme.primaryColor,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+  }
+
+  Widget _chip(ThemeData theme, String text) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: theme.primaryColor.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(30),
+      ),
+      child: Text(
+        text,
+        style: TextStyle(
+          color: theme.primaryColor,
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
+  }
+
+  List<SettlementRecord> _applySearch(
+      List<SettlementRecord> source, String query) {
+    final q = query.trim().toLowerCase();
+    if (q.isEmpty) return source;
+
+    return source.where((r) {
+      final id = (r.transactionId ?? '').toLowerCase();
+      final movie = r.mostPurchasedMovie.toLowerCase();
+      final start = _date(r.startDate).toLowerCase();
+      final end = _date(r.endDate).toLowerCase();
+      return id.contains(q) ||
+          movie.contains(q) ||
+          start.contains(q) ||
+          end.contains(q);
+    }).toList();
+  }
+
+  String _currency(num value) {
+    return NumberFormat.currency(locale: 'en_IN', symbol: '₹').format(value);
+  }
+
+  String _date(int millis) {
+    try {
+      return DateFormat('dd MMM yyyy').format(
+        DateTime.fromMillisecondsSinceEpoch(millis),
+      );
+    } catch (_) {
+      return 'N/A';
+    }
   }
 }
 
-class SettlementDataSource extends DataTableSource {
-  final List<SettlementRecord> _records;
-  final List<SettlementRecord> _sortedRecords;
+class _SummaryData {
+  final String label;
+  final String value;
+  final IconData icon;
 
-  SettlementDataSource(this._records) : _sortedRecords = List.from(_records);
-
-  void sort<T>(
-      Comparable<T> Function(SettlementRecord) getField, bool ascending) {
-    _sortedRecords.sort((a, b) {
-      final aVal = getField(a);
-      final bVal = getField(b);
-      return ascending
-          ? Comparable.compare(aVal, bVal)
-          : Comparable.compare(bVal, aVal);
-    });
-    notifyListeners();
-  }
-
-  @override
-  DataRow getRow(int index) {
-    final r = _sortedRecords[index];
-    final formatter = NumberFormat.currency(symbol: '₹');
-    final dateFormat = DateFormat('yyyy-MM-dd');
-
-    return DataRow(cells: [
-      DataCell(Text(r.transactionId ?? 'N/A')),
-      DataCell(Text(
-          dateFormat.format(DateTime.fromMillisecondsSinceEpoch(r.startDate)))),
-      DataCell(Text(
-          dateFormat.format(DateTime.fromMillisecondsSinceEpoch(r.endDate)))),
-      DataCell(Text(formatter.format(r.grossRevenue))),
-      DataCell(Text(formatter.format(r.taxDeduction))),
-      DataCell(Text(formatter.format(r.netRevenue))),
-      DataCell(Text(formatter.format(r.ottPlatformRevenueShare))),
-      DataCell(Text(formatter.format(r.mediaHouseRevenueShare))),
-      DataCell(Text('${r.totalPurchases}')),
-      DataCell(Text(r.mostPurchasedMovie)),
-    ]);
-  }
-
-  @override
-  bool get isRowCountApproximate => false;
-
-  @override
-  int get rowCount => _sortedRecords.length;
-
-  @override
-  int get selectedRowCount => 0;
+  const _SummaryData(this.label, this.value, this.icon);
 }

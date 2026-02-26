@@ -14,6 +14,7 @@ class CustomLineGraph extends StatefulWidget {
   final bool isMonth;
   final bool isYear;
   final bool showTotal;
+  final bool isLoading;
   final Function({
     required String range,
     DateTime? startDate,
@@ -29,18 +30,36 @@ class CustomLineGraph extends StatefulWidget {
     required this.isWeek,
     required this.isMonth,
     required this.isYear,
+    this.isLoading = false,
     this.showTotal = false,
     this.onRangeSelected,
   });
 
   @override
-  _CustomLineGraphState createState() => _CustomLineGraphState();
+  State<CustomLineGraph> createState() => _CustomLineGraphState();
 }
 
 class _CustomLineGraphState extends State<CustomLineGraph> {
   DateTimeRange? selectedDateRange;
   DateTime get today => DateTime.now();
   String activeButton = 'W';
+
+  @override
+  void initState() {
+    super.initState();
+    activeButton = _activeRangeFromWidget();
+  }
+
+  @override
+  void didUpdateWidget(covariant CustomLineGraph oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (selectedDateRange == null &&
+        (oldWidget.isWeek != widget.isWeek ||
+            oldWidget.isMonth != widget.isMonth ||
+            oldWidget.isYear != widget.isYear)) {
+      activeButton = _activeRangeFromWidget();
+    }
+  }
 
   Future<void> _pickDateRange() async {
     final DateTimeRange? picked = await showDateRangePicker(
@@ -143,22 +162,39 @@ class _CustomLineGraphState extends State<CustomLineGraph> {
   }
 
   Widget _buildChart(ThemeData selectedThemeData) {
-    return SfCartesianChart(
-      primaryXAxis: CategoryAxis(),
-      legend: Legend(isVisible: widget.metrics.length > 1),
-      tooltipBehavior: TooltipBehavior(enable: true),
-      series: widget.metrics.map((metric) {
-        return LineSeries<Map<String, dynamic>, String>(
-          name: metric,
-          dataSource:
-              widget.graphData.where((e) => e.containsKey(metric)).toList(),
-          xValueMapper: (data, _) => data["label"].toString(),
-          yValueMapper: (data, _) => data[metric],
-          dataLabelSettings: const DataLabelSettings(isVisible: true),
-          color: selectedThemeData.primaryColor,
-          markerSettings: const MarkerSettings(isVisible: true),
-        );
-      }).toList(),
+    return Stack(
+      children: [
+        SfCartesianChart(
+          primaryXAxis: CategoryAxis(),
+          legend: Legend(isVisible: widget.metrics.length > 1),
+          tooltipBehavior: TooltipBehavior(enable: true),
+          series: widget.metrics.map((metric) {
+            return LineSeries<Map<String, dynamic>, String>(
+              name: metric,
+              dataSource:
+                  widget.graphData.where((e) => e.containsKey(metric)).toList(),
+              xValueMapper: (data, _) => data["label"].toString(),
+              yValueMapper: (data, _) => data[metric],
+              dataLabelSettings: const DataLabelSettings(isVisible: true),
+              color: selectedThemeData.primaryColor,
+              markerSettings: const MarkerSettings(isVisible: true),
+            );
+          }).toList(),
+        ),
+        if (widget.isLoading)
+          Positioned.fill(
+            child: Container(
+              color: selectedThemeData.scaffoldBackgroundColor.withValues(
+                alpha: 0.45,
+              ),
+              child: Center(
+                child: CircularProgressIndicator(
+                  color: selectedThemeData.primaryColor,
+                ),
+              ),
+            ),
+          ),
+      ],
     );
   }
 
@@ -209,5 +245,11 @@ class _CustomLineGraphState extends State<CustomLineGraph> {
         ),
       ),
     );
+  }
+
+  String _activeRangeFromWidget() {
+    if (widget.isMonth) return 'M';
+    if (widget.isYear) return 'Y';
+    return 'W';
   }
 }

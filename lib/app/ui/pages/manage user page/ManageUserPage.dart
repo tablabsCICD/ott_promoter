@@ -1,307 +1,348 @@
-import 'dart:developer';
-
 import 'package:flutter/material.dart';
-import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
-import 'package:promoter_ott/app/core/constant/image_constant.dart';
+import 'package:intl/intl.dart';
 import 'package:promoter_ott/app/provider/themeProvider.dart';
 import 'package:promoter_ott/app/provider/user_list_provider.dart';
 import 'package:promoter_ott/app/ui/pages/manage%20user%20page/components/AddUserPage.dart';
-import 'package:promoter_ott/app/widgets/custom_textfield.dart';
-import 'package:promoter_ott/data/models/request/user_request.dart';
+import 'package:promoter_ott/data/models/entity/movie_model.dart';
 import 'package:promoter_ott/data/models/entity/user.dart';
 import 'package:promoter_ott/device/utils/ResponsiveWidget.dart';
 import 'package:provider/provider.dart';
-import 'package:shimmer/shimmer.dart';
 
 class ManageUserPage extends StatefulWidget {
   const ManageUserPage({super.key});
 
   @override
-  _ManageUserPageState createState() => _ManageUserPageState();
+  State<ManageUserPage> createState() => _ManageUserPageState();
 }
 
 class _ManageUserPageState extends State<ManageUserPage> {
-  List<User> users = [];
-  List<User> filteredUsers = [];
-  final TextEditingController searchController = TextEditingController();
-  bool isLoading = true;
+  final TextEditingController _searchController = TextEditingController();
+  List<User> _users = <User>[];
+  List<User> _filteredUsers = <User>[];
 
   @override
   void initState() {
     super.initState();
-    _loadUsers();
-    searchController.addListener(_filterUsers);
-  }
-
-  Future<void> _loadUsers() async {
-    final userListProvider =
-        Provider.of<UserListProvider>(context, listen: false);
-
-    setState(() {
-      isLoading = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _loadUsers();
     });
-
-    await userListProvider.fetchUsers();
-
-    setState(() {
-      users = userListProvider.users;
-      filteredUsers = userListProvider.users;
-      isLoading = false;
-    });
-
-    if (userListProvider.error != null) {
-      print('Error: ${userListProvider.error}');
-    }
-  }
-
-  void _filterUsers() {
-    final query = searchController.text.toLowerCase();
-    setState(() {
-      filteredUsers = users.where((user) {
-        return '${user.firstName} ${user.lastName}'
-                .toLowerCase()
-                .contains(query) ||
-            user.emailId?.toLowerCase().contains(query) == true ||
-            user.mobileNumber?.toLowerCase().contains(query) == true ||
-            user.refferedBy?.toLowerCase().contains(query) == true ||
-            user.location?.state?.toLowerCase().contains(query) == true ||
-            user.location?.district?.toLowerCase().contains(query) == true ||
-            user.location?.taluka?.toLowerCase().contains(query) == true;
-      }).toList();
-    });
+    _searchController.addListener(_applySearch);
   }
 
   @override
   void dispose() {
-    searchController.dispose();
+    _searchController.removeListener(_applySearch);
+    _searchController.dispose();
     super.dispose();
+  }
+
+  Future<void> _loadUsers() async {
+    final provider = context.read<UserListProvider>();
+    await provider.fetchUsers();
+    if (!mounted) return;
+
+    setState(() {
+      _users = provider.users;
+      _filteredUsers = provider.users;
+    });
+  }
+
+  void _applySearch() {
+    final query = _searchController.text.trim().toLowerCase();
+    setState(() {
+      if (query.isEmpty) {
+        _filteredUsers = _users;
+        return;
+      }
+
+      _filteredUsers = _users.where((user) {
+        final location = [
+          user.location?.taluka,
+          user.location?.district,
+          user.location?.state,
+          user.location?.country,
+        ].whereType<String>().join(', ').toLowerCase();
+
+        return ('${user.firstName ?? ''} ${user.lastName ?? ''}')
+                .toLowerCase()
+                .contains(query) ||
+            (user.mobileNumber ?? '').toLowerCase().contains(query) ||
+            (user.emailId ?? '').toLowerCase().contains(query) ||
+            (user.refferedBy ?? '').toLowerCase().contains(query) ||
+            location.contains(query);
+      }).toList();
+    });
+  }
+
+  Future<void> _openAddUserForm() async {
+    await showDialog<void>(
+      context: context,
+      builder: (_) => Padding(
+        padding: EdgeInsets.all(ResponsiveWidget.isMobile(context) ? 8 : 48),
+        child: const AddUserPage(),
+      ),
+    );
+    await _loadUsers();
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Provider.of<ThemeProvider>(context).getTheme;
+    final theme = context.watch<ThemeProvider>().getTheme;
 
-    return Scaffold(
-      backgroundColor: theme.scaffoldBackgroundColor,
-      appBar: AppBar(
-        title: SizedBox(
-          width: ResponsiveWidget.isMobile(context) ? double.infinity : 400,
-          child: CustomTextField(
-            textInputType: TextInputType.text,
-            controller: searchController,
-            hintText: 'Search users...',
-            prefixIcon: Icon(Icons.search),
+    return Consumer<UserListProvider>(
+      builder: (context, provider, child) {
+        final isLoading = provider.isLoading;
+
+        return Scaffold(
+          backgroundColor: theme.scaffoldBackgroundColor,
+          floatingActionButton: FloatingActionButton(
+            onPressed: _openAddUserForm,
+            backgroundColor: theme.primaryColor,
+            child: const Icon(Icons.add, color: Colors.white),
           ),
-        ),
-        backgroundColor: theme.scaffoldBackgroundColor,
-      ),
-      body: isLoading
-          ? GridView.builder(
-              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: ResponsiveWidget.isMobile(context)
-                    ? 2
-                    : ResponsiveWidget.isTablet(context)
-                        ? 3
-                        : 5,
-                crossAxisSpacing: 8.0,
-                mainAxisSpacing: 8.0,
-                childAspectRatio:
-                    ResponsiveWidget.isMobile(context) ? 2 / 3 : 3 / 4,
-              ),
-              itemBuilder: (context, index) {
-                return Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  child: Shimmer.fromColors(
-                    baseColor: theme.cardColor,
-                    highlightColor:
-                        theme.scaffoldBackgroundColor.withOpacity(0.5),
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: theme.cardColor,
-                        borderRadius: BorderRadius.circular(
-                          15,
-                        ),
-                        border: Border.all(
-                          color: theme.cardColor,
-                        ),
-                      ),
+          appBar: AppBar(
+            toolbarHeight: 62,
+            automaticallyImplyLeading: false,
+            backgroundColor: theme.scaffoldBackgroundColor,
+            title: SizedBox(
+              width: ResponsiveWidget.isMobile(context) ? double.infinity : 420,
+              child: TextField(
+                controller: _searchController,
+                decoration: InputDecoration(
+                  hintText: 'Search users...',
+                  prefixIcon: const Icon(Icons.search),
+                  suffixIcon: _searchController.text.isNotEmpty
+                      ? IconButton(
+                          onPressed: () {
+                            _searchController.clear();
+                            _applySearch();
+                          },
+                          icon: const Icon(Icons.close),
+                        )
+                      : null,
+                  filled: true,
+                  fillColor: theme.cardColor,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(8),
+                    borderSide: BorderSide(
+                      color: theme.canvasColor.withValues(alpha: 0.2),
                     ),
                   ),
-                );
-              },
-            )
-          : filteredUsers.isEmpty
-              ? Center(child: Text('No users found'))
-              : Padding(
-                  padding: const EdgeInsets.all(16.0),
-                  child: AnimationLimiter(
-                    child: GridView.builder(
-                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: ResponsiveWidget.isMobile(context)
-                            ? 2
-                            : ResponsiveWidget.isTablet(context)
-                                ? 3
-                                : 5,
-                        crossAxisSpacing: 12.0,
-                        mainAxisSpacing: 12.0,
-                        childAspectRatio:
-                            ResponsiveWidget.isMobile(context) ? 2 / 3 : 3 / 4,
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(8),
+                    borderSide: BorderSide(
+                      color: theme.canvasColor.withValues(alpha: 0.2),
+                    ),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(8),
+                    borderSide: BorderSide(color: theme.primaryColor),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          body: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                const avatarRadius = 38.0;
+
+                if (isLoading) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+
+                if (_filteredUsers.isEmpty) {
+                  return Center(
+                    child: Text(
+                      _searchController.text.trim().isEmpty
+                          ? 'No users available'
+                          : 'No users found',
+                      style: TextStyle(
+                        color: theme.canvasColor.withValues(alpha: 0.75),
+                        fontSize: 14,
                       ),
-                      itemCount: filteredUsers.length,
-                      itemBuilder: (context, index) {
-                        final user = filteredUsers[index];
-                        return AnimationConfiguration.staggeredGrid(
-                          position: index,
-                          duration: const Duration(milliseconds: 400),
-                          columnCount: 2,
-                          child: ScaleAnimation(
-                            child: FadeInAnimation(
-                              child:
-                                  _buildAnimatedUserCard(context, user, theme),
+                    ),
+                  );
+                }
+
+                return GridView.builder(
+                  itemCount: _filteredUsers.length,
+                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                    maxCrossAxisExtent: 320,
+                    crossAxisSpacing: 10,
+                    mainAxisSpacing: 10,
+                    mainAxisExtent: 240,
+                  ),
+                  itemBuilder: (context, index) {
+                    final user = _filteredUsers[index];
+                    return _buildUserCard(
+                      user: user,
+                      theme: theme,
+                      avatarRadius: avatarRadius,
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => UserDetailsPage(
+                              user: user,
+                              onRemoveUser: () {},
                             ),
                           ),
                         );
                       },
-                    ),
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildUserCard({
+    required User user,
+    required ThemeData theme,
+    required double avatarRadius,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: theme.cardColor,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: theme.canvasColor.withValues(alpha: 0.12),
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Stack(
+                alignment: Alignment.center,
+                children: [
+                  CircleAvatar(
+                    backgroundImage: (user.profilePhoto ?? '').isNotEmpty
+                        ? NetworkImage(user.profilePhoto!)
+                        : null,
+                    backgroundColor: theme.canvasColor.withValues(alpha: 0.1),
+                    radius: avatarRadius,
+                    child: (user.profilePhoto ?? '').isEmpty
+                        ? Icon(
+                            Icons.person,
+                            size: avatarRadius,
+                            color: theme.canvasColor.withValues(alpha: 0.75),
+                          )
+                        : null,
                   ),
-                ),
-      floatingActionButton: FloatingActionButton(
-        backgroundColor: theme.primaryColor,
-        tooltip: 'Add User',
-        onPressed: () async {
-          await showDialog(
-              context: context,
-              builder: (context) => Padding(
-                    padding: EdgeInsets.all(
-                        ResponsiveWidget.isMobile(context) ? 5 : 50),
-                    child: Container(
-                      child: AddUserPage(
-                          // onAdd: _onUserPromoter,
-                          ),
+                  if (user.verified ?? false)
+                    Positioned(
+                      bottom: 4,
+                      right: 4,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: theme.scaffoldBackgroundColor,
+                        ),
+                        child: const Icon(
+                          Icons.verified,
+                          color: Colors.blue,
+                          size: 15,
+                        ),
+                      ),
                     ),
-                  ) //AddUserDialog(),
-              );
-          setState(() {
-            _loadUsers();
-          });
-        },
-        child: Icon(Icons.add, color: Colors.white),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                '${user.firstName ?? ''} ${user.lastName ?? ''}'.trim(),
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: theme.canvasColor,
+                ),
+                overflow: TextOverflow.ellipsis,
+                maxLines: 1,
+              ),
+              const SizedBox(height: 8),
+              _buildUserInfoRow(
+                theme: theme,
+                icon: Icons.phone_rounded,
+                text: (user.mobileNumber ?? '').isNotEmpty
+                    ? user.mobileNumber!
+                    : 'N/A',
+              ),
+              const SizedBox(height: 6),
+              _buildUserInfoRow(
+                theme: theme,
+                icon: Icons.email_outlined,
+                text: (user.emailId ?? '').isNotEmpty ? user.emailId! : 'N/A',
+              ),
+              const SizedBox(height: 6),
+              _buildUserInfoRow(
+                theme: theme,
+                icon: Icons.location_on_outlined,
+                text: _locationText(user),
+              ),
+              const SizedBox(height: 6),
+              _buildUserInfoRow(
+                theme: theme,
+                icon: Icons.person_add_alt_1_outlined,
+                text: (user.refferedBy ?? '').isNotEmpty
+                    ? user.refferedBy!
+                    : 'N/A',
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
 
-  Widget _buildAnimatedUserCard(
-      BuildContext context, User user, ThemeData theme) {
-    final fullName = '${user.firstName ?? ''} ${user.lastName ?? ''}';
-    return TweenAnimationBuilder(
-      tween: Tween<double>(begin: 1.0, end: 1.0),
-      duration: const Duration(milliseconds: 200),
-      builder: (context, scale, child) =>
-          Transform.scale(scale: scale, child: child),
-      child: InkWell(
-        onTap: () => Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => UserDetailsPage(
-              user: user,
-              onRemoveUser: () {},
+  Widget _buildUserInfoRow({
+    required ThemeData theme,
+    required IconData icon,
+    required String text,
+  }) {
+    return Row(
+      children: [
+        Icon(icon, size: 14, color: theme.primaryColor),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(
+            text,
+            style: TextStyle(
+              fontSize: 12,
+              color: theme.canvasColor.withValues(alpha: 0.75),
             ),
+            overflow: TextOverflow.ellipsis,
+            maxLines: 1,
           ),
         ),
-        child: MouseRegion(
-          cursor: SystemMouseCursors.click,
-          child: Card(
-            elevation: 6,
-            color: theme.cardColor,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Stack(
-              children: [
-                Expanded(
-                    child: Container(
-                  height: 70,
-                  decoration: BoxDecoration(
-                    color: theme.canvasColor.withOpacity(0.1),
-                    borderRadius: BorderRadius.only(
-                      topLeft: Radius.circular(15),
-                      topRight: Radius.circular(15),
-                    ),
-                  ),
-                )),
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 6,
-                  ),
-                  child: SingleChildScrollView(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.start,
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        Align(
-                          alignment: Alignment.topRight,
-                          child: Text(
-                            user.joinDate ?? '',
-                            style: TextStyle(fontSize: 10, color: Colors.grey),
-                          ),
-                        ),
-                        Hero(
-                          tag: user.id ?? fullName,
-                          child: CircleAvatar(
-                            backgroundColor: theme.scaffoldBackgroundColor,
-                            backgroundImage:
-                                (user.profilePhoto?.isNotEmpty ?? false)
-                                    ? NetworkImage(user.profilePhoto!)
-                                    : AssetImage(ImageConstant.profile),
-                            radius: 40,
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        Text(
-                          fullName,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 14,
-                          ),
-                          maxLines: 1,
-                        ),
-                        const SizedBox(height: 4),
-                        Text(user.mobileNumber ?? '',
-                            style: const TextStyle(
-                                fontSize: 12, color: Colors.grey)),
-                        Text(user.emailId!.isEmpty ? 'email' : user.emailId!,
-                            style: const TextStyle(
-                                fontSize: 12, color: Colors.grey)),
-                        const SizedBox(height: 4),
-                        Text(
-                          'Location: ${user.location?.taluka ?? ''}',
-                          style:
-                              const TextStyle(fontSize: 12, color: Colors.grey),
-                          textAlign: TextAlign.center,
-                        ),
-                        Text(
-                          'Invited by: ${user.refferedBy ?? ''}',
-                          style:
-                              const TextStyle(fontSize: 12, color: Colors.grey),
-                          textAlign: TextAlign.center,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
+      ],
     );
+  }
+
+  String _locationText(User user) {
+    final locationParts = [
+      user.location?.taluka,
+      user.location?.district,
+      user.location?.state,
+      user.location?.country,
+    ].where((e) => (e ?? '').trim().isNotEmpty).toList();
+
+    if (locationParts.isEmpty) return 'Unknown Location';
+    return locationParts.join(', ');
   }
 }
-
-////================================================= DETAILS PAGE ============================================================
 
 class UserDetailsPage extends StatefulWidget {
   final User user;
@@ -318,37 +359,35 @@ class UserDetailsPage extends StatefulWidget {
 }
 
 class _UserDetailsPageState extends State<UserDetailsPage> {
-  bool _isLoaded = false;
+  String _selectedFilter = 'All';
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (!_isLoaded) {
-      final provider = Provider.of<UserListProvider>(context, listen: false);
-      provider.clearContentPurchased();
-      provider.getContentPurchasedByUserId(widget.user.id!);
-      _isLoaded = true;
+  void initState() {
+    super.initState();
+    final userId = widget.user.id;
+    if (userId != null) {
+      context.read<UserListProvider>().clearContentPurchased();
+      context.read<UserListProvider>().getContentPurchasedByUserId(userId);
     }
   }
 
   void _removeUser() {
-    showDialog(
+    showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Confirm Remove'),
-        content: Text(
-          'Are you sure you want to remove ${widget.user.firstName} ${widget.user.lastName}?',
-        ),
+        content:
+            Text('Are you sure you want to remove ${widget.user.firstName}?'),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => Navigator.of(context).pop(),
             child: const Text('Cancel'),
           ),
           TextButton(
             onPressed: () {
               widget.onRemoveUser();
-              Navigator.pop(context);
-              Navigator.pop(context);
+              Navigator.of(context).pop();
+              Navigator.of(context).pop();
             },
             child: const Text('Remove', style: TextStyle(color: Colors.red)),
           ),
@@ -357,17 +396,49 @@ class _UserDetailsPageState extends State<UserDetailsPage> {
     );
   }
 
+  List<MovieModel> _filteredContent(List<MovieModel> content) {
+    if (_selectedFilter == 'All') return content;
+    return content.where((item) {
+      if (_selectedFilter == 'Movie') {
+        return (item.type ?? '').toLowerCase() == 'movie';
+      }
+      if (_selectedFilter == 'Series') {
+        return (item.type ?? '').toLowerCase() == 'series';
+      }
+      return true;
+    }).toList();
+  }
+
+  String _formatJoinDate(String? dateText) {
+    if (dateText == null || dateText.trim().isEmpty) return 'N/A';
+
+    try {
+      final maybeMillis = int.tryParse(dateText);
+      if (maybeMillis != null) {
+        return DateFormat('dd MMM yyyy, hh:mm a')
+            .format(DateTime.fromMillisecondsSinceEpoch(maybeMillis));
+      }
+
+      final parsed = DateTime.tryParse(dateText);
+      if (parsed != null) {
+        return DateFormat('dd MMM yyyy, hh:mm a').format(parsed);
+      }
+    } catch (_) {
+      return dateText;
+    }
+
+    return dateText;
+  }
+
   @override
   Widget build(BuildContext context) {
-    final theme = Provider.of<ThemeProvider>(context).getTheme;
-    final provider = Provider.of<UserListProvider>(context);
-    final content = provider.contentPurchased;
+    final theme = context.watch<ThemeProvider>().getTheme;
 
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
         backgroundColor: theme.scaffoldBackgroundColor,
-        title: Text('${widget.user.firstName} ${widget.user.lastName}'),
+        title: Text(widget.user.firstName ?? 'User Details'),
         actions: [
           IconButton(
             icon: const Icon(Icons.delete, color: Colors.red),
@@ -376,95 +447,128 @@ class _UserDetailsPageState extends State<UserDetailsPage> {
         ],
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16.0),
+        padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Center(
-              child: Hero(
-                tag: widget.user.id ??
-                    '${widget.user.firstName}${widget.user.lastName}',
-                child: CircleAvatar(
-                  backgroundImage:
-                      (widget.user.profilePhoto?.isNotEmpty ?? false)
-                          ? NetworkImage(widget.user.profilePhoto!)
-                          : AssetImage(ImageConstant.profile),
-                  radius: 60,
-                ),
+              child: CircleAvatar(
+                backgroundImage: (widget.user.profilePhoto ?? '').isNotEmpty
+                    ? NetworkImage(widget.user.profilePhoto!)
+                    : null,
+                backgroundColor: theme.canvasColor.withValues(alpha: 0.1),
+                radius: 60,
+                child: (widget.user.profilePhoto ?? '').isEmpty
+                    ? const Icon(Icons.person, size: 56)
+                    : null,
               ),
             ),
             const SizedBox(height: 16),
             Text(
-              '${widget.user.firstName} ${widget.user.lastName}',
-              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 8),
-            Text('Email: ${widget.user.emailId ?? 'N/A'}'),
-            const SizedBox(height: 8),
-            Text('Contact: ${widget.user.mobileNumber ?? 'N/A'}'),
-            const SizedBox(height: 8),
-            Text(
-              'Location: ${widget.user.location?.country ?? ''}, '
-              '${widget.user.location?.state ?? ''}, '
-              '${widget.user.location?.district ?? ''}, '
-              '${widget.user.location?.taluka ?? ''}',
-            ),
-            const SizedBox(height: 8),
-            Text('Referred By: ${widget.user.refferedBy ?? 'N/A'}'),
-            const SizedBox(height: 8),
-            Text('Join Date: ${widget.user.joinDate ?? 'N/A'}'),
-            const Divider(height: 32),
-            Text(
-              'Purchased Content:',
+              '${widget.user.firstName ?? ''} ${widget.user.lastName ?? ''}'
+                      .trim()
+                      .isEmpty
+                  ? 'Unknown User'
+                  : '${widget.user.firstName ?? ''} ${widget.user.lastName ?? ''}'
+                      .trim(),
               style: TextStyle(
-                fontSize: 18,
+                fontSize: 24,
                 fontWeight: FontWeight.bold,
                 color: theme.canvasColor,
               ),
             ),
             const SizedBox(height: 8),
-            content.isEmpty
-                ? Center(
-                    child: Text(
-                      'No Purchased Content',
-                      style: TextStyle(
-                        color: theme.primaryColor,
-                      ),
-                    ),
-                  )
-                : ListView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount: content.length,
-                    itemBuilder: (context, index) {
-                      final item = content[index];
-                      return Card(
-                        color: theme.cardColor,
-                        child: ListTile(
-                          leading: Padding(
-                            padding: const EdgeInsets.all(8.0),
-                            child: CircleAvatar(
-                              backgroundColor: theme.scaffoldBackgroundColor,
-                              // foregroundImage:
-                              //     NetworkImage(item.posterUrlList!.first),
-                            ),
-                          ),
-                          title: Text(item.title ?? 'Untitled'),
-                        ),
-                      );
-                    },
+            _detailText('Email', widget.user.emailId),
+            _detailText('Contact', widget.user.mobileNumber),
+            _detailText(
+              'Location',
+              [
+                widget.user.location?.state,
+                widget.user.location?.district,
+                widget.user.location?.taluka,
+              ].where((e) => (e ?? '').trim().isNotEmpty).join(', '),
+            ),
+            _detailText('Referred By', widget.user.refferedBy),
+            _detailText('Join Date', _formatJoinDate(widget.user.joinDate)),
+            const SizedBox(height: 12),
+            Divider(color: theme.canvasColor.withValues(alpha: 0.2)),
+            const SizedBox(height: 8),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Purchased Content',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: theme.canvasColor,
                   ),
+                ),
+                DropdownButton<String>(
+                  value: _selectedFilter,
+                  items: const [
+                    DropdownMenuItem(value: 'All', child: Text('All')),
+                    DropdownMenuItem(value: 'Movie', child: Text('Movie')),
+                    DropdownMenuItem(value: 'Series', child: Text('Series')),
+                  ],
+                  onChanged: (value) {
+                    if (value == null) return;
+                    setState(() => _selectedFilter = value);
+                  },
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Consumer<UserListProvider>(
+              builder: (context, provider, child) {
+                final content = _filteredContent(provider.contentPurchased);
+                if (content.isEmpty) {
+                  return Text(
+                    'No purchased content found',
+                    style: TextStyle(
+                      color: theme.canvasColor.withValues(alpha: 0.7),
+                    ),
+                  );
+                }
+
+                return ListView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: content.length,
+                  itemBuilder: (context, index) {
+                    final item = content[index];
+                    final status = (item.approvalStatus ?? 'Unknown').trim();
+
+                    return Card(
+                      color: theme.cardColor,
+                      child: ListTile(
+                        title: Text(item.title ?? 'Untitled'),
+                        subtitle: Text('Type: ${item.type ?? 'N/A'}'),
+                        trailing: Text(
+                          status,
+                          style: TextStyle(
+                            color: status.toLowerCase() == 'approved'
+                                ? Colors.green
+                                : Colors.orange,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                );
+              },
+            ),
           ],
         ),
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () {
-          log('${content[0].directorList}');
-        }, //_removeUser,
-        backgroundColor: Colors.red,
-        tooltip: 'Remove User',
-        child: const Icon(Icons.delete),
-      ),
+    );
+  }
+
+  Widget _detailText(String label, String? value) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Text('$label: ${(value ?? '').trim().isEmpty ? 'N/A' : value}'),
     );
   }
 }

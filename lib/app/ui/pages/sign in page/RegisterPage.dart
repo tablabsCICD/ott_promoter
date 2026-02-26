@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:promoter_ott/app/core/constant/image_constant.dart';
 import 'package:promoter_ott/app/provider/register_provider.dart';
 import 'package:promoter_ott/app/provider/themeProvider.dart';
+import 'package:promoter_ott/app/ui/NavigationPage.dart';
 import 'package:promoter_ott/app/ui/pages/sign%20in%20page/LoginCard.dart';
 import 'package:promoter_ott/app/widgets/custom_toast.dart';
 import 'package:promoter_ott/device/utils/ResponsiveWidget.dart';
@@ -39,31 +40,33 @@ class _RegisterPageState extends State<RegisterPage> {
                   child: Column(
                     children: [
                       const SizedBox(height: 80),
-                      ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 980),
-                        child: Card(
-                          color: theme.cardColor,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(18),
-                          ),
-                          elevation: 8,
-                          child: Padding(
-                            padding: EdgeInsets.all(
-                              ResponsiveWidget.isMobile(context) ? 16 : 22,
+                      Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 980),
+                          child: Card(
+                            color: theme.cardColor,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(18),
                             ),
-                            child: Form(
-                              key: _formKey,
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  _buildHeader(theme),
-                                  const SizedBox(height: 14),
-                                  _buildProgress(theme),
-                                  const SizedBox(height: 18),
-                                  _buildStepBody(registerProvider, theme),
-                                  const SizedBox(height: 18),
-                                  _buildActions(registerProvider, theme),
-                                ],
+                            elevation: 8,
+                            child: Padding(
+                              padding: EdgeInsets.all(
+                                ResponsiveWidget.isMobile(context) ? 16 : 22,
+                              ),
+                              child: Form(
+                                key: _formKey,
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    _buildHeader(theme),
+                                    const SizedBox(height: 14),
+                                    _buildProgress(theme),
+                                    const SizedBox(height: 18),
+                                    _buildStepBody(registerProvider, theme),
+                                    const SizedBox(height: 18),
+                                    _buildActions(registerProvider, theme),
+                                  ],
+                                ),
                               ),
                             ),
                           ),
@@ -492,7 +495,11 @@ class _RegisterPageState extends State<RegisterPage> {
                   );
 
                   if (success) {
-                    Navigator.pop(context);
+                    Navigator.pushReplacement(
+                      context,
+                      MaterialPageRoute(
+                          builder: (context) => const NavigationPage()),
+                    );
                   }
                 },
           style: ElevatedButton.styleFrom(

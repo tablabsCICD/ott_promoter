@@ -1,22 +1,23 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
-import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
 import 'package:promoter_ott/app/core/constant/image_constant.dart';
 import 'package:promoter_ott/app/core/utils/sharepreferences.dart';
-import 'package:promoter_ott/app/provider/graph_provider.dart';
-import 'package:promoter_ott/app/ui/pages/manage%20promoter%20page/components/add_promoter_dialog.dart';
-import 'package:promoter_ott/app/ui/pages/promoter%20details%20page/request_promoter_details_page.dart';
-import 'package:promoter_ott/data/models/entity/promoter.dart';
-import 'package:promoter_ott/data/models/request/save_promoter_request.dart';
-import 'package:provider/provider.dart';
 import 'package:promoter_ott/app/provider/PromoterProvider.dart';
 import 'package:promoter_ott/app/provider/count_dashboard_provider.dart';
+import 'package:promoter_ott/app/provider/graph_provider.dart';
 import 'package:promoter_ott/app/provider/promoter_list_provider.dart';
 import 'package:promoter_ott/app/provider/themeProvider.dart';
+import 'package:promoter_ott/app/ui/pages/manage%20promoter%20page/components/add_promoter_dialog.dart';
+import 'package:promoter_ott/app/ui/pages/promoter%20details%20page/request_promoter_details_page.dart';
 import 'package:promoter_ott/app/widgets/custom_bar_graph.dart';
 import 'package:promoter_ott/app/widgets/custom_textfield.dart';
+import 'package:promoter_ott/app/widgets/custom_toast.dart';
+import 'package:promoter_ott/data/models/entity/promoter.dart';
+import 'package:promoter_ott/data/models/entity/user.dart';
+import 'package:promoter_ott/data/models/request/save_promoter_request.dart';
 import 'package:promoter_ott/device/utils/ResponsiveWidget.dart';
-import 'package:shimmer/shimmer.dart';
-import '../promoter details page/promoter_details_page.dart';
+import 'package:provider/provider.dart';
 
 class ManagePromoterPage extends StatefulWidget {
   const ManagePromoterPage({super.key});
@@ -27,28 +28,75 @@ class ManagePromoterPage extends StatefulWidget {
 
 class _ManagePromoterPageState extends State<ManagePromoterPage> {
   final TextEditingController searchController = TextEditingController();
+  Timer? _searchDebounce;
+
   String selectedLevel = 'All';
-  List<Map<String, dynamic>> graphData = [];
   String selectedRange = 'W';
-  bool isLoading = false;
+  List<Map<String, dynamic>> _graphData = <Map<String, dynamic>>[];
+  bool _isGraphLoading = false;
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _fetchPromoters());
-    fetchGraphData(range: selectedRange);
-    searchController.addListener(() => _fetchPromoters());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _loadAll();
+    });
+    searchController.addListener(_onSearchChanged);
   }
 
-  Future<void> fetchGraphData({
+  @override
+  void dispose() {
+    _searchDebounce?.cancel();
+    searchController.removeListener(_onSearchChanged);
+    searchController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadAll() async {
+    await _fetchPromoters();
+    if (!mounted) return;
+    if (!ResponsiveWidget.isMobile(context)) {
+      await _fetchGraphData(range: selectedRange);
+    }
+  }
+
+  void _onSearchChanged() {
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(const Duration(milliseconds: 300), () {
+      _fetchPromoters();
+    });
+  }
+
+  Future<void> _fetchPromoters() async {
+    final provider = context.read<PromoterListProvider>();
+    final promoter =
+        await LocalSharePreferences.localSharePreferences.getPromoter();
+
+    if (promoter?.id == null) {
+      if (mounted) {
+        CustomToast.show(context, 'Promoter info not available.',
+            isSuccess: false);
+      }
+      return;
+    }
+
+    await provider.fetchPromoters(
+      promoter!.id!,
+      searchController.text.trim(),
+      _mapLevelToApiValue(selectedLevel),
+    );
+  }
+
+  Future<void> _fetchGraphData({
     required String range,
     DateTime? startDate,
     DateTime? endDate,
   }) async {
-    setState(() => isLoading = true);
-    List<Map<String, dynamic>> data = [];
+    if (mounted) {
+      setState(() => _isGraphLoading = true);
+    }
 
-    data = await GraphProvider.getAllPromoterRevenueBarGraphData(
+    final data = await GraphProvider.getAllPromoterRevenueBarGraphData(
       startDate: startDate,
       endDate: endDate,
       isWeek: range == 'W',
@@ -56,23 +104,12 @@ class _ManagePromoterPageState extends State<ManagePromoterPage> {
       isYear: range == 'Y',
     );
 
+    if (!mounted) return;
     setState(() {
-      graphData = data;
-      //log(graphData.toString());
+      _graphData = data;
       selectedRange = range;
-      isLoading = false;
+      _isGraphLoading = false;
     });
-  }
-
-  void _fetchPromoters() async {
-    final provider = Provider.of<PromoterListProvider>(context, listen: false);
-    PromoterObject? promoter =
-        await LocalSharePreferences.localSharePreferences.getPromoter();
-    provider.fetchPromoters(
-      promoter!.id!,
-      searchController.text.trim(),
-      _mapLevelToApiValue(selectedLevel),
-    );
   }
 
   String? _mapLevelToApiValue(String level) {
@@ -88,38 +125,17 @@ class _ManagePromoterPageState extends State<ManagePromoterPage> {
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final theme = Provider.of<ThemeProvider>(context, listen: false).getTheme;
-    final currentLevel =
-        Provider.of<PromoterProvider>(context, listen: false).getCurrentLevel();
-    final countProvider =
-        Provider.of<CountDashboardProvider>(context, listen: false);
-
-    return Scaffold(
-      backgroundColor: theme.scaffoldBackgroundColor,
-      body: ResponsiveWidget.isMobile(context)
-          ? _buildMobileLayout(theme, currentLevel)
-          : _buildDesktopLayout(theme, currentLevel, countProvider),
-      floatingActionButton: FloatingActionButton(
-        backgroundColor: theme.primaryColor,
-        tooltip: 'Add Promoter',
-        onPressed: () {
-          _openAddPromoterForm();
-          _fetchPromoters();
-        },
-        child: const Icon(Icons.add, color: Colors.white),
-      ),
-    );
+  Future<void> _openAddPromoterForm() async {
+    await _showAddPromoterDialog(context, _onAddPromoter);
+    await _fetchPromoters();
   }
 
-  void showAddPromoterDialog(
-      BuildContext context, void Function(SavePromoterRequest) onAdd) {
-    final currentLevel =
-        Provider.of<PromoterProvider>(context, listen: false).getCurrentLevel();
-    showDialog(
+  Future<void> _showAddPromoterDialog(
+      BuildContext context, void Function(SavePromoterRequest) onAdd) async {
+    final currentLevel = context.read<PromoterProvider>().getCurrentLevel();
+    await showDialog<void>(
       context: context,
-      builder: (BuildContext context) {
+      builder: (_) {
         return AddPromoterDialog(
           onAdd: onAdd,
           selectedPromoterLevel: currentLevel,
@@ -128,348 +144,427 @@ class _ManagePromoterPageState extends State<ManagePromoterPage> {
     );
   }
 
-  void _openAddPromoterForm() {
-    showAddPromoterDialog(context, _onAddPromoter);
-  }
-
   void _onAddPromoter(SavePromoterRequest promoter) {
-    final provider = Provider.of<PromoterProvider>(context, listen: false);
-    provider.createPromoters(promoter);
+    context.read<PromoterProvider>().createPromoters(promoter);
   }
 
-  Widget _buildMobileLayout(ThemeData theme, String level) {
-    return Column(
-      children: [
-        if (level != "District") _buildLevelDropdown(theme, level),
-        _buildSearchBar(theme),
-        Expanded(child: _buildPromoterList(theme)),
-      ],
-    );
-  }
+  @override
+  Widget build(BuildContext context) {
+    final theme = context.watch<ThemeProvider>().getTheme;
+    final level = context.watch<PromoterProvider>().getCurrentLevel();
+    final countProvider = context.watch<CountDashboardProvider>();
+    final showAnalytics = !ResponsiveWidget.isMobile(context);
 
-  Widget _buildDesktopLayout(
-      ThemeData theme, String level, CountDashboardProvider countProvider) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(
-          flex: 5,
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: _buildStatistics(level, countProvider),
-                ),
-                const SizedBox(height: 16),
-                Expanded(
-                  child: CustomBarGraph(
-                    title: 'Revenue Overview',
-                    yAxisLabel: 'Revenue (₹)',
-                    graphData: graphData,
-                    metrics: level == 'National'
-                        ? [
-                            'Taluka Revenue',
-                            'District Revenue',
-                            'State Revenue'
-                          ]
-                        : level == 'State'
-                            ? [
-                                'Taluka Revenue',
-                                'District Revenue',
-                              ]
-                            : level == 'District'
-                                ? [
-                                    'Taluka Revenue',
-                                  ]
-                                : [],
-                    isWeek: true,
-                    isMonth: false,
-                    isYear: false,
-                    onRangeSelected: ({
-                      required String range,
-                      DateTime? startDate,
-                      DateTime? endDate,
-                    }) async {
-                      await fetchGraphData(
-                        range: range,
-                        startDate: startDate,
-                        endDate: endDate,
-                      );
-                      //setModalState(() {});
-                    },
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        Expanded(
-          flex: 3,
+    return Scaffold(
+      backgroundColor: theme.scaffoldBackgroundColor,
+      floatingActionButton: FloatingActionButton(
+        backgroundColor: theme.primaryColor,
+        tooltip: 'Add Promoter',
+        onPressed: _openAddPromoterForm,
+        child: const Icon(Icons.add, color: Colors.white),
+      ),
+      body: RefreshIndicator(
+        onRefresh: _loadAll,
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(12, 12, 12, 80),
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (level != "District") _buildLevelDropdown(theme, level),
-              _buildSearchBar(theme),
-              Expanded(child: _buildPromoterList(theme)),
+              _buildTopBar(theme, level),
+              if (showAnalytics) ...[
+                const SizedBox(height: 12),
+                _buildStatistics(theme, level, countProvider),
+                const SizedBox(height: 12),
+                _buildGraphSection(theme, level),
+              ],
+              const SizedBox(height: 12),
+              _buildListSection(theme),
             ],
           ),
         ),
-      ],
+      ),
     );
   }
 
-  List<Widget> _buildStatistics(String level, CountDashboardProvider provider) {
-    final stats = <Widget>[];
+  Widget _buildTopBar(ThemeData theme, String level) {
+    final levels = ['All', ..._allowedLevelsByCurrent(level)];
 
-    if (level == "National") {
-      stats.addAll([
-        _buildStatisticCard('State Promoters', provider.totalStatePromoter),
-        _buildStatisticCard(
-            'District Promoters', provider.totalDistrictPromoter),
-        _buildStatisticCard('Taluka Promoters', provider.totalTalukaPromoter),
-      ]);
-    } else if (level == "State") {
-      stats.addAll([
-        _buildStatisticCard(
-            'District Promoters', provider.totalDistrictPromoter),
-        _buildStatisticCard('Taluka Promoters', provider.totalTalukaPromoter),
-      ]);
-    } else if (level == "District") {
-      stats.add(_buildStatisticCard(
-          'Taluka Promoters', provider.totalTalukaPromoter));
-    }
-
-    return stats;
-  }
-
-  Widget _buildStatisticCard(String title, num value) {
-    final theme = Provider.of<ThemeProvider>(context, listen: false).getTheme;
-
-    return SizedBox(
-      width: 200,
-      child: Card(
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
         color: theme.cardColor,
-        child: ListTile(
-          title: Center(
-            child: Text(title,
-                style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
-                    color: theme.canvasColor)),
-          ),
-          subtitle: Center(
-            child: Text(value.toString(),
-                style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w600,
-                    color: theme.primaryColor)),
-          ),
-        ),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: theme.canvasColor.withValues(alpha: 0.14)),
       ),
-    );
-  }
-
-  Widget _buildLevelDropdown(ThemeData theme, String level) {
-    final levels = ['All'];
-
-    if (level == "National") {
-      levels.addAll(['State Level', 'District Level', 'Taluka Level']);
-    } else if (level == "State") {
-      levels.addAll(['District Level', 'Taluka Level']);
-    } else if (level == "District") {
-      levels.add('Taluka Level');
-    }
-
-    return Padding(
-      padding: const EdgeInsets.only(top: 16),
-      child: SizedBox(
-        width: 200,
-        child: DropdownButtonFormField<String>(
-          value: selectedLevel,
-          onChanged: (newValue) {
-            setState(() => selectedLevel = newValue!);
-            _fetchPromoters();
-          },
-          decoration: InputDecoration(
-            border: const OutlineInputBorder(),
-            filled: true,
-            fillColor: theme.cardColor,
-            focusedBorder: OutlineInputBorder(
-              borderSide: BorderSide(color: theme.primaryColor),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Text(
+                'Manage Promoters',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  color: theme.canvasColor,
+                ),
+              ),
+              const Spacer(),
+              IconButton(
+                onPressed: _loadAll,
+                icon: Icon(Icons.refresh, color: theme.primaryColor),
+              ),
+            ],
+          ),
+          if (ResponsiveWidget.isMobile(context)) ...[
+            CustomTextField(
+              controller: searchController,
+              hintText: 'Search by name, email, mobile...',
+              textInputType: TextInputType.text,
+              prefixIcon: const Icon(Icons.search),
+              isValidator: false,
             ),
-          ),
-          dropdownColor: theme.cardColor,
-          items: levels
-              .map((level) => DropdownMenuItem<String>(
-                    value: level,
-                    child:
-                        Text(level, style: TextStyle(color: theme.canvasColor)),
-                  ))
-              .toList(),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSearchBar(ThemeData theme) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-      child: CustomTextField(
-        controller: searchController,
-        hintText: 'Search by name, email, or level...',
-        textInputType: TextInputType.text,
-        prefixIcon: const Icon(Icons.search),
-      ),
-    );
-  }
-
-  Widget _buildPromoterList(ThemeData theme) {
-    return Consumer<PromoterListProvider>(
-      builder: (context, provider, _) {
-        if (provider.isLoading) {
-          return ListView.builder(
-            itemCount: 10,
-            itemBuilder: (context, index) {
-              return Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                child: Shimmer.fromColors(
-                  baseColor: theme.cardColor,
-                  highlightColor:
-                      theme.scaffoldBackgroundColor.withOpacity(0.5),
-                  child: Card(
-                    color: theme.cardColor,
-                    child: ListTile(
-                      leading: CircleAvatar(
-                        radius: 20,
-                        backgroundColor: Colors.white,
-                      ),
-                      title: Container(
-                        height: 12,
-                        color: Colors.white,
-                        margin: const EdgeInsets.only(bottom: 6),
-                      ),
-                      subtitle: Container(
-                        height: 12,
-                        color: Colors.white,
-                        width: 150,
-                      ),
-                      trailing: Container(
-                        width: 60,
-                        height: 12,
-                        color: Colors.white,
-                      ),
-                    ),
+            if (level != 'District')
+              DropdownButtonFormField<String>(
+                initialValue: selectedLevel,
+                dropdownColor: theme.cardColor,
+                decoration: InputDecoration(
+                  filled: true,
+                  fillColor: theme.scaffoldBackgroundColor,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(8),
                   ),
                 ),
-              );
-            },
-          );
-        }
+                items: levels
+                    .map(
+                      (e) => DropdownMenuItem<String>(
+                        value: e,
+                        child: Text(e),
+                      ),
+                    )
+                    .toList(),
+                onChanged: (value) {
+                  if (value == null) return;
+                  setState(() => selectedLevel = value);
+                  _fetchPromoters();
+                },
+              ),
+          ] else
+            Row(
+              children: [
+                Expanded(
+                  child: CustomTextField(
+                    controller: searchController,
+                    hintText: 'Search by name, email, mobile...',
+                    textInputType: TextInputType.text,
+                    prefixIcon: const Icon(Icons.search),
+                    isValidator: false,
+                  ),
+                ),
+                if (level != 'District') ...[
+                  const SizedBox(width: 10),
+                  SizedBox(
+                    width: 220,
+                    child: DropdownButtonFormField<String>(
+                      initialValue: selectedLevel,
+                      dropdownColor: theme.cardColor,
+                      decoration: InputDecoration(
+                        filled: true,
+                        fillColor: theme.scaffoldBackgroundColor,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                      items: levels
+                          .map(
+                            (e) => DropdownMenuItem<String>(
+                              value: e,
+                              child: Text(e),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: (value) {
+                        if (value == null) return;
+                        setState(() => selectedLevel = value);
+                        _fetchPromoters();
+                      },
+                    ),
+                  ),
+                ],
+              ],
+            ),
+        ],
+      ),
+    );
+  }
 
-        if (provider.error != null) {
-          return const Center(child: Text('Something went wrong'));
-        }
+  List<String> _allowedLevelsByCurrent(String level) {
+    if (level == 'National') {
+      return ['State Level', 'District Level', 'Taluka Level'];
+    }
+    if (level == 'State') {
+      return ['District Level', 'Taluka Level'];
+    }
+    if (level == 'District') {
+      return ['Taluka Level'];
+    }
+    return [];
+  }
 
-        if (provider.promoters.isEmpty) {
-          return const Center(child: Text('No promoters found.'));
-        }
+  Widget _buildStatistics(
+      ThemeData theme, String level, CountDashboardProvider provider) {
+    final stats = <Map<String, dynamic>>[];
 
-        // ✅ Add entry animation for list items
-        return AnimationLimiter(
-          child: ListView.builder(
+    if (level == 'National') {
+      stats.addAll([
+        {'title': 'State Promoters', 'value': provider.totalStatePromoter},
+        {
+          'title': 'District Promoters',
+          'value': provider.totalDistrictPromoter
+        },
+        {'title': 'Taluka Promoters', 'value': provider.totalTalukaPromoter},
+      ]);
+    } else if (level == 'State') {
+      stats.addAll([
+        {
+          'title': 'District Promoters',
+          'value': provider.totalDistrictPromoter
+        },
+        {'title': 'Taluka Promoters', 'value': provider.totalTalukaPromoter},
+      ]);
+    } else {
+      stats.addAll([
+        {'title': 'Taluka Promoters', 'value': provider.totalTalukaPromoter},
+      ]);
+    }
+
+    return Wrap(
+      spacing: 10,
+      runSpacing: 10,
+      children: stats
+          .map(
+            (item) => Container(
+              width: 230,
+              height: 100,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: theme.cardColor,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                    color: theme.canvasColor.withValues(alpha: 0.14)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    item['title'] as String,
+                    style: TextStyle(
+                      color: theme.canvasColor,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const Spacer(),
+                  Text(
+                    '${item['value']}',
+                    style: TextStyle(
+                      color: theme.primaryColor,
+                      fontSize: 24,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          )
+          .toList(),
+    );
+  }
+
+  Widget _buildGraphSection(ThemeData theme, String level) {
+    return Container(
+      height: 430,
+      width: double.infinity,
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: theme.cardColor,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: theme.canvasColor.withValues(alpha: 0.14)),
+      ),
+      child: _isGraphLoading
+          ? Center(child: CircularProgressIndicator(color: theme.primaryColor))
+          : CustomBarGraph(
+              title: 'Revenue Overview',
+              yAxisLabel: 'Revenue (INR)',
+              graphData: _graphData,
+              metrics: level == 'National'
+                  ? ['Taluka Revenue', 'District Revenue', 'State Revenue']
+                  : level == 'State'
+                      ? ['Taluka Revenue', 'District Revenue']
+                      : ['Taluka Revenue'],
+              isWeek: selectedRange == 'W',
+              isMonth: selectedRange == 'M',
+              isYear: selectedRange == 'Y',
+              onRangeSelected: (
+                  {required String range,
+                  DateTime? startDate,
+                  DateTime? endDate}) async {
+                await _fetchGraphData(
+                  range: range,
+                  startDate: startDate,
+                  endDate: endDate,
+                );
+              },
+            ),
+    );
+  }
+
+  Widget _buildListSection(ThemeData theme) {
+    return Container(
+      width: double.infinity,
+      constraints: const BoxConstraints(minHeight: 360),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: theme.cardColor,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: theme.canvasColor.withValues(alpha: 0.14)),
+      ),
+      child: Consumer<PromoterListProvider>(
+        builder: (context, provider, _) {
+          if (provider.isLoading) {
+            return const Center(child: CircularProgressIndicator());
+          }
+
+          if (provider.error != null) {
+            return Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    provider.error ?? 'Something went wrong',
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 8),
+                  ElevatedButton(
+                    onPressed: _fetchPromoters,
+                    child: const Text('Retry'),
+                  ),
+                ],
+              ),
+            );
+          }
+
+          if (provider.promoters.isEmpty) {
+            return const Center(child: Text('No promoters found.'));
+          }
+
+          return ListView.separated(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
             itemCount: provider.promoters.length,
+            separatorBuilder: (_, __) => const SizedBox(height: 8),
             itemBuilder: (context, index) {
               final promoter = provider.promoters[index];
-              final user = promoter.userId;
+              User? user = promoter.userId;
 
-              return AnimationConfiguration.staggeredList(
-                position: index,
-                duration: const Duration(milliseconds: 400),
-                child: SlideAnimation(
-                  verticalOffset: 50.0,
-                  child: FadeInAnimation(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 6),
-                      child: Card(
-                        color: theme.cardColor,
-                        elevation: 6,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Stack(
+              return InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => RequestPromoterDetailPage(
+                        promoter: promoter,
+                      ),
+                    ),
+                  );
+                },
+                child: Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: theme.scaffoldBackgroundColor,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: theme.canvasColor.withValues(alpha: 0.12),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      CircleAvatar(
+                        radius: 22,
+                        backgroundColor: theme.cardColor,
+                        backgroundImage: (user?.profilePhoto ?? '').isNotEmpty
+                            ? NetworkImage(user!.profilePhoto!)
+                            : AssetImage(ImageConstant.profile)
+                                as ImageProvider,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            ListTile(
-                              leading: Hero(
-                                tag: promoter.promoterName.toString(),
-                                child: CircleAvatar(
-                                  backgroundColor: theme.cardColor,
-                                  backgroundImage: (user!
-                                              .profilePhoto?.isNotEmpty ??
-                                          false)
-                                      ? NetworkImage(user.profilePhoto ?? '')
-                                      : AssetImage(ImageConstant.profile),
-                                ),
-                              ),
-                              title: Text(
-                                promoter.promoterName ?? '',
-                                style: TextStyle(
-                                  color: theme.canvasColor,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              subtitle: Row(
-                                mainAxisAlignment: MainAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    user.mobileNumber ?? '',
-                                    style: TextStyle(
-                                        color:
-                                            theme.canvasColor.withOpacity(0.7)),
-                                  ),
-                                  const Text(' | '),
-                                  Text(
-                                    user.emailId ?? '',
-                                    style: TextStyle(
-                                        color:
-                                            theme.canvasColor.withOpacity(0.7)),
-                                  ),
-                                ],
-                              ),
-                              onTap: () => Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => RequestPromoterDetailPage(
-                                    promoter: promoter,
-                                  ),
-                                ),
+                            Text(
+                              (promoter.promoterName ?? '').trim().isEmpty
+                                  ? 'Unnamed Promoter'
+                                  : promoter.promoterName!,
+                              style: TextStyle(
+                                color: theme.canvasColor,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
-                            Positioned(
-                              right: 5,
-                              top: 2,
-                              child: Text(
-                                "${(promoter.level ?? '').toUpperCase()} LEVEL",
-                                style: TextStyle(
-                                  color: theme.primaryColor,
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.bold,
-                                ),
+                            Text(
+                              '${user?.mobileNumber ?? 'N/A'}  | ${user!.emailId!.isEmpty ? 'No Email' : user.emailId ?? 'No Email'}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: theme.canvasColor.withValues(alpha: 0.7),
+                                fontSize: 12,
+                              ),
+                            ),
+                            Text(
+                              _locationText(promoter),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: theme.canvasColor.withValues(alpha: 0.7),
+                                fontSize: 12,
                               ),
                             ),
                           ],
                         ),
                       ),
-                    ),
+                      const SizedBox(width: 10),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 6),
+                        child: Text(
+                          promoter.level ?? 'N/A',
+                          style: TextStyle(
+                            color: theme.primaryColor,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 11,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               );
             },
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
+  }
+
+  String _locationText(PromoterObject user) {
+    final locationParts = [
+      user.location?.taluka,
+      user.location?.district,
+      user.location?.state,
+      user.location?.country,
+    ].where((e) => (e ?? '').trim().isNotEmpty).toList();
+
+    if (locationParts.isEmpty) return 'Unknown Location';
+    return locationParts.join(', ');
   }
 }

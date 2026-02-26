@@ -32,13 +32,30 @@ class CustomBarGraph extends StatefulWidget {
   });
 
   @override
-  _CustomBarGraphState createState() => _CustomBarGraphState();
+  State<CustomBarGraph> createState() => _CustomBarGraphState();
 }
 
 class _CustomBarGraphState extends State<CustomBarGraph> {
   DateTimeRange? selectedDateRange;
   DateTime get today => DateTime.now();
   String activeButton = 'W';
+
+  @override
+  void initState() {
+    super.initState();
+    activeButton = _activeRangeFromWidget();
+  }
+
+  @override
+  void didUpdateWidget(covariant CustomBarGraph oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (selectedDateRange == null &&
+        (oldWidget.isWeek != widget.isWeek ||
+            oldWidget.isMonth != widget.isMonth ||
+            oldWidget.isYear != widget.isYear)) {
+      activeButton = _activeRangeFromWidget();
+    }
+  }
 
   Future<void> _pickDateRange() async {
     final DateTimeRange? picked = await showDateRangePicker(
@@ -195,5 +212,11 @@ class _CustomBarGraphState extends State<CustomBarGraph> {
         ),
       ),
     );
+  }
+
+  String _activeRangeFromWidget() {
+    if (widget.isMonth) return 'M';
+    if (widget.isYear) return 'Y';
+    return 'W';
   }
 }
