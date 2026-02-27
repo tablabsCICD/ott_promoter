@@ -511,15 +511,15 @@ class _ManagePromoterPageState extends State<ManagePromoterPage> {
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
-                            Text(
-                              '${user?.mobileNumber ?? 'N/A'}  | ${user!.emailId!.isEmpty ? 'No Email' : user.emailId ?? 'No Email'}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                color: theme.canvasColor.withValues(alpha: 0.7),
-                                fontSize: 12,
-                              ),
-                            ),
+                            // Text(
+                            //   '${user?.mobileNumber ?? 'N/A'}  | ${user!.emailId!.isEmpty ? 'No Email' : user.emailId ?? 'No Email'}',
+                            //   maxLines: 1,
+                            //   overflow: TextOverflow.ellipsis,
+                            //   style: TextStyle(
+                            //     color: theme.canvasColor.withValues(alpha: 0.7),
+                            //     fontSize: 12,
+                            //   ),
+                            // ),
                             Text(
                               _locationText(promoter),
                               maxLines: 1,

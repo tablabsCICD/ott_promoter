@@ -10,6 +10,7 @@ import 'package:promoter_ott/app/provider/user_provider.dart';
 import 'package:promoter_ott/app/ui/pages/manage%20promoter%20page/components/add_promoter_dialog.dart';
 import 'package:promoter_ott/app/ui/pages/manage%20promoter%20page/components/add_promoter_with_user_dialog.dart';
 import 'package:promoter_ott/app/ui/pages/manage%20user%20page/components/AddUserPage.dart';
+import 'package:promoter_ott/app/ui/pages/profile%20page/component/show_qr.dart';
 import 'package:promoter_ott/app/ui/pages/settlement_page/components/settlementCards.dart';
 import 'package:promoter_ott/app/widgets/CustomLineGraph.dart';
 import 'package:promoter_ott/app/widgets/LocationFilterWidget.dart';
@@ -151,6 +152,15 @@ class _DashboardPageState extends State<DashboardPage> {
                       ),
                     ),
                   ],
+                ),
+              ),
+              IconButton(
+                onPressed: () {
+                  ShowReferralQr.show(context, userProvider.userObject);
+                },
+                icon: Icon(
+                  Icons.qr_code,
+                  color: theme.primaryColor,
                 ),
               ),
               IconButton(
@@ -765,8 +775,9 @@ class _DashboardPageState extends State<DashboardPage> {
     context.read<PromoterProvider>().createPromoters(promoter);
   }
 
-  void _onAddPromoterWithUser(SavePromoterWithUserRequest promoter) {
-    context.read<PromoterProvider>().createPromotersWithUser(promoter);
+  Future<Map<String, dynamic>> _onAddPromoterWithUser(
+      SavePromoterWithUserRequest promoter) async {
+    return context.read<PromoterProvider>().createPromotersWithUser(promoter);
   }
 
   String _dateTimeText(DateTime value) {

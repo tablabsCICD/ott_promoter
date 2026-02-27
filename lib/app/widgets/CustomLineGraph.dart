@@ -181,19 +181,19 @@ class _CustomLineGraphState extends State<CustomLineGraph> {
             );
           }).toList(),
         ),
-        if (widget.isLoading)
-          Positioned.fill(
-            child: Container(
-              color: selectedThemeData.scaffoldBackgroundColor.withValues(
-                alpha: 0.45,
-              ),
-              child: Center(
-                child: CircularProgressIndicator(
-                  color: selectedThemeData.primaryColor,
-                ),
-              ),
-            ),
-          ),
+        // if (widget.isLoading)
+        //   Positioned.fill(
+        //     child: Container(
+        //       color: selectedThemeData.scaffoldBackgroundColor.withValues(
+        //         alpha: 0.15,
+        //       ),
+        //       child: Center(
+        //         child: CircularProgressIndicator(
+        //           color: selectedThemeData.primaryColor,
+        //         ),
+        //       ),
+        //     ),
+        //   ),
       ],
     );
   }

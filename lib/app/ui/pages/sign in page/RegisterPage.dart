@@ -3,7 +3,6 @@ import 'package:intl/intl.dart';
 import 'package:promoter_ott/app/core/constant/image_constant.dart';
 import 'package:promoter_ott/app/provider/register_provider.dart';
 import 'package:promoter_ott/app/provider/themeProvider.dart';
-import 'package:promoter_ott/app/ui/NavigationPage.dart';
 import 'package:promoter_ott/app/ui/pages/sign%20in%20page/LoginCard.dart';
 import 'package:promoter_ott/app/widgets/custom_toast.dart';
 import 'package:promoter_ott/device/utils/ResponsiveWidget.dart';
@@ -61,7 +60,7 @@ class _RegisterPageState extends State<RegisterPage> {
                                     _buildHeader(theme),
                                     const SizedBox(height: 14),
                                     _buildProgress(theme),
-                                    const SizedBox(height: 18),
+                                    const SizedBox(height: 8),
                                     _buildStepBody(registerProvider, theme),
                                     const SizedBox(height: 18),
                                     _buildActions(registerProvider, theme),
@@ -157,7 +156,7 @@ class _RegisterPageState extends State<RegisterPage> {
   }
 
   Widget _buildProgress(ThemeData theme) {
-    const labels = ['Basic', 'Location', 'Bank', 'Documents'];
+    const labels = ['Basic', 'Location', 'Documents', 'Bank'];
     final progress = (_currentStep + 1) / labels.length;
 
     return Column(
@@ -183,7 +182,6 @@ class _RegisterPageState extends State<RegisterPage> {
     switch (_currentStep) {
       case 0:
         return _sectionCard(
-          title: 'Basic Details',
           subtitle: '',
           child: _adaptiveGrid([
             _buildTextField(
@@ -192,6 +190,7 @@ class _RegisterPageState extends State<RegisterPage> {
               hint: 'Enter first name',
               textInputType: TextInputType.name,
               validator: _required,
+              isCompulsory: true,
             ),
             _buildTextField(
               controller: p.lastNameController,
@@ -199,12 +198,19 @@ class _RegisterPageState extends State<RegisterPage> {
               hint: 'Enter last name',
               textInputType: TextInputType.name,
               validator: _required,
+              isCompulsory: true,
             ),
             _buildDropdownField(
               label: 'Promoter Level',
               value: p.selectedLevel,
               items: const ['State', 'District', 'Taluka'],
               onChanged: (value) => p.setLevel(value!),
+            ),
+            _buildDropdownField(
+              label: 'Marital Status',
+              value: p.selectedMaritalStatus,
+              items: const ['Unmarried', 'Married', 'Other'],
+              onChanged: (value) => p.setMaritalStatus(value!),
             ),
             _buildTextField(
               controller: p.mobileNumberController,
@@ -213,6 +219,15 @@ class _RegisterPageState extends State<RegisterPage> {
               textInputType: TextInputType.phone,
               maxLength: 10,
               validator: _phoneValidator,
+              isCompulsory: true,
+            ),
+            _buildTextField(
+              controller: p.mobileNumber2Controller,
+              label: 'Alternate Mobile (Optional)',
+              hint: '10-digit mobile',
+              textInputType: TextInputType.phone,
+              maxLength: 10,
+              validator: _optionalPhoneValidator,
             ),
             _buildTextField(
               controller: p.emailController,
@@ -220,6 +235,7 @@ class _RegisterPageState extends State<RegisterPage> {
               hint: 'name@email.com',
               textInputType: TextInputType.emailAddress,
               validator: _emailValidator,
+              isCompulsory: true,
             ),
             _buildDateField(p),
             _buildDropdownField(
@@ -232,9 +248,7 @@ class _RegisterPageState extends State<RegisterPage> {
         );
       case 1:
         return _sectionCard(
-          title: 'Location',
-          subtitle:
-              'Country is fixed to India. Select state and district, then enter taluka.',
+          subtitle: '',
           child: Column(
             children: [
               _adaptiveGrid([
@@ -312,6 +326,7 @@ class _RegisterPageState extends State<RegisterPage> {
                   hint: 'Enter taluka',
                   textInputType: TextInputType.text,
                   validator: _required,
+                  isCompulsory: true,
                 ),
                 _buildTextField(
                   controller: p.cityController,
@@ -319,13 +334,7 @@ class _RegisterPageState extends State<RegisterPage> {
                   hint: 'Enter city',
                   textInputType: TextInputType.text,
                   validator: _required,
-                ),
-                _buildTextField(
-                  controller: p.areaController,
-                  label: 'Area',
-                  hint: 'Enter area',
-                  textInputType: TextInputType.text,
-                  validator: _required,
+                  isCompulsory: true,
                 ),
                 _buildTextField(
                   controller: p.pincodeController,
@@ -334,6 +343,23 @@ class _RegisterPageState extends State<RegisterPage> {
                   textInputType: TextInputType.number,
                   maxLength: 6,
                   validator: _pincodeValidator,
+                  isCompulsory: true,
+                ),
+                _buildTextField(
+                  controller: p.educationController,
+                  label: 'Education',
+                  hint: 'e.g. Graduation, 12th pass',
+                  textInputType: TextInputType.text,
+                  validator: _required,
+                  isCompulsory: true,
+                ),
+                _buildTextField(
+                  controller: p.workExperienceController,
+                  label: 'Work Experience (Years)',
+                  hint: 'e.g. 2',
+                  textInputType: TextInputType.number,
+                  validator: _required,
+                  isCompulsory: true,
                 ),
               ]),
             ],
@@ -341,102 +367,35 @@ class _RegisterPageState extends State<RegisterPage> {
         );
       case 2:
         return _sectionCard(
-          title: 'Bank & Work Info',
-          subtitle: 'Keep this concise. Optional fields can be filled later.',
-          child: _adaptiveGrid([
-            _buildTextField(
-              controller: p.bankHolderController,
-              label: 'Bank Holder Name',
-              hint: 'As per account',
-              textInputType: TextInputType.name,
-              validator: _required,
-            ),
-            _buildTextField(
-              controller: p.bankNameController,
-              label: 'Bank Name',
-              hint: 'Enter bank name',
-              textInputType: TextInputType.text,
-              validator: _required,
-            ),
-            _buildTextField(
-              controller: p.bankAccountController,
-              label: 'Account Number',
-              hint: 'Enter account number',
-              textInputType: TextInputType.number,
-              validator: _required,
-            ),
-            _buildTextField(
-              controller: p.bankIfscController,
-              label: 'IFSC',
-              hint: 'Enter IFSC',
-              textInputType: TextInputType.text,
-              validator: _required,
-            ),
-            _buildDropdownField(
-              label: 'Marital Status',
-              value: p.selectedMaritalStatus,
-              items: const ['Unmarried', 'Married', 'Other'],
-              onChanged: (value) => p.setMaritalStatus(value!),
-            ),
-            _buildTextField(
-              controller: p.educationController,
-              label: 'Education',
-              hint: 'e.g. BE',
-              textInputType: TextInputType.text,
-              validator: _required,
-            ),
-            _buildTextField(
-              controller: p.workExperienceController,
-              label: 'Work Experience',
-              hint: 'e.g. 2+',
-              textInputType: TextInputType.text,
-              validator: _required,
-            ),
-            _buildTextField(
-              controller: p.mobileNumber2Controller,
-              label: 'Alternate Mobile (Optional)',
-              hint: '10-digit mobile',
-              textInputType: TextInputType.phone,
-              maxLength: 10,
-              validator: _optionalPhoneValidator,
-            ),
-            _buildTextField(
-              controller: p.referredByController,
-              label: 'Referred By (Optional)',
-              hint: 'Referral code',
-              textInputType: TextInputType.text,
-              validator: (_) => null,
-            ),
-          ]),
-        );
-      default:
-        return _sectionCard(
-          title: 'Documents',
-          subtitle: 'Mandatory: Live Photo, Aadhar, PAN, Blank Cheque',
+          subtitle: 'Mandatory: Live Photo, Aadhar, PAN, Bank Proof',
           child: _adaptiveGrid([
             _docTile(
-              title: 'Live Photo *',
+              title: 'Live Photo',
               file: p.livePhoto,
               onPick: p.pickLivePhoto,
               onRemove: () => p.clearDocument('livePhoto'),
+              isCompulsory: true,
             ),
             _docTile(
-              title: 'Aadhar Card *',
+              title: 'Bank Proof',
+              file: p.bankProof,
+              onPick: () => p.pickDocument('bankProof'),
+              onRemove: () => p.clearDocument('bankProof'),
+              isCompulsory: true,
+            ),
+            _docTile(
+              title: 'Aadhar Card',
               file: p.aadharCard,
               onPick: () => p.pickDocument('aadharCard'),
               onRemove: () => p.clearDocument('aadharCard'),
+              isCompulsory: true,
             ),
             _docTile(
-              title: 'PAN Card *',
+              title: 'PAN Card',
               file: p.panCard,
               onPick: () => p.pickDocument('panCard'),
               onRemove: () => p.clearDocument('panCard'),
-            ),
-            _docTile(
-              title: 'Blank Cheque *',
-              file: p.blankCheque,
-              onPick: () => p.pickDocument('blankCheque'),
-              onRemove: () => p.clearDocument('blankCheque'),
+              isCompulsory: true,
             ),
             _docTile(
               title: 'Identity Proof',
@@ -450,11 +409,50 @@ class _RegisterPageState extends State<RegisterPage> {
               onPick: () => p.pickDocument('addressProof'),
               onRemove: () => p.clearDocument('addressProof'),
             ),
-            _docTile(
-              title: 'Bank Proof',
-              file: p.bankProof,
-              onPick: () => p.pickDocument('bankProof'),
-              onRemove: () => p.clearDocument('bankProof'),
+          ]),
+        );
+      default:
+        return _sectionCard(
+          subtitle: 'Keep this concise. Optional fields can be filled later.',
+          child: _adaptiveGrid([
+            _buildTextField(
+              controller: p.bankHolderController,
+              label: 'Bank Holder Name',
+              hint: 'As per account',
+              textInputType: TextInputType.name,
+              validator: _required,
+              isCompulsory: true,
+            ),
+            _buildTextField(
+              controller: p.bankNameController,
+              label: 'Bank Name',
+              hint: 'Enter bank name',
+              textInputType: TextInputType.text,
+              validator: _required,
+              isCompulsory: true,
+            ),
+            _buildTextField(
+              controller: p.bankAccountController,
+              label: 'Account Number',
+              hint: 'Enter account number',
+              textInputType: TextInputType.number,
+              validator: _required,
+              isCompulsory: true,
+            ),
+            _buildTextField(
+              controller: p.bankIfscController,
+              label: 'IFSC',
+              hint: 'Enter IFSC',
+              textInputType: TextInputType.text,
+              validator: _required,
+              isCompulsory: true,
+            ),
+            _buildTextField(
+              controller: p.referredByController,
+              label: 'Referred By (Optional)',
+              hint: 'Referral code',
+              textInputType: TextInputType.text,
+              validator: (_) => null,
             ),
           ]),
         );
@@ -469,7 +467,10 @@ class _RegisterPageState extends State<RegisterPage> {
         if (_currentStep > 0)
           OutlinedButton(
             onPressed: () => setState(() => _currentStep -= 1),
-            child: const Text('Back'),
+            child: Text(
+              'Back',
+              style: TextStyle(color: theme.canvasColor),
+            ),
           ),
         const Spacer(),
         ElevatedButton(
@@ -487,6 +488,9 @@ class _RegisterPageState extends State<RegisterPage> {
                   if (!mounted) return;
                   final success = result['success'] == true;
                   final message = (result['message'] ?? '').toString();
+                  final mobile =
+                      (result['mobileNumber'] ?? p.mobileNumberController.text)
+                          .toString();
 
                   CustomToast.show(
                     context,
@@ -498,7 +502,11 @@ class _RegisterPageState extends State<RegisterPage> {
                     Navigator.pushReplacement(
                       context,
                       MaterialPageRoute(
-                          builder: (context) => const NavigationPage()),
+                        builder: (context) => LoginCard(
+                          initialMobileNumber: mobile,
+                          autoOpenOtp: true,
+                        ),
+                      ),
                     );
                   }
                 },
@@ -540,19 +548,11 @@ class _RegisterPageState extends State<RegisterPage> {
         return _validateControllers([
           p.talukaController,
           p.cityController,
-          p.areaController,
           p.pincodeController,
-        ]);
-      case 2:
-        return _validateControllers([
-          p.bankHolderController,
-          p.bankNameController,
-          p.bankAccountController,
-          p.bankIfscController,
           p.educationController,
           p.workExperienceController,
         ]);
-      default:
+      case 2:
         if (!p.hasRequiredDocuments) {
           CustomToast.show(
             context,
@@ -562,6 +562,13 @@ class _RegisterPageState extends State<RegisterPage> {
           return false;
         }
         return true;
+      default:
+        return _validateControllers([
+          p.bankHolderController,
+          p.bankNameController,
+          p.bankAccountController,
+          p.bankIfscController,
+        ]);
     }
   }
 
@@ -580,25 +587,19 @@ class _RegisterPageState extends State<RegisterPage> {
   }
 
   Widget _sectionCard({
-    required String title,
     required String subtitle,
     required Widget child,
   }) {
+    final theme = Theme.of(context);
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.grey.shade300),
-        color: Theme.of(context).cardColor.withValues(alpha: 0.82),
+        color: theme.cardColor.withValues(alpha: 0.82),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title,
-              style:
-                  const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-          const SizedBox(height: 4),
           Text(subtitle, style: TextStyle(color: Colors.grey.shade700)),
           const SizedBox(height: 12),
           child,
@@ -632,6 +633,7 @@ class _RegisterPageState extends State<RegisterPage> {
     required TextInputType textInputType,
     required String? Function(String?) validator,
     int? maxLength,
+    bool isCompulsory = false,
   }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
@@ -641,7 +643,8 @@ class _RegisterPageState extends State<RegisterPage> {
         validator: validator,
         cursorColor: Theme.of(context).primaryColor,
         maxLength: maxLength,
-        decoration: _inputDecoration(label: label, hint: hint),
+        decoration: _inputDecoration(
+            label: label, hint: hint, isCompulsory: isCompulsory),
       ),
     );
   }
@@ -662,6 +665,7 @@ class _RegisterPageState extends State<RegisterPage> {
     String? value,
     String? hint,
     required ValueChanged<String?>? onChanged,
+    bool isCompulsory = false,
   }) {
     final theme = Theme.of(context);
 
@@ -675,6 +679,7 @@ class _RegisterPageState extends State<RegisterPage> {
         decoration: _inputDecoration(
           label: label,
           hint: hint,
+          isCompulsory: isCompulsory,
         ),
         items: items
             .map((item) => DropdownMenuItem(value: item, child: Text(item)))
@@ -806,6 +811,7 @@ class _RegisterPageState extends State<RegisterPage> {
         decoration: _inputDecoration(
           label: 'Date of Birth',
           hint: 'YYYY-MM-DD',
+          isCompulsory: true,
         ).copyWith(suffixIcon: const Icon(Icons.calendar_today_outlined)),
       ),
     );
@@ -816,7 +822,9 @@ class _RegisterPageState extends State<RegisterPage> {
     required dynamic file,
     required VoidCallback onPick,
     required VoidCallback onRemove,
+    bool isCompulsory = false,
   }) {
+    final theme = Theme.of(context);
     return InkWell(
       onTap: onPick,
       borderRadius: BorderRadius.circular(10),
@@ -838,11 +846,22 @@ class _RegisterPageState extends State<RegisterPage> {
             ),
             const SizedBox(width: 8),
             Expanded(
-              child: Text(
-                file == null ? title : '$title added',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontWeight: FontWeight.w600),
+              child: Text.rich(
+                TextSpan(
+                  text: file == null ? title : '$title added',
+                  style: TextStyle(color: theme.canvasColor),
+                  children: [
+                    isCompulsory && file == null
+                        ? TextSpan(
+                            text: ' *',
+                            style: TextStyle(color: theme.primaryColor),
+                          )
+                        : TextSpan(
+                            text: '',
+                            style: TextStyle(color: theme.primaryColor),
+                          ),
+                  ],
+                ),
               ),
             ),
             if (file != null)
@@ -856,10 +875,28 @@ class _RegisterPageState extends State<RegisterPage> {
     );
   }
 
-  InputDecoration _inputDecoration({required String label, String? hint}) {
+  InputDecoration _inputDecoration(
+      {required String label, String? hint, bool isCompulsory = false}) {
     final theme = Theme.of(context);
     return InputDecoration(
-      labelText: label,
+      errorStyle: TextStyle(color: theme.primaryColor.withOpacity(0.7)),
+      label: Text.rich(
+        TextSpan(
+          text: label,
+          style: TextStyle(color: theme.canvasColor),
+          children: [
+            isCompulsory
+                ? TextSpan(
+                    text: ' *',
+                    style: TextStyle(color: theme.primaryColor),
+                  )
+                : TextSpan(
+                    text: '',
+                    style: TextStyle(color: theme.primaryColor),
+                  ),
+          ],
+        ),
+      ),
       labelStyle:
           TextStyle(fontWeight: FontWeight.w400, color: theme.canvasColor),
       hintText: hint,
@@ -875,6 +912,14 @@ class _RegisterPageState extends State<RegisterPage> {
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(8),
         borderSide: BorderSide(color: Theme.of(context).primaryColor),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(8),
+        borderSide: BorderSide(color: theme.primaryColor.withOpacity(0.7)),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(8),
+        borderSide: BorderSide(color: theme.primaryColor),
       ),
       filled: true,
       fillColor: Theme.of(context).cardColor,

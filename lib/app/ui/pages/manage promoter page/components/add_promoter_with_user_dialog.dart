@@ -1,5 +1,3 @@
-import 'dart:developer';
-
 import 'package:flutter/material.dart';
 import 'package:promoter_ott/app/core/utils/sharepreferences.dart';
 import 'package:promoter_ott/app/provider/PromoterProvider.dart';
@@ -13,7 +11,8 @@ import 'package:promoter_ott/data/models/response/reportingPromoterResponse.dart
 import 'package:provider/provider.dart';
 
 class AddPromoterWithUserDialog extends StatefulWidget {
-  final void Function(SavePromoterWithUserRequest) onAdd;
+  final Future<Map<String, dynamic>> Function(SavePromoterWithUserRequest)
+      onAdd;
   final String selectedPromoterLevel;
 
   const AddPromoterWithUserDialog({
@@ -298,36 +297,41 @@ class _AddPromoterWithUserDialogState extends State<AddPromoterWithUserDialog> {
                 }
               }
 
-              widget.onAdd(
+              final result = await widget.onAdd(
                 SavePromoterWithUserRequest(
-                    access: '',
-                    id: 0,
-                    promoterId: 0,
-                    promoterName: nameController.text,
-                    emailId: emailController.text,
-                    mobileNumber: contactController.text,
-                    area: cityController.text,
-                    city: cityController.text,
-                    taluka: talukaController.text,
-                    district: districtController.text,
-                    state: stateController.text,
-                    country: countryController.text,
-                    pincode: '',
-                    createdDate: DateTime.now().toString().split(' ')[0],
-                    dob: dateOfBirthController.text,
-                    level: selectedLevel,
-                    role: "PROMOTER",
-                    addressProof: '',
-                    identityProof: '',
-                    bankProof: '',
-                    bankAccountNumber: '',
-                    bankIfscNumber: '',
-                    refferedBy: userProvider.userObject.refferCode),
+                  access: '',
+                  id: 0,
+                  promoterId: 0,
+                  promoterName: nameController.text,
+                  emailId: emailController.text,
+                  mobileNumber: contactController.text,
+                  area: cityController.text,
+                  city: cityController.text,
+                  taluka: talukaController.text,
+                  district: districtController.text,
+                  state: stateController.text,
+                  country: countryController.text,
+                  pincode: '',
+                  createdDate: DateTime.now().toString().split(' ')[0],
+                  dob: dateOfBirthController.text,
+                  level: selectedLevel,
+                  role: "PROMOTER",
+                  addressProof: '',
+                  identityProof: '',
+                  bankProof: '',
+                  bankAccountNumber: '',
+                  bankIfscNumber: '',
+                  refferedBy: userProvider.userObject.refferCode,
+                ),
               );
-              CustomToast.show(
-                  context, isSuccess: true, 'Promoter added successfully.');
 
-              Navigator.pop(context);
+              final bool success = result['success'] == true;
+              final String message =
+                  (result['message'] ?? 'Failed to add promoter').toString();
+              CustomToast.show(context, isSuccess: success, message);
+              if (success) {
+                Navigator.pop(context);
+              }
             },
             child: Container(
               height: 40,
@@ -483,7 +487,7 @@ class _AddPromoterWithUserDialogState extends State<AddPromoterWithUserDialog> {
 // Call this to show the dialog
 void showAddPromoterWithUserDialog(
   BuildContext context,
-  void Function(SavePromoterWithUserRequest) onAdd,
+  Future<Map<String, dynamic>> Function(SavePromoterWithUserRequest) onAdd,
 ) {
   final currentLevel =
       Provider.of<PromoterProvider>(context, listen: false).getCurrentLevel();

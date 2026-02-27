@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:intl_phone_field/country_picker_dialog.dart';
 import 'package:intl_phone_field/intl_phone_field.dart';
@@ -15,7 +16,14 @@ import 'package:promoter_ott/device/utils/ResponsiveWidget.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class LoginCard extends StatefulWidget {
-  const LoginCard({super.key});
+  final String? initialMobileNumber;
+  final bool autoOpenOtp;
+
+  const LoginCard({
+    super.key,
+    this.initialMobileNumber,
+    this.autoOpenOtp = false,
+  });
 
   @override
   State<LoginCard> createState() => _LoginCardState();
@@ -35,6 +43,15 @@ class _LoginCardState extends State<LoginCard> {
   @override
   void initState() {
     _initializePromoterLevel();
+    final initialMobile = widget.initialMobileNumber?.trim() ?? '';
+    if (initialMobile.isNotEmpty) {
+      _mobileController.text = initialMobile;
+    }
+    if (widget.autoOpenOtp && initialMobile.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _sendOtpAndOpenScreen(initialMobile);
+      });
+    }
     super.initState();
   }
 
@@ -344,11 +361,78 @@ class _LoginCardState extends State<LoginCard> {
                                 ? SizedBox()
                                 : GestureDetector(
                                     onTap: () {
-                                      Navigator.pushReplacement(
-                                        context,
-                                        MaterialPageRoute(
-                                            builder: (context) =>
-                                                RegisterPage()),
+                                      showCupertinoDialog(
+                                        context: context,
+                                        builder: (context) =>
+                                            CupertinoAlertDialog(
+                                          title: const Text(
+                                              'Register New Account'),
+                                          content: Column(
+                                            children: [
+                                              SizedBox(
+                                                height: 10,
+                                              ),
+                                              Text(
+                                                'Please keep the following documents ready:\n',
+                                                style: TextStyle(
+                                                  fontWeight: FontWeight.normal,
+                                                  color: theme.canvasColor
+                                                      .withOpacity(0.7),
+                                                ),
+                                              ),
+                                              Text(
+                                                '• Aadhaar Card\n'
+                                                '• PAN Card\n'
+                                                '• Bank Passbook/Cheque\n',
+                                                textAlign: TextAlign.left,
+                                                style: TextStyle(
+                                                  fontWeight: FontWeight.bold,
+                                                  color: theme.primaryColor,
+                                                ),
+                                              ),
+                                              Text(
+                                                'Ensure all images are clear and readable before continuing.',
+                                                style: TextStyle(
+                                                  fontWeight: FontWeight.bold,
+                                                  color: theme.canvasColor
+                                                      .withOpacity(0.6),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                          actions: [
+                                            CupertinoDialogAction(
+                                              onPressed: () =>
+                                                  Navigator.pop(context),
+                                              child: Text(
+                                                'Cancel',
+                                                style: TextStyle(
+                                                    color: theme.canvasColor
+                                                        .withOpacity(0.7)),
+                                              ),
+                                            ),
+                                            CupertinoDialogAction(
+                                              isDefaultAction: true,
+                                              onPressed: () {
+                                                Navigator.pop(context);
+                                                Navigator.pushReplacement(
+                                                  context,
+                                                  MaterialPageRoute(
+                                                    builder: (context) =>
+                                                        RegisterPage(),
+                                                  ),
+                                                );
+                                              },
+                                              child: Text(
+                                                'Continue',
+                                                style: TextStyle(
+                                                  color: theme.primaryColor,
+                                                  fontWeight: FontWeight.bold,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
                                       );
                                     },
                                     child: Text.rich(
@@ -464,6 +548,40 @@ class _LoginCardState extends State<LoginCard> {
       );
     } finally {
       setState(() => isLoading = false);
+    }
+  }
+
+  Future<void> _sendOtpAndOpenScreen(String mobile) async {
+    if (isLoading || otpSent) return;
+    setState(() => isLoading = true);
+
+    final userProvider = Provider.of<UserProvider>(context, listen: false);
+    try {
+      final result = await userProvider.sendOTP(mobile);
+      final bool success = result?['success'] == true;
+      final String message = result?['message'] ?? 'Something went wrong';
+
+      if (success) {
+        CustomToast.show(
+          context,
+          'OTP sent to  $mobile',
+          isSuccess: true,
+        );
+        setState(() {
+          otpSent = true;
+          _readOnly = true;
+        });
+      } else {
+        CustomToast.show(
+          context,
+          'Failure: $message',
+          isSuccess: false,
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => isLoading = false);
+      }
     }
   }
 }

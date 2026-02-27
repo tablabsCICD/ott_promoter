@@ -31,7 +31,6 @@ class RegisterProvider extends ChangeNotifier {
   final TextEditingController referredByController = TextEditingController();
 
   final TextEditingController cityController = TextEditingController();
-  final TextEditingController areaController = TextEditingController();
   final TextEditingController talukaController = TextEditingController();
   final TextEditingController pincodeController = TextEditingController();
   final TextEditingController manualStateController = TextEditingController();
@@ -61,7 +60,6 @@ class RegisterProvider extends ChangeNotifier {
   File? livePhoto;
   File? aadharCard;
   File? panCard;
-  File? blankCheque;
   File? identityProof;
   File? addressProof;
   File? bankProof;
@@ -222,9 +220,7 @@ class RegisterProvider extends ChangeNotifier {
       case 'panCard':
         panCard = file;
         break;
-      case 'blankCheque':
-        blankCheque = file;
-        break;
+
       case 'identityProof':
         identityProof = file;
         break;
@@ -250,9 +246,7 @@ class RegisterProvider extends ChangeNotifier {
       case 'panCard':
         panCard = null;
         break;
-      case 'blankCheque':
-        blankCheque = null;
-        break;
+
       case 'identityProof':
         identityProof = null;
         break;
@@ -271,7 +265,7 @@ class RegisterProvider extends ChangeNotifier {
       livePhoto != null &&
       aadharCard != null &&
       panCard != null &&
-      blankCheque != null;
+      bankProof != null;
 
   Future<String> _uploadFile(File? file) async {
     if (file == null) return '';
@@ -303,10 +297,10 @@ class RegisterProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
+      final registeredMobile = mobileNumberController.text.trim();
       final livePhotoUrl = await _uploadFile(livePhoto);
       final aadharUrl = await _uploadFile(aadharCard);
       final panUrl = await _uploadFile(panCard);
-      final blankChequeUrl = await _uploadFile(blankCheque);
       final identityProofUrl = await _uploadFile(identityProof);
       final addressProofUrl = await _uploadFile(addressProof);
       final bankProofUrl = await _uploadFile(bankProof);
@@ -315,13 +309,13 @@ class RegisterProvider extends ChangeNotifier {
         'access': 'true',
         'addressProof': addressProofUrl,
         'adharCard': aadharUrl,
-        'area': areaController.text.trim(),
+        'area': "",
         'bankAccountNumber': bankAccountController.text.trim(),
         'bankHolderName': bankHolderController.text.trim(),
         'bankIFSCNumber': bankIfscController.text.trim(),
         'bankName': bankNameController.text.trim(),
         'bankProof': bankProofUrl,
-        'blankCheck': blankChequeUrl,
+        'blankCheck': bankProofUrl,
         'city': cityController.text.trim(),
         'country': selectedCountry,
         'createdDate': DateFormat('yyyy-MM-dd').format(DateTime.now()),
@@ -366,6 +360,7 @@ class RegisterProvider extends ChangeNotifier {
       return {
         'success': success,
         'message': message,
+        'mobileNumber': registeredMobile,
       };
     } catch (e) {
       return {
@@ -390,7 +385,6 @@ class RegisterProvider extends ChangeNotifier {
     referredByController.clear();
 
     cityController.clear();
-    areaController.clear();
     talukaController.clear();
     pincodeController.clear();
 
@@ -413,7 +407,6 @@ class RegisterProvider extends ChangeNotifier {
     livePhoto = null;
     aadharCard = null;
     panCard = null;
-    blankCheque = null;
     identityProof = null;
     addressProof = null;
     bankProof = null;
@@ -436,7 +429,6 @@ class RegisterProvider extends ChangeNotifier {
     referredByController.dispose();
 
     cityController.dispose();
-    areaController.dispose();
     talukaController.dispose();
     pincodeController.dispose();
     manualStateController.dispose();

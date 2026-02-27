@@ -134,8 +134,9 @@ class _NavigationPageState extends State<NavigationPage> {
 
   @override
   Widget build(BuildContext context) {
-    var selectedThemeData =
-        Provider.of<ThemeProvider>(context, listen: false).getTheme;
+    var themeProvider = Provider.of<ThemeProvider>(context, listen: false);
+    var selectedThemeData = themeProvider.getTheme;
+    bool isDark = selectedThemeData.brightness == Brightness.dark;
     final selectedPromoterLevel =
         Provider.of<PromoterProvider>(context, listen: false).getCurrentLevel();
     final List<PageData> pages = selectedPromoterLevel == "National"
@@ -150,11 +151,11 @@ class _NavigationPageState extends State<NavigationPage> {
               icon: Icons.supervisor_account,
               page: const ManagePromoterPage(),
             ),
-            PageData(
-              title: 'Manage User',
-              icon: Icons.people_alt_rounded,
-              page: ManageUserPage(),
-            ),
+            // PageData(
+            //   title: 'Manage User',
+            //   icon: Icons.people_alt_rounded,
+            //   page: ManageUserPage(),
+            // ),
             PageData(
               title: 'Transaction',
               icon: Icons.currency_rupee_sharp,
@@ -193,11 +194,11 @@ class _NavigationPageState extends State<NavigationPage> {
                   icon: Icons.supervisor_account,
                   page: const ManagePromoterPage(),
                 ),
-                PageData(
-                  title: 'Manage User',
-                  icon: Icons.people_alt_rounded,
-                  page: ManageUserPage(),
-                ),
+                // PageData(
+                //   title: 'Manage User',
+                //   icon: Icons.people_alt_rounded,
+                //   page: ManageUserPage(),
+                // ),
                 PageData(
                   title: 'Transaction',
                   icon: Icons.currency_rupee_sharp,
@@ -236,11 +237,11 @@ class _NavigationPageState extends State<NavigationPage> {
                       icon: Icons.supervisor_account,
                       page: const ManagePromoterPage(),
                     ),
-                    PageData(
-                      title: 'Manage User',
-                      icon: Icons.people_alt_rounded,
-                      page: ManageUserPage(),
-                    ),
+                    // PageData(
+                    //   title: 'Manage User',
+                    //   icon: Icons.people_alt_rounded,
+                    //   page: ManageUserPage(),
+                    // ),
                     PageData(
                       title: 'Transaction',
                       icon: Icons.currency_rupee_sharp,
@@ -268,11 +269,11 @@ class _NavigationPageState extends State<NavigationPage> {
                       icon: Icons.dashboard,
                       page: const DashboardPage(),
                     ),
-                    PageData(
-                      title: 'Manage User',
-                      icon: Icons.people_alt_rounded,
-                      page: ManageUserPage(),
-                    ),
+                    // PageData(
+                    //   title: 'Manage User',
+                    //   icon: Icons.people_alt_rounded,
+                    //   page: ManageUserPage(),
+                    // ),
                     PageData(
                       title: 'Transaction',
                       icon: Icons.currency_rupee_sharp,
@@ -329,19 +330,27 @@ class _NavigationPageState extends State<NavigationPage> {
                           color: Colors.white),
                     ),
                     IconButton(
-                      onPressed: () => setState(
-                        () =>
-                            _selectedIndex = selectedPromoterLevel == "National"
-                                ? 6
-                                : selectedPromoterLevel == "State"
-                                    ? 6
-                                    : selectedPromoterLevel == "District"
-                                        ? 5
-                                        : 4,
-                      ),
-                      icon: const Icon(Icons.account_circle_sharp,
-                          color: Colors.white),
+                      icon: Icon(
+                          isDark
+                              ? Icons.wb_sunny_outlined
+                              : Icons.nightlight_round,
+                          color: selectedThemeData.canvasColor),
+                      onPressed: () => themeProvider.toggleTheme(),
                     ),
+                    // IconButton(
+                    //   onPressed: () => setState(
+                    //     () =>
+                    //         _selectedIndex = selectedPromoterLevel == "National"
+                    //             ? 6
+                    //             : selectedPromoterLevel == "State"
+                    //                 ? 6
+                    //                 : selectedPromoterLevel == "District"
+                    //                     ? 5
+                    //                     : 4,
+                    //   ),
+                    //   icon: const Icon(Icons.account_circle_sharp,
+                    //       color: Colors.white),
+                    // ),
                   ],
                 ),
           drawer: ResponsiveWidget.isDesktop(context)

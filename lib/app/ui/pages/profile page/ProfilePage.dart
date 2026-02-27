@@ -2,18 +2,17 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:promoter_ott/app/config/routes/routes.dart';
+import 'package:promoter_ott/app/core/constant/app_constant.dart';
 import 'package:promoter_ott/app/core/constant/image_constant.dart';
-import 'package:promoter_ott/app/core/constant/prefrense_constant.dart';
-import 'package:promoter_ott/app/core/utils/sharepreferences.dart';
 import 'package:promoter_ott/app/provider/PromoterProvider.dart';
 import 'package:promoter_ott/app/provider/themeProvider.dart';
 import 'package:promoter_ott/app/provider/user_provider.dart';
 import 'package:promoter_ott/app/ui/pages/help%20support%20page/HelpSupportPage.dart';
 import 'package:promoter_ott/app/ui/pages/profile%20page/component/about_filmytell_dialog.dart';
+import 'package:promoter_ott/app/ui/pages/profile%20page/component/show_qr.dart';
 import 'package:promoter_ott/app/ui/pages/promoter_summary_listpage.dart/promoter_summary_list.dart';
 import 'package:promoter_ott/app/ui/pages/notification%20page/NotificationPage.dart';
 import 'package:promoter_ott/app/ui/pages/profile%20page/component/EditProfilePage.dart';
-import 'package:promoter_ott/app/ui/pages/sign%20in%20page/LoginCard.dart';
 import 'package:promoter_ott/app/widgets/custom_toast.dart';
 import 'package:promoter_ott/device/utils/ResponsiveWidget.dart';
 import 'package:share_plus/share_plus.dart';
@@ -179,6 +178,13 @@ class _ProfilePageState extends State<ProfilePage> {
                           );
                         },
                       ),
+                      ProfileOption(
+                        icon: Icons.qr_code_rounded,
+                        title: "QR Code",
+                        onTap: () {
+                          ShowReferralQr.show(context, userProvider.userObject);
+                        },
+                      ),
                     ],
                   ),
 
@@ -227,7 +233,29 @@ class _ProfilePageState extends State<ProfilePage> {
                     ],
                   ),
 
-                  const SizedBox(height: 120),
+                  const SizedBox(height: 150),
+                  Column(
+                    children: [
+                      Text(
+                        "Version · ${AppConstant.appVersion}",
+                        style: const TextStyle(
+                          color: Colors.grey,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 10,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        "© Filmytell - All Rights Reserved.",
+                        style: const TextStyle(
+                          color: Colors.grey,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 8,
+                        ),
+                      ),
+                      const SizedBox(height: 30),
+                    ],
+                  )
                 ],
               ),
             ),

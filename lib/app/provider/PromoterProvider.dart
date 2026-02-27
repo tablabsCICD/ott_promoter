@@ -142,9 +142,9 @@ class PromoterProvider extends ChangeNotifier {
 
   // add promoter with user
 
-  Future<void> createPromotersWithUser(
+  Future<Map<String, dynamic>> createPromotersWithUser(
       SavePromoterWithUserRequest promoter) async {
-    String apiUrl = ApiConstant.savePromoter;
+    String apiUrl = ApiConstant.savePromoterWithUserNew;
     ApiHelper apiHelper = ApiHelper();
 
     try {
@@ -154,32 +154,44 @@ class PromoterProvider extends ChangeNotifier {
         AddPromoterResponse addUserResponse =
             AddPromoterResponse.fromJson(responseBody);
         if (addUserResponse.success == true) {
-          if (addUserResponse.data != null) {
+          if (addUserResponse.data?.promoterObject != null) {
             _promoters.add(addUserResponse.data!.promoterObject!);
             _filteredPromoters = _promoters;
-            showToast(addUserResponse.message!);
-            await fetchPromoters();
-            notifyListeners();
-          } else {
-            debugPrint("empty data: ${addUserResponse.message}");
-            showToast(addUserResponse.message!);
           }
+          await fetchPromoters();
+          notifyListeners();
+          return {
+            'success': true,
+            'message': addUserResponse.message ?? 'Promoter saved successfully'
+          };
         } else {
           debugPrint("Error: ${addUserResponse.message}");
-          showToast(addUserResponse.message!);
+          return {
+            'success': false,
+            'message': addUserResponse.message ?? 'Failed to save promoter'
+          };
         }
       } else if (response.statusCode == 400) {
         Map<String, dynamic> responseBody = json.decode(response.body);
         AddPromoterResponse addUserResponse =
             AddPromoterResponse.fromJson(responseBody);
-        showToast(addUserResponse.message!);
+        return {
+          'success': false,
+          'message': addUserResponse.message ?? 'Invalid request'
+        };
       } else {
-        throw Exception(
-            'Failed to add promoter. Status code: ${response.statusCode}');
+        return {
+          'success': false,
+          'message':
+              'Failed to add promoter. Status code: ${response.statusCode}'
+        };
       }
     } catch (error) {
       debugPrint("Error: $error");
-      throw Exception('An error occurred while adding promoter.');
+      return {
+        'success': false,
+        'message': 'An error occurred while adding promoter: $error'
+      };
     }
   }
 

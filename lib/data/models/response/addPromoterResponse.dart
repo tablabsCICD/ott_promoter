@@ -33,9 +33,10 @@ class Data {
   Data({this.promoterObject});
 
   Data.fromJson(Map<String, dynamic> json) {
-    promoterObject = json['Promoters'] != null
-        ? PromoterObject.fromJson(json['Promoters'])
-        : null;
+    final promoterJson =
+        json['Promoters'] ?? json['Promoter'] ?? json['promoter'];
+    promoterObject =
+        promoterJson != null ? PromoterObject.fromJson(promoterJson) : null;
   }
 
   Map<String, dynamic> toJson() {

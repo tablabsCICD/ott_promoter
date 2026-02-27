@@ -35,8 +35,6 @@ class ApiConstant {
 
 //add promoter
   static String savePromoter = '${baseUrl}api/savePromoters';
-  static String savePromoterWithUser =
-      '${baseUrl}userNew/savePromoters/newUser';
   static String savePromoterWithUserNew =
       '${baseUrl}userNew/savePromotersNew/newUser';
 

@@ -223,10 +223,10 @@ class _RequestPromoterDetailPageState extends State<RequestPromoterDetailPage> {
             '${widget.promoter.level} Level Promoter',
             style: const TextStyle(fontSize: 20, color: Colors.grey),
           ),
-          Text(
-            '${user?.mobileNumber} | ${user?.emailId}',
-            style: const TextStyle(fontSize: 16, color: Colors.grey),
-          ),
+          // Text(
+          //   '${user?.mobileNumber} | ${user?.emailId}',
+          //   style: const TextStyle(fontSize: 16, color: Colors.grey),
+          // ),
           const SizedBox(height: 10),
           Stack(
             children: [
