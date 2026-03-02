@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:promoter_ott/app/config/routes/route_generator.dart';
 import 'package:promoter_ott/app/config/routes/routes.dart';
 import 'package:promoter_ott/app/provider/PromoterProvider.dart';
+import 'package:promoter_ott/app/provider/access_control_provider.dart';
 import 'package:promoter_ott/app/provider/count_dashboard_provider.dart';
 import 'package:promoter_ott/app/provider/graph_provider.dart';
 import 'package:promoter_ott/app/provider/language_provider.dart';
@@ -73,6 +74,9 @@ Future<void> main() async {
         ),
         ChangeNotifierProvider(
           create: (context) => SummaryAccessProvider(),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => AccessControlProvider(),
         ),
       ],
       child: MyApp(

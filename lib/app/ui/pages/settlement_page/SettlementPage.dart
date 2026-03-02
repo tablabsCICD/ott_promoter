@@ -58,6 +58,11 @@ class _SettlementPageState extends State<SettlementPage> {
         ),
         child: const Icon(Icons.message_rounded, color: Colors.white),
       ),
+      appBar: AppBar(
+        backgroundColor: theme.primaryColor,
+        foregroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
+      ),
       body: Consumer<SettlementProvider>(
         builder: (context, provider, _) {
           final records = provider.records;

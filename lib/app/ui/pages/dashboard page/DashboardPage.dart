@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_speed_dial/flutter_speed_dial.dart';
 import 'package:promoter_ott/app/provider/PromoterProvider.dart';
+import 'package:promoter_ott/app/provider/access_control_provider.dart';
 import 'package:promoter_ott/app/provider/count_dashboard_provider.dart';
 import 'package:promoter_ott/app/provider/graph_provider.dart';
 import 'package:promoter_ott/app/provider/location_filter_provider.dart';
@@ -60,7 +61,7 @@ class _DashboardPageState extends State<DashboardPage> {
 
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
-      floatingActionButton: _buildSpeedDial(theme, promoterLevel),
+      floatingActionButton: _buildSpeedDial(context, theme, promoterLevel),
       body: RefreshIndicator(
         onRefresh: () => _refreshDashboard(showSuccessMessage: false),
         child: SingleChildScrollView(
@@ -616,27 +617,12 @@ class _DashboardPageState extends State<DashboardPage> {
     }
   }
 
-  SpeedDial _buildSpeedDial(ThemeData theme, String promoterLevel) {
-    final commonAddUser = SpeedDialChild(
-      child: const Icon(Icons.people_alt_rounded, color: Colors.white),
-      label: 'Add User',
-      labelStyle: const TextStyle(color: Colors.white),
-      labelBackgroundColor: theme.primaryColor,
-      backgroundColor: theme.primaryColor,
-      onTap: () => showDialog<void>(
-        context: context,
-        builder: (_) => const AddUserPage(),
-      ),
-    );
-
-    final refreshAction = SpeedDialChild(
-      child: const Icon(Icons.refresh_sharp, color: Colors.white),
-      label: 'Refresh',
-      labelStyle: const TextStyle(color: Colors.white),
-      labelBackgroundColor: theme.primaryColor,
-      backgroundColor: theme.primaryColor,
-      onTap: _refreshDashboard,
-    );
+  SpeedDial _buildSpeedDial(
+    BuildContext context,
+    ThemeData theme,
+    String promoterLevel,
+  ) {
+    final accessControlProvider = Provider.of<AccessControlProvider>(context);
 
     return SpeedDial(
       tooltip: 'options',
@@ -648,30 +634,47 @@ class _DashboardPageState extends State<DashboardPage> {
       overlayOpacity: 0.5,
       spacing: 12,
       spaceBetweenChildren: 10,
-      children: promoterLevel == 'Taluka'
-          ? [commonAddUser, refreshAction]
-          : [
-              commonAddUser,
-              SpeedDialChild(
-                child:
-                    const Icon(Icons.supervisor_account, color: Colors.white),
-                label: 'Add Promoter',
-                labelStyle: const TextStyle(color: Colors.white),
-                labelBackgroundColor: theme.primaryColor,
-                backgroundColor: theme.primaryColor,
-                onTap: _openAddPromoterForm,
-              ),
-              SpeedDialChild(
-                child:
-                    const Icon(Icons.supervisor_account, color: Colors.white),
-                label: 'Add Promoter With User',
-                labelStyle: const TextStyle(color: Colors.white),
-                labelBackgroundColor: theme.primaryColor,
-                backgroundColor: theme.primaryColor,
-                onTap: _openAddPromoterWithUserForm,
-              ),
-              refreshAction,
-            ],
+      children: [
+        if (accessControlProvider.canAddUsers)
+          SpeedDialChild(
+            child: const Icon(Icons.people_alt_rounded, color: Colors.white),
+            label: 'Add User',
+            labelStyle: const TextStyle(color: Colors.white),
+            labelBackgroundColor: theme.primaryColor,
+            backgroundColor: theme.primaryColor,
+            onTap: () => showDialog<void>(
+              context: context,
+              builder: (_) => const AddUserPage(),
+            ),
+          ),
+        if (accessControlProvider.canAddPromoters)
+          SpeedDialChild(
+            child: const Icon(Icons.supervisor_account, color: Colors.white),
+            label: 'Add Promoter',
+            labelStyle: const TextStyle(color: Colors.white),
+            labelBackgroundColor: theme.primaryColor,
+            backgroundColor: theme.primaryColor,
+            onTap: _openAddPromoterForm,
+          ),
+        if (accessControlProvider.canAddUsers &&
+            accessControlProvider.canAddPromoters)
+          SpeedDialChild(
+            child: const Icon(Icons.supervisor_account, color: Colors.white),
+            label: 'Add Promoter With User',
+            labelStyle: const TextStyle(color: Colors.white),
+            labelBackgroundColor: theme.primaryColor,
+            backgroundColor: theme.primaryColor,
+            onTap: _openAddPromoterWithUserForm,
+          ),
+        SpeedDialChild(
+          child: const Icon(Icons.refresh_sharp, color: Colors.white),
+          label: 'Refresh',
+          labelStyle: const TextStyle(color: Colors.white),
+          labelBackgroundColor: theme.primaryColor,
+          backgroundColor: theme.primaryColor,
+          onTap: _refreshDashboard,
+        ),
+      ],
     );
   }
 

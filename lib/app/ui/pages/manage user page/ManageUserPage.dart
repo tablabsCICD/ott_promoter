@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:promoter_ott/app/provider/access_control_provider.dart';
 import 'package:promoter_ott/app/provider/themeProvider.dart';
 import 'package:promoter_ott/app/provider/user_list_provider.dart';
 import 'package:promoter_ott/app/ui/pages/manage%20user%20page/components/AddUserPage.dart';
@@ -88,18 +89,20 @@ class _ManageUserPageState extends State<ManageUserPage> {
   @override
   Widget build(BuildContext context) {
     final theme = context.watch<ThemeProvider>().getTheme;
-
+    final accessControlProvider = Provider.of<AccessControlProvider>(context);
     return Consumer<UserListProvider>(
       builder: (context, provider, child) {
         final isLoading = provider.isLoading;
 
         return Scaffold(
           backgroundColor: theme.scaffoldBackgroundColor,
-          floatingActionButton: FloatingActionButton(
-            onPressed: _openAddUserForm,
-            backgroundColor: theme.primaryColor,
-            child: const Icon(Icons.add, color: Colors.white),
-          ),
+          floatingActionButton: accessControlProvider.canAddUsers
+              ? FloatingActionButton(
+                  onPressed: _openAddUserForm,
+                  backgroundColor: theme.primaryColor,
+                  child: const Icon(Icons.add, color: Colors.white),
+                )
+              : SizedBox(),
           appBar: AppBar(
             toolbarHeight: 62,
             automaticallyImplyLeading: false,

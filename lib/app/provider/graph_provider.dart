@@ -399,10 +399,8 @@ class GraphProvider with ChangeNotifier {
       savedDistrict,
       savedTaluka,
     );
-    log(apiUrl);
     final ApiHelper apiHelper = ApiHelper();
     final response = await apiHelper.getApi(apiUrl);
-    log(response.toString());
     if (response.statusCode == 200) {
       final json = jsonDecode(response.body);
       if (json['success'] == true && json['data'] != null) {

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:promoter_ott/app/core/constant/image_constant.dart';
 import 'package:promoter_ott/app/core/utils/sharepreferences.dart';
 import 'package:promoter_ott/app/provider/PromoterProvider.dart';
+import 'package:promoter_ott/app/provider/access_control_provider.dart';
 import 'package:promoter_ott/app/provider/count_dashboard_provider.dart';
 import 'package:promoter_ott/app/provider/graph_provider.dart';
 import 'package:promoter_ott/app/provider/promoter_list_provider.dart';
@@ -154,15 +155,17 @@ class _ManagePromoterPageState extends State<ManagePromoterPage> {
     final level = context.watch<PromoterProvider>().getCurrentLevel();
     final countProvider = context.watch<CountDashboardProvider>();
     final showAnalytics = !ResponsiveWidget.isMobile(context);
-
+    final accessControlProvider = Provider.of<AccessControlProvider>(context);
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
-      floatingActionButton: FloatingActionButton(
-        backgroundColor: theme.primaryColor,
-        tooltip: 'Add Promoter',
-        onPressed: _openAddPromoterForm,
-        child: const Icon(Icons.add, color: Colors.white),
-      ),
+      floatingActionButton: accessControlProvider.canAddPromoters
+          ? FloatingActionButton(
+              backgroundColor: theme.primaryColor,
+              tooltip: 'Add Promoter',
+              onPressed: _openAddPromoterForm,
+              child: const Icon(Icons.add, color: Colors.white),
+            )
+          : SizedBox(),
       body: RefreshIndicator(
         onRefresh: _loadAll,
         child: SingleChildScrollView(

@@ -3,15 +3,17 @@ import 'package:promoter_ott/app/core/constant/app_constant.dart';
 import 'package:promoter_ott/app/core/constant/image_constant.dart';
 import 'package:promoter_ott/app/core/utils/sharepreferences.dart';
 import 'package:promoter_ott/app/provider/PromoterProvider.dart';
+import 'package:promoter_ott/app/provider/access_control_provider.dart';
 import 'package:promoter_ott/app/provider/themeProvider.dart';
 import 'package:promoter_ott/app/provider/user_provider.dart';
 import 'package:promoter_ott/app/ui/pages/dashboard%20page/DashboardPage.dart';
 import 'package:promoter_ott/app/ui/pages/help%20desk/help_desk_page.dart';
+import 'package:promoter_ott/app/ui/pages/manage%20mediahouse%20page/manageContentPage.dart';
+import 'package:promoter_ott/app/ui/pages/manage%20mediahouse%20page/manageMediahousePage.dart';
 import 'package:promoter_ott/app/ui/pages/manage%20promoter%20page/ManagePromoterPage.dart';
 import 'package:promoter_ott/app/ui/pages/manage%20user%20page/ManageUserPage.dart';
 import 'package:promoter_ott/app/ui/pages/notification%20page/NotificationPage.dart';
 import 'package:promoter_ott/app/ui/pages/profile%20page/ProfilePage.dart';
-import 'package:promoter_ott/app/ui/pages/settlement_page/SettlementPage.dart';
 import 'package:promoter_ott/app/ui/pages/transaction%20page/TransactionPage.dart';
 import 'package:promoter_ott/device/utils/ResponsiveWidget.dart';
 import 'package:provider/provider.dart';
@@ -58,7 +60,8 @@ class _NavigationPageState extends State<NavigationPage> {
 
     if (promoter != null && promoter.level != null) {
       final promoterLevel = _getPromoterLevelEnum(promoter.level!);
-
+      Provider.of<AccessControlProvider>(context, listen: false)
+          .fetchLatestByPromoterLevel(promoter.level ?? "Taluka");
       if (promoterLevel != null) {
         // Update provider
         Provider.of<PromoterProvider>(context, listen: false)
@@ -137,164 +140,55 @@ class _NavigationPageState extends State<NavigationPage> {
     var themeProvider = Provider.of<ThemeProvider>(context, listen: false);
     var selectedThemeData = themeProvider.getTheme;
     bool isDark = selectedThemeData.brightness == Brightness.dark;
-    final selectedPromoterLevel =
-        Provider.of<PromoterProvider>(context, listen: false).getCurrentLevel();
-    final List<PageData> pages = selectedPromoterLevel == "National"
-        ? [
-            PageData(
-              title: 'Dashboard',
-              icon: Icons.dashboard,
-              page: const DashboardPage(),
-            ),
-            PageData(
-              title: 'Manage Promoters',
-              icon: Icons.supervisor_account,
-              page: const ManagePromoterPage(),
-            ),
-            // PageData(
-            //   title: 'Manage User',
-            //   icon: Icons.people_alt_rounded,
-            //   page: ManageUserPage(),
-            // ),
-            PageData(
-              title: 'Transaction',
-              icon: Icons.currency_rupee_sharp,
-              page: const TransactionPage(),
-            ),
-            // PageData(
-            //   title: 'Documents Page',
-            //   icon: Icons.document_scanner_outlined,
-            //   page: DocumentsPage(),
-            // ),
-            PageData(
-              title: 'Settlement Page',
-              icon: Icons.transform_sharp,
-              page: SettlementPage(),
-            ),
-            PageData(
-              title: 'Suggestions',
-              icon: Icons.support_agent_sharp,
-              page: HelpDeskPage(),
-            ),
-            PageData(
-              title: 'Profile',
-              icon: Icons.account_circle_sharp,
-              page: const ProfilePage(),
-            ),
-          ]
-        : selectedPromoterLevel == "State"
-            ? [
-                PageData(
-                  title: 'Dashboard',
-                  icon: Icons.dashboard,
-                  page: const DashboardPage(),
-                ),
-                PageData(
-                  title: 'Manage Promoters',
-                  icon: Icons.supervisor_account,
-                  page: const ManagePromoterPage(),
-                ),
-                // PageData(
-                //   title: 'Manage User',
-                //   icon: Icons.people_alt_rounded,
-                //   page: ManageUserPage(),
-                // ),
-                PageData(
-                  title: 'Transaction',
-                  icon: Icons.currency_rupee_sharp,
-                  page: const TransactionPage(),
-                ),
-                // PageData(
-                //   title: 'Documents Page',
-                //   icon: Icons.document_scanner_outlined,
-                //   page: DocumentsPage(),
-                // ),
-                PageData(
-                  title: 'Settlement Page',
-                  icon: Icons.transform_sharp,
-                  page: SettlementPage(),
-                ),
-                PageData(
-                  title: 'Suggestions',
-                  icon: Icons.support_agent_sharp,
-                  page: HelpDeskPage(),
-                ),
-                PageData(
-                  title: 'Profile',
-                  icon: Icons.account_circle_sharp,
-                  page: const ProfilePage(),
-                ),
-              ]
-            : selectedPromoterLevel == "District"
-                ? [
-                    PageData(
-                      title: 'Dashboard',
-                      icon: Icons.dashboard,
-                      page: const DashboardPage(),
-                    ),
-                    PageData(
-                      title: 'Manage Promoters',
-                      icon: Icons.supervisor_account,
-                      page: const ManagePromoterPage(),
-                    ),
-                    // PageData(
-                    //   title: 'Manage User',
-                    //   icon: Icons.people_alt_rounded,
-                    //   page: ManageUserPage(),
-                    // ),
-                    PageData(
-                      title: 'Transaction',
-                      icon: Icons.currency_rupee_sharp,
-                      page: const TransactionPage(),
-                    ),
-                    // PageData(
-                    //   title: 'Documents Page',
-                    //   icon: Icons.document_scanner_outlined,
-                    //   page: DocumentsPage(),
-                    // ),
-                    PageData(
-                      title: 'Settlement Page',
-                      icon: Icons.transform_sharp,
-                      page: SettlementPage(),
-                    ),
-                    PageData(
-                      title: 'Profile',
-                      icon: Icons.account_circle_sharp,
-                      page: const ProfilePage(),
-                    ),
-                  ]
-                : [
-                    PageData(
-                      title: 'Dashboard',
-                      icon: Icons.dashboard,
-                      page: const DashboardPage(),
-                    ),
-                    // PageData(
-                    //   title: 'Manage User',
-                    //   icon: Icons.people_alt_rounded,
-                    //   page: ManageUserPage(),
-                    // ),
-                    PageData(
-                      title: 'Transaction',
-                      icon: Icons.currency_rupee_sharp,
-                      page: const TransactionPage(),
-                    ),
-                    // PageData(
-                    //   title: 'Documents Page',
-                    //   icon: Icons.document_scanner_outlined,
-                    //   page: DocumentsPage(),
-                    // ),
-                    PageData(
-                      title: 'Settlement Page',
-                      icon: Icons.transform_sharp,
-                      page: SettlementPage(),
-                    ),
-                    PageData(
-                      title: 'Profile',
-                      icon: Icons.account_circle_sharp,
-                      page: const ProfilePage(),
-                    ),
-                  ];
+    final accessControlProvider = Provider.of<AccessControlProvider>(context);
+    final List<PageData> pages = [
+      PageData(
+        title: 'Dashboard',
+        icon: Icons.dashboard,
+        page: const DashboardPage(),
+      ),
+      if (accessControlProvider.canManageUsers)
+        PageData(
+          title: 'Manage User',
+          icon: Icons.people_alt_rounded,
+          page: ManageUserPage(),
+        ),
+      if (accessControlProvider.canManagePromoters)
+        PageData(
+          title: 'Manage Promoters',
+          icon: Icons.supervisor_account,
+          page: const ManagePromoterPage(),
+        ),
+      if (accessControlProvider.canManageMediaHouse)
+        PageData(
+          title: 'Manage MediaHouse',
+          icon: Icons.home,
+          page: ManageMediaHousePage(),
+        ),
+      if (accessControlProvider.canManageContent)
+        PageData(
+          title: 'Manage Content',
+          icon: Icons.movie_edit,
+          page: ManageContentPage(),
+        ),
+      if (accessControlProvider.canManageTrasaction)
+        PageData(
+          title: 'Transaction',
+          icon: Icons.currency_rupee_sharp,
+          page: const TransactionPage(),
+        ),
+      if (accessControlProvider.canManageHelpDesk)
+        PageData(
+          title: 'Suggestions',
+          icon: Icons.support_agent_sharp,
+          page: HelpDeskPage(),
+        ),
+      PageData(
+        title: 'Profile',
+        icon: Icons.account_circle_sharp,
+        page: const ProfilePage(),
+      ),
+    ];
     return Stack(
       children: [
         Scaffold(
@@ -337,20 +231,6 @@ class _NavigationPageState extends State<NavigationPage> {
                           color: selectedThemeData.canvasColor),
                       onPressed: () => themeProvider.toggleTheme(),
                     ),
-                    // IconButton(
-                    //   onPressed: () => setState(
-                    //     () =>
-                    //         _selectedIndex = selectedPromoterLevel == "National"
-                    //             ? 6
-                    //             : selectedPromoterLevel == "State"
-                    //                 ? 6
-                    //                 : selectedPromoterLevel == "District"
-                    //                     ? 5
-                    //                     : 4,
-                    //   ),
-                    //   icon: const Icon(Icons.account_circle_sharp,
-                    //       color: Colors.white),
-                    // ),
                   ],
                 ),
           drawer: ResponsiveWidget.isDesktop(context)
@@ -414,6 +294,15 @@ class _NavigationPageState extends State<NavigationPage> {
             //     }).toList(),
             //   ),
             // ),
+            IconButton(
+              icon: Icon(Icons.notifications_active),
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => NotificationPage(),
+                ),
+              ),
+            ),
             Spacer(),
             IconButton(
               icon: Icon(

@@ -5,14 +5,17 @@ import 'package:promoter_ott/app/config/routes/routes.dart';
 import 'package:promoter_ott/app/core/constant/app_constant.dart';
 import 'package:promoter_ott/app/core/constant/image_constant.dart';
 import 'package:promoter_ott/app/provider/PromoterProvider.dart';
+import 'package:promoter_ott/app/provider/access_control_provider.dart';
 import 'package:promoter_ott/app/provider/themeProvider.dart';
 import 'package:promoter_ott/app/provider/user_provider.dart';
+import 'package:promoter_ott/app/ui/pages/document_page/documentpage.dart';
 import 'package:promoter_ott/app/ui/pages/help%20support%20page/HelpSupportPage.dart';
 import 'package:promoter_ott/app/ui/pages/profile%20page/component/about_filmytell_dialog.dart';
 import 'package:promoter_ott/app/ui/pages/profile%20page/component/show_qr.dart';
 import 'package:promoter_ott/app/ui/pages/promoter_summary_listpage.dart/promoter_summary_list.dart';
 import 'package:promoter_ott/app/ui/pages/notification%20page/NotificationPage.dart';
 import 'package:promoter_ott/app/ui/pages/profile%20page/component/EditProfilePage.dart';
+import 'package:promoter_ott/app/ui/pages/settlement_page/SettlementPage.dart';
 import 'package:promoter_ott/app/widgets/custom_toast.dart';
 import 'package:promoter_ott/device/utils/ResponsiveWidget.dart';
 import 'package:share_plus/share_plus.dart';
@@ -131,12 +134,32 @@ class _ProfilePageState extends State<ProfilePage> {
                     "Features",
                     [
                       ProfileOption(
+                        icon: Icons.transform_sharp,
+                        title: "Settlements",
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => SettlementPage(),
+                          ),
+                        ),
+                      ),
+                      ProfileOption(
                         icon: Icons.group,
                         title: "Promoter Summary Requests",
                         onTap: () => Navigator.push(
                           context,
                           MaterialPageRoute(
                             builder: (_) => PromoterSummaryList(),
+                          ),
+                        ),
+                      ),
+                      ProfileOption(
+                        icon: Icons.document_scanner_outlined,
+                        title: "Documents",
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => DocumentsPage(),
                           ),
                         ),
                       ),
