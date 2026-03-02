@@ -254,4 +254,11 @@ class ApiConstant {
   static String requestList(promoterId) =>
       "${baseUrl}api/my-requests?promoterId=$promoterId";
   static String markOpened(requestId) => "${baseUrl}api/mark-opened/$requestId";
+
+  // pending approval promoter
+  static String getPromoterByStatus(status) =>
+      "${baseUrl}api/Promoters/getByStatus?status=$status";
+  static String changePromoterStatus(status, id) =>
+      "${baseUrl}api/saveStatus/$id/$status";
+  static String deletePromoterById(id) => "${baseUrl}api/deletePromotersBy/$id";
 }

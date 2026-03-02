@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:promoter_ott/app/core/constant/api_constant.dart';
 import 'package:promoter_ott/app/core/network/api_helper.dart';
 import 'package:promoter_ott/app/core/utils/sharepreferences.dart';
+import 'package:promoter_ott/app/widgets/custom_toast.dart';
 import 'package:promoter_ott/app/widgets/show_toast.dart';
 import 'package:promoter_ott/data/models/entity/promoter.dart';
 import 'package:promoter_ott/data/models/request/promoter_request.dart';
@@ -11,6 +12,7 @@ import 'package:promoter_ott/data/models/request/save_promoter_request.dart';
 import 'package:promoter_ott/data/models/request/save_promoter_with_user_request.dart';
 import 'package:promoter_ott/data/models/response/addPromoterResponse.dart';
 import 'package:promoter_ott/data/models/response/getAllPromoterResponse.dart';
+import 'package:promoter_ott/data/models/response/promoters_by_status.dart';
 import 'package:promoter_ott/data/models/response/reportingPromoterResponse.dart';
 import 'dart:convert';
 
@@ -81,7 +83,7 @@ class PromoterProvider extends ChangeNotifier {
 
   List<PromoterObject> _promoters = [];
   List<PromoterObject> _filteredPromoters = [];
-  final List<PromoterObject> _filteredPromotersByStatus = [];
+  List<PromoterObject> _filteredPromotersByStatus = [];
   PromoterObject promoters = PromoterObject();
   PromoterObject _selectedPromoter = PromoterObject();
 
@@ -493,5 +495,95 @@ class PromoterProvider extends ChangeNotifier {
 
     _isLoading = false;
     notifyListeners();
+  }
+
+  // List<PromoterObject> _filteredPromoters = [];
+  // List<PromoterObject> _filteredPromotersByStatus = [];
+  // List<PromoterObject> get filteredPromoters => _filteredPromoters;
+  // List<PromoterObject> get filteredPromotersByStatus =>
+  //    _filteredPromotersByStatus;
+
+// get list of approval pending promoters
+  Future<void> fetchPromotersByStatus(String status) async {
+    String apiUrl = ApiConstant.getPromoterByStatus(status);
+    ApiHelper apiHelper = ApiHelper();
+
+    try {
+      var response = await apiHelper.getApi(apiUrl);
+      if (response.statusCode == 200) {
+        Map<String, dynamic> responseBody = json.decode(response.body);
+        PromotersByStatus getAllPromotersResponse =
+            PromotersByStatus.fromJson(responseBody);
+        if (getAllPromotersResponse.success == true) {
+          final promoters = getAllPromotersResponse.data?.cast;
+          if (promoters != null) {
+            if (status == "PENDING") {
+              _filteredPromotersByStatus = List<PromoterObject>.from(promoters);
+            } else {
+              _filteredPromoters = List<PromoterObject>.from(promoters);
+            }
+            notifyListeners();
+          } else {
+            debugPrint("empty list: ${getAllPromotersResponse.message}");
+          }
+        } else {
+          debugPrint("Error: ${getAllPromotersResponse.message}");
+        }
+      } else {
+        throw Exception(
+            'Failed to fetch promoters. Status code: ${response.statusCode}');
+      }
+    } catch (error) {
+      debugPrint("Error: $error");
+      throw Exception('An error occurred while fetching promoters.');
+    }
+  }
+
+  Future<void> changePromoterStatus(
+      String status, int id, BuildContext context) async {
+    String apiUrl = ApiConstant.changePromoterStatus(status, id);
+    ApiHelper apiHelper = ApiHelper();
+    try {
+      var response = await apiHelper.putApi(apiUrl);
+      debugPrint("response::: " + response.body);
+      if (response.statusCode == 200) {
+        //CustomToast.show("Promoter status updated successfully");
+        _filteredPromotersByStatus.removeWhere((promoter) => promoter.id == id);
+        _filteredPromoters.removeWhere((promoter) => promoter.id == id);
+        notifyListeners();
+        Navigator.pop(context);
+      } else {
+        throw Exception(
+            'Failed to $status. Status code: ${response.statusCode}');
+      }
+    } catch (error) {
+      debugPrint("Error: $error");
+      throw Exception('An error occurred while changing status.');
+    }
+  }
+
+  // Delete a user
+  Future<void> deletePromoters(int id, context) async {
+    String apiUrl = ApiConstant.deletePromoterById(id);
+    ApiHelper apiHelper = ApiHelper();
+    try {
+      var response = await apiHelper.deleteApi(apiUrl);
+      if (response.statusCode == 200) {
+        Map<String, dynamic> responseBody = json.decode(response.body);
+        if (responseBody['success'] == true) {
+          _filteredPromoters.removeWhere((user) => user.id == id);
+          _filteredPromotersByStatus.removeWhere((user) => user.id == id);
+          notifyListeners();
+        } else {
+          debugPrint("Error: ${responseBody['message']}");
+        }
+      } else {
+        throw Exception(
+            'Failed to delete user. Status code: ${response.statusCode}');
+      }
+    } catch (error) {
+      debugPrint("Error: $error");
+      throw Exception('An error occurred while delete user.');
+    }
   }
 }

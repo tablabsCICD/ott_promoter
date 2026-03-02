@@ -8,7 +8,6 @@ import 'package:promoter_ott/app/provider/themeProvider.dart';
 import 'package:promoter_ott/app/ui/pages/promoter%20details%20page/components/buildList.dart';
 import 'package:promoter_ott/app/ui/pages/promoter%20details%20page/components/stat_tile.dart';
 import 'package:promoter_ott/app/ui/pages/promoter_summary_listpage.dart/promoter_summary_list.dart';
-import 'package:promoter_ott/app/widgets/custom_textfield.dart';
 import 'package:promoter_ott/app/widgets/custom_toast.dart';
 import 'package:promoter_ott/data/models/entity/promoter.dart';
 import 'package:promoter_ott/device/utils/ResponsiveWidget.dart';
@@ -216,7 +215,7 @@ class _RequestPromoterDetailPageState extends State<RequestPromoterDetailPage> {
           ),
           const SizedBox(height: 20),
           Text(
-            '${user?.firstName ?? ""} ${user?.lastName ?? ""}',
+            '${user.firstName ?? ""} ${user.lastName ?? ""}',
             style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
           ),
           Text(
