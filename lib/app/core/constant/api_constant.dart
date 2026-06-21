@@ -1,8 +1,13 @@
 class ApiConstant {
-  static const String baseUrl =
+  /* static const String baseUrl =
       "http://ec2-13-201-5-93.ap-south-1.compute.amazonaws.com:8080/ott/";
+      
+ */
 
-  static String login = "${baseUrl}user/email/login2";
+  static const String baseUrl = "https://filmytell.in/ott/";
+
+  static String login = "${baseUrl}auth/two-step/login";
+  static String verifyTwoStepOtp = "${baseUrl}auth/two-step/verify-otp";
 
   static String sendOTP(mobileNum) =>
       "${baseUrl}userNew/SendOTPOnMobile?mobileNumber=$mobileNum";
@@ -240,7 +245,8 @@ class ApiConstant {
   // static String getPromoterByStatus(status) =>
   //     "${baseUrl}api/content/filter/status?approvalStatus=$status";
 
-  static String uploadImg = "${baseUrl}api/other/upload-file";
+  static String uploadDocument = "${baseUrl}api/documents/upload";
+  static String uploadImg = uploadDocument;
   static String dashboardData = "${baseUrl}api/filter/content-list/type?";
 
   static String resetPassword(mobile, password) =>

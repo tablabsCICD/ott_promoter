@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:promoter_ott/app/core/network/document_upload_service.dart';
 import 'package:promoter_ott/app/provider/themeProvider.dart';
 import 'package:provider/provider.dart';
 
@@ -23,31 +24,34 @@ class _UploadSectionState extends State<UploadSection> {
   Timer? _timer;
   int fileSize = 0; // File size in KB
   File? selectedFile;
+  String? uploadedFileUrl;
   String fileName = "No file selected";
 
-  void _simulateUpload() async {
+  Future<void> _uploadSelectedFile() async {
+    if (selectedFile == null) return;
     _uploadProgress = 0.0;
     _isUploading = true;
     setState(() {});
 
-    int uploadRate = 500; // Upload speed in KB/s (simulated)
-    int totalSeconds = (fileSize / uploadRate).ceil();
-    int elapsedSeconds = 0;
-
-    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (_uploadProgress >= 1) {
-        _timer?.cancel();
-        setState(() {
-          _isUploading = false;
-        });
-        return;
+    _timer = Timer.periodic(const Duration(milliseconds: 300), (timer) {
+      if (_uploadProgress < 0.9) {
+        _uploadProgress += 0.1;
+        _uploadSpeed = "Uploading";
+        _estimatedTime = "Please wait";
       }
-      elapsedSeconds++;
-      _uploadProgress = elapsedSeconds / totalSeconds;
-      _uploadSpeed = "$uploadRate KB/s";
-      _estimatedTime =
-          "${(totalSeconds - elapsedSeconds).clamp(0, totalSeconds)} sec left";
       setState(() {});
+    });
+
+    final uploadedUrl = await uploadDocument(selectedFile!);
+    _timer?.cancel();
+    if (!mounted) return;
+
+    setState(() {
+      uploadedFileUrl = uploadedUrl;
+      _uploadProgress = uploadedUrl == null ? 0.0 : 1.0;
+      _uploadSpeed = uploadedUrl == null ? "0 KB/s" : "Complete";
+      _estimatedTime = uploadedUrl == null ? "Upload failed" : "Done";
+      _isUploading = false;
     });
   }
 
@@ -59,7 +63,7 @@ class _UploadSectionState extends State<UploadSection> {
         fileName = result.files.single.name;
       });
       fileSize = await selectedFile!.length() ~/ 1024; // Convert bytes to KB
-      _simulateUpload();
+      await _uploadSelectedFile();
     }
   }
 

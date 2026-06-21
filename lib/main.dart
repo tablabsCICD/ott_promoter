@@ -29,7 +29,8 @@ Future<void> main() async {
   final themeBool = prefs.getBool("isDark") ?? true;
 
   // Check if user is logged in
-  final isLoggedIn = prefs.getBool("isLoggedIn") ?? false;
+  final isLoggedIn = (prefs.getBool("isLoggedIn") ?? false) ||
+      (prefs.getBool("isLogin") ?? false);
 
   // Initialize Firebase
 

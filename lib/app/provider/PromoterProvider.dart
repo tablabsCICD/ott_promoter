@@ -425,17 +425,7 @@ class PromoterProvider extends ChangeNotifier {
   List<PromotersList> get reportingPromoters => _reportingPromoters;
 
   Future<void> getReportingPromoters(String level, String location) async {
-    String PromoterLevel = level;
-    if (level == "State") {
-      PromoterLevel = "National";
-    } else if (level == "District") {
-      PromoterLevel = "State";
-    } else if (level == "Taluka") {
-      PromoterLevel = "District";
-    } else {
-      PromoterLevel = level;
-    }
-    String myUrl = ApiConstant.reportingPromoterApi(PromoterLevel, location);
+    String myUrl = ApiConstant.reportingPromoterApi(level, location);
     ApiHelper apiHelper = ApiHelper();
     try {
       var response = await apiHelper.getApi(myUrl);

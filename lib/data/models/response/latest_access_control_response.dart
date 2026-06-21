@@ -73,16 +73,26 @@ class AccessControl {
     return AccessControl(
       id: json["id"],
       promoterLevel: json["promoterLevel"],
-      addUser: json["addUser"] == true,
-      manageUser: json["manageUser"] == true,
-      addPromoter: json["addPromoter"] == true,
-      managePromoter: json["managePromoter"] == true,
-      approvePromoter: json["approvePromoter"] == true,
-      manageMediaHouse: json["manageMediaHouse"] == true,
-      manageContent: json["manageContent"] == true,
-      manageTrasaction: json["manageTrasaction"] == true,
-      manageHelpDesk: json["manageHelpDesk"] == true,
-      helpDesk: json["helpDesk"] == true,
+      addUser: _readBool(json["addUser"]),
+      manageUser: _readBool(json["manageUser"]),
+      addPromoter: _readBool(json["addPromoter"]),
+      managePromoter: _readBool(json["managePromoter"]),
+      approvePromoter: _readBool(json["approvePromoter"]),
+      manageMediaHouse: _readBool(json["manageMediaHouse"]),
+      manageContent: _readBool(json["manageContent"]),
+      manageTrasaction: _readBool(json["manageTrasaction"]),
+      manageHelpDesk: _readBool(json["manageHelpDesk"]),
+      helpDesk: _readBool(json["helpDesk"]),
     );
+  }
+
+  static bool _readBool(dynamic value) {
+    if (value is bool) return value;
+    if (value is num) return value == 1;
+    if (value is String) {
+      final normalized = value.trim().toLowerCase();
+      return normalized == "true" || normalized == "1";
+    }
+    return false;
   }
 }

@@ -34,73 +34,50 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final size = MediaQuery.of(context).size;
-
-    /// Responsive logo size
-    double logoSize;
-    if (ResponsiveWidget.isMobile(context)) {
-      logoSize = size.width * 0.62;
-    } else if (ResponsiveWidget.isTablet(context)) {
-      logoSize = size.width * 0.38;
-    } else {
-      logoSize = size.width * 0.28;
-    }
-
-    /// Responsive text size
-    double textSize;
-    if (ResponsiveWidget.isMobile(context)) {
-      textSize = 16;
-    } else if (ResponsiveWidget.isTablet(context)) {
-      textSize = 20;
-    } else {
-      textSize = 22;
-    }
 
     return Scaffold(
       backgroundColor: theme.primaryColor,
       body: SafeArea(
-        child: Center(
-          child: Column(
-            children: [
-              const Spacer(flex: 3),
-
-              /// Logo
-              Hero(
+          child: Stack(fit: StackFit.expand, children: [
+        ResponsiveWidget.isMobile(context)
+            ? Hero(
                 tag: 'logo',
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(logoSize),
-                  child: Image.asset(
-                    ImageConstant.logo,
-                    width: logoSize,
-                    height: logoSize,
-                    fit: BoxFit.contain,
-                  ),
+                child: Image.asset(
+                  ImageConstant.fullScreenLogo,
+                  fit: BoxFit.cover,
+                ),
+              )
+            : Hero(
+                tag: 'logo',
+                child: Image.asset(
+                  ImageConstant.webFullScreenLogo,
+                  fit: BoxFit.cover,
                 ),
               ),
-              SizedBox(
-                height: 10,
-              ),
-
-              /// Tagline
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24),
-                child: Text(
-                  'Watch First Day First Show',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: textSize,
-                    color: Colors.white,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.8,
+        /* Align(
+          alignment: Alignment.bottomCenter,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
+            child: Text(
+              'Watch First Day First Show',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: textSize,
+                color: Colors.white,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.8,
+                shadows: const [
+                  Shadow(
+                    blurRadius: 8,
+                    color: Colors.black54,
+                    offset: Offset(0, 2),
                   ),
-                ),
+                ],
               ),
-
-              const Spacer(flex: 4),
-            ],
+            ),
           ),
-        ),
-      ),
+        ), */
+      ])),
     );
   }
 }

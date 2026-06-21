@@ -60,7 +60,7 @@ class _NavigationPageState extends State<NavigationPage> {
 
     if (promoter != null && promoter.level != null) {
       final promoterLevel = _getPromoterLevelEnum(promoter.level!);
-      Provider.of<AccessControlProvider>(context, listen: false)
+      await Provider.of<AccessControlProvider>(context, listen: false)
           .fetchLatestByPromoterLevel(promoter.level ?? "Taluka");
       if (promoterLevel != null) {
         // Update provider
@@ -272,7 +272,7 @@ class _NavigationPageState extends State<NavigationPage> {
             child: ClipRRect(
               borderRadius: BorderRadiusGeometry.circular(25),
               child: Image.asset(
-                ImageConstant.logo2,
+                ImageConstant.logo,
               ),
             ),
           ),

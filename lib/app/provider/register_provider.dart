@@ -4,10 +4,10 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
-import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:promoter_ott/app/core/constant/api_constant.dart';
+import 'package:promoter_ott/app/core/network/document_upload_service.dart';
 import 'package:promoter_ott/app/core/network/api_helper.dart';
 
 class RegisterProvider extends ChangeNotifier {
@@ -270,23 +270,11 @@ class RegisterProvider extends ChangeNotifier {
   Future<String> _uploadFile(File? file) async {
     if (file == null) return '';
 
-    final request =
-        http.MultipartRequest('POST', Uri.parse(ApiConstant.uploadImg));
-    request.files.add(await http.MultipartFile.fromPath('file', file.path));
-
-    final streamedResponse = await request.send();
-    final responseBody = await streamedResponse.stream.bytesToString();
-
-    if (streamedResponse.statusCode != 200) {
-      throw Exception(
-          'File upload failed with status ${streamedResponse.statusCode}');
-    }
-
-    final Map<String, dynamic> decoded = jsonDecode(responseBody);
-    final String? fileUrl = decoded['data']?['fileUrl'] as String?;
-
+    final fileUrl = await uploadDocument(file);
     if (fileUrl == null || fileUrl.isEmpty) {
-      throw Exception('File uploaded but URL was missing from response');
+      throw Exception(
+        DocumentUploadService.lastError ?? 'File upload failed.',
+      );
     }
 
     return fileUrl;

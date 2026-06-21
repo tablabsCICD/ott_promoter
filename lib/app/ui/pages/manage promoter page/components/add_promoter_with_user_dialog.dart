@@ -172,7 +172,9 @@ class _AddPromoterWithUserDialogState extends State<AddPromoterWithUserDialog> {
                     hintText: 'Enter State Name',
                     textInputType: TextInputType.name,
                     onValueChange: (value) {
-                      provider.getReportingPromoters(selectedLevel, value);
+                      if (selectedLevel != 'State') {
+                        provider.getReportingPromoters('State', value);
+                      }
                     },
                   ),
                 if (['State', 'District', 'Taluka'].contains(selectedLevel) &&
@@ -184,7 +186,9 @@ class _AddPromoterWithUserDialogState extends State<AddPromoterWithUserDialog> {
                     hintText: 'Enter District Name',
                     textInputType: TextInputType.name,
                     onValueChange: (value) {
-                      provider.getReportingPromoters(selectedLevel, value);
+                      if (selectedLevel == 'Taluka') {
+                        provider.getReportingPromoters('District', value);
+                      }
                     },
                   ),
                 CustomTextField(

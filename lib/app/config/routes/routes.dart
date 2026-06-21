@@ -1,5 +1,6 @@
 class AppRoutes {
   static const String login = '/login';
+  static const String otpVerification = '/otp_verification';
   static const String entry = '/splash';
   static const String forgotPassword = '/forgot_password';
   static const String navigation = '/navigation';

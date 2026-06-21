@@ -3,6 +3,7 @@ import 'package:file_picker/file_picker.dart';
 import 'dart:io';
 import 'package:open_file/open_file.dart';
 import 'package:promoter_ott/app/core/constant/image_constant.dart';
+import 'package:promoter_ott/app/core/network/document_upload_service.dart';
 import 'package:promoter_ott/app/provider/themeProvider.dart';
 import 'package:promoter_ott/device/utils/ResponsiveWidget.dart';
 import 'package:provider/provider.dart';
@@ -18,48 +19,62 @@ class _DocumentsPageState extends State<DocumentsPage> {
       'file': null,
       'description': 'Proof of business entity (LLC, Pvt Ltd, Corporation)',
       'fileName': '',
-      'fileSize': ''
+      'fileSize': '',
+      'fileUrl': '',
+      'isUploading': false,
     },
     'Aadhar Card': {
       'file': null,
       'description': 'Government-issued identity proof for Indian citizens.',
       'fileName': '',
-      'fileSize': ''
+      'fileSize': '',
+      'fileUrl': '',
+      'isUploading': false,
     },
     'PAN Card': {
       'file': null,
       'description':
           'Permanent Account Number (PAN) card used for tax identification.',
       'fileName': '',
-      'fileSize': ''
+      'fileSize': '',
+      'fileUrl': '',
+      'isUploading': false,
     },
     'Tax Identification Number (TIN) or GST Certificate': {
       'file': null,
       'description':
           'Goods and Services Tax (GST) registration document for businesses.',
       'fileName': '',
-      'fileSize': ''
+      'fileSize': '',
+      'fileUrl': '',
+      'isUploading': false,
     },
     'Bank Details': {
       'file': null,
       'description':
           'Bank account verification document such as a canceled cheque or bank statement.',
       'fileName': '',
-      'fileSize': ''
+      'fileSize': '',
+      'fileUrl': '',
+      'isUploading': false,
     },
     'Copyright Ownership Proof': {
       'file': null,
       'description':
           'Documents proving ownership or rights to distribute content',
       'fileName': '',
-      'fileSize': ''
+      'fileSize': '',
+      'fileUrl': '',
+      'isUploading': false,
     },
     'Address Proof': {
       'file': null,
       'description':
           'Utility bills, rental agreements, or official business documents',
       'fileName': '',
-      'fileSize': ''
+      'fileSize': '',
+      'fileUrl': '',
+      'isUploading': false,
     },
   };
 
@@ -69,11 +84,21 @@ class _DocumentsPageState extends State<DocumentsPage> {
       allowedExtensions: ['pdf'],
     );
     if (result != null) {
+      final file = File(result.files.single.path!);
       setState(() {
-        uploadedDocuments[docType]!['file'] = File(result.files.single.path!);
-        uploadedDocuments[docType]!['fileName'] = result.files.single.name;
-        uploadedDocuments[docType]!['fileSize'] =
-            "${(result.files.single.size / 1024).toStringAsFixed(2)} KB";
+        uploadedDocuments[docType]!['isUploading'] = true;
+      });
+      final uploadedUrl = await uploadDocument(file);
+      if (!mounted) return;
+      setState(() {
+        uploadedDocuments[docType]!['isUploading'] = false;
+        if (uploadedUrl != null && uploadedUrl.isNotEmpty) {
+          uploadedDocuments[docType]!['file'] = file;
+          uploadedDocuments[docType]!['fileName'] = result.files.single.name;
+          uploadedDocuments[docType]!['fileSize'] =
+              "${(result.files.single.size / 1024).toStringAsFixed(2)} KB";
+          uploadedDocuments[docType]!['fileUrl'] = uploadedUrl;
+        }
       });
     }
   }
@@ -90,6 +115,8 @@ class _DocumentsPageState extends State<DocumentsPage> {
       uploadedDocuments[docType]!['file'] = null;
       uploadedDocuments[docType]!['fileName'] = '';
       uploadedDocuments[docType]!['fileSize'] = '';
+      uploadedDocuments[docType]!['fileUrl'] = '';
+      uploadedDocuments[docType]!['isUploading'] = false;
     });
   }
 
@@ -117,9 +144,14 @@ class _DocumentsPageState extends State<DocumentsPage> {
           itemBuilder: (context, index) {
             String docType = uploadedDocuments.keys.elementAt(index);
             File? file = uploadedDocuments[docType]!['file'];
+            final bool isUploading =
+                uploadedDocuments[docType]!['isUploading'] == true;
             return InkWell(
-              onTap: () =>
-                  file != null ? viewDocument(docType) : pickDocument(docType),
+              onTap: isUploading
+                  ? null
+                  : () => file != null
+                      ? viewDocument(docType)
+                      : pickDocument(docType),
               child: Card(
                 color: selectedThemeData.cardColor,
                 child: Row(
@@ -144,15 +176,22 @@ class _DocumentsPageState extends State<DocumentsPage> {
                                   child: Column(
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
-                                      Icon(
-                                        file != null
-                                            ? Icons.check_circle
-                                            : Icons.upload_file,
-                                        color: file != null
-                                            ? Colors.green
-                                            : Colors.grey,
-                                        size: 40,
-                                      ),
+                                      isUploading
+                                          ? const SizedBox(
+                                              height: 40,
+                                              width: 40,
+                                              child:
+                                                  CircularProgressIndicator(),
+                                            )
+                                          : Icon(
+                                              file != null
+                                                  ? Icons.check_circle
+                                                  : Icons.upload_file,
+                                              color: file != null
+                                                  ? Colors.green
+                                                  : Colors.grey,
+                                              size: 40,
+                                            ),
                                       SizedBox(height: 10),
                                       Text(
                                         docType,

@@ -1,8 +1,11 @@
 import 'dart:convert';
 import 'dart:developer';
 import 'dart:io' as io;
+import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
+import 'package:promoter_ott/app/core/constant/app_constant.dart';
+import 'package:promoter_ott/app/core/network/document_upload_service.dart';
 import 'package:promoter_ott/app/widgets/show_toast.dart';
 import 'package:promoter_ott/data/models/entity/promoter.dart';
 import 'package:promoter_ott/data/models/response/currentPromoterResponse.dart';
@@ -11,7 +14,6 @@ import 'package:promoter_ott/data/models/response/getUserResponse.dart';
 import 'package:universal_html/html.dart' as html;
 import 'package:image_picker/image_picker.dart';
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
 import 'package:promoter_ott/app/core/constant/prefrense_constant.dart';
 import 'package:promoter_ott/data/models/response/updateUserResponse.dart';
 import '../../data/models/request/user_request.dart';
@@ -20,6 +22,7 @@ import '../../data/models/entity/user.dart';
 import '../core/constant/api_constant.dart';
 import '../core/network/api_helper.dart';
 import '../core/utils/sharepreferences.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class UserProvider extends ChangeNotifier {
   TextEditingController firstNameController = TextEditingController();
@@ -454,88 +457,55 @@ class UserProvider extends ChangeNotifier {
   }
 
 //login
-  login(String email, String password) async {
-    String apiUrl = ApiConstant.login;
-    Map<String, dynamic> data = {"emailId": email, "password": password};
-    ApiHelper apiHelper = ApiHelper();
+  login(String username, String password) async {
+    return twoStepLogin(username, password);
+  }
+
+  Future<Map<String, dynamic>> twoStepLogin(
+      String username, String password) async {
+    final apiHelper = ApiHelper();
+    final data = {"username": username, "password": password};
 
     try {
-      var response = await apiHelper.postApiWithBody(apiUrl, data);
-      if (response.statusCode == 200) {
-        Map<String, dynamic> responseBody = json.decode(response.body);
-        GetUserResponse addUserResponse =
-            GetUserResponse.fromJson(responseBody);
+      final response = await apiHelper.postApiWithoutBodyAndToken(
+        ApiConstant.login,
+        data,
+      );
+      final responseBody = _decodeMap(response.body);
+      final responseData = responseBody['data'] is Map<String, dynamic>
+          ? responseBody['data'] as Map<String, dynamic>
+          : <String, dynamic>{};
+      final success = response.statusCode == 200 &&
+          (responseBody['success'] == true || responseData.isNotEmpty);
 
-        if (addUserResponse.success == true) {
-          if (addUserResponse.data != null) {
-            if (addUserResponse.data?.user?.active == true) {
-              if (addUserResponse.data?.user?.role?.any((role) =>
-                      role.toString().toLowerCase() ==
-                      "Promoter".toLowerCase()) ??
-                  false) {
-                userObject = addUserResponse.data!.user!;
-                log(
-                  "before SEtData ${userObject.firstName}",
-                );
-                LocalSharePreferences localSharePreferences =
-                    LocalSharePreferences();
-                localSharePreferences.setBool(
-                    SharedPreferencesConstant.isLogin, true);
-                log("check  SEtLogin ${await localSharePreferences.getBool(SharedPreferencesConstant.isLogin)}");
-                localSharePreferences.setString(
-                    SharedPreferencesConstant.currentUser,
-                    jsonEncode(addUserResponse.data!.user));
-                log("after SEtData ${await localSharePreferences.getString(SharedPreferencesConstant.currentUser)}");
-                await fetchPromoterByUserId(userObject.id!);
-                notifyListeners();
-                return {
-                  'success': true,
-                  'message': 'User logged in successfully'
-                };
-              } else {
-                // showToast(
-                //     "You are not Promoter..try with promoter credentials...");
-                return {
-                  'success': false,
-                  'message':
-                      "You are not promoter..try with promoter credentials..."
-                };
-              }
-            } else {
-              return {
-                'success': false,
-                'message': "Your account is inactive or may have been deleted."
-              };
-            }
-          } else {
-            debugPrint("Empty data: ${addUserResponse.message}");
-            return {
-              'success': false,
-              'message': addUserResponse.message ?? 'No data returned'
-            };
-          }
-        } else {
-          debugPrint("Error: ${addUserResponse.message}");
-          return {
-            'success': false,
-            'message': addUserResponse.message ?? 'Error in response'
-          };
+      if (success) {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString(
+          SharedPreferencesConstant.pendingLoginUsername,
+          (responseData['username'] ?? username).toString(),
+        );
+        await prefs.setString(
+          SharedPreferencesConstant.pendingLoginMobileNumber,
+          (responseData['mobileNumber'] ?? username).toString(),
+        );
+        final userId = _asInt(responseData['userId']);
+        if (userId != null) {
+          await prefs.setInt(
+            SharedPreferencesConstant.pendingLoginUserId,
+            userId,
+          );
         }
-      } else if (response.statusCode == 401 ||
-          response.statusCode == 500 ||
-          response.statusCode == 404) {
-        Map<String, dynamic> responseBody = json.decode(response.body);
-        AddUserResponse addUserResponse =
-            AddUserResponse.fromJson(responseBody);
-        debugPrint("Error: ${addUserResponse.message}");
+        notifyListeners();
+
         return {
-          'success': false,
-          'message': addUserResponse.message ?? 'Error in response'
+          'success': true,
+          'message': responseBody['message'] ??
+              'Username and password verified. OTP sent successfully.',
+          'data': responseData,
         };
-      } else {
-        return {'failure': true, 'message': 'Something went wrong!'};
-        // throw Exception('Failed to add user. Status code: ${response.statusCode}');
       }
+
+      return {'success': false, 'message': _messageFromBody(responseBody)};
     } on io.SocketException {
       return {
         'success': false,
@@ -549,6 +519,174 @@ class UserProvider extends ChangeNotifier {
         'message': 'An error occurred while logging user: $error'
       };
     }
+  }
+
+  Future<Map<String, dynamic>> verifyTwoStepOtp({
+    required String username,
+    required String otp,
+  }) async {
+    final apiHelper = ApiHelper();
+
+    try {
+      final deviceInfo = await _collectDeviceInfo();
+      final requestData = {
+        ...deviceInfo,
+        "deviceType": "MOBILE",
+        "otp": otp,
+        "username": username,
+      };
+      final response = await apiHelper.postApiWithoutBodyAndToken(
+        ApiConstant.verifyTwoStepOtp,
+        requestData,
+      );
+      final responseBody = _decodeMap(response.body);
+      final responseData = responseBody['data'] is Map<String, dynamic>
+          ? responseBody['data'] as Map<String, dynamic>
+          : <String, dynamic>{};
+      final token = responseData['token']?.toString() ?? '';
+      final sessionId = responseData['sessionId']?.toString() ?? '';
+
+      if (response.statusCode == 200 && token.isNotEmpty) {
+        final userMap = responseData['user'] is Map<String, dynamic>
+            ? responseData['user'] as Map<String, dynamic>
+            : <String, dynamic>{};
+        final user = User.fromJson(userMap);
+        final prefs = await SharedPreferences.getInstance();
+        final pendingUserId =
+            prefs.getInt(SharedPreferencesConstant.pendingLoginUserId);
+        final userId = user.id ?? pendingUserId;
+
+        if (user.active == false) {
+          return {
+            'success': false,
+            'message': 'Your account is inactive or may have been deleted.',
+          };
+        }
+
+        final hasPromoterRole = user.role?.any(
+              (role) => role.toString().toLowerCase() == "promoter",
+            ) ??
+            false;
+        if (user.role != null && user.role!.isNotEmpty && !hasPromoterRole) {
+          return {
+            'success': false,
+            'message': 'You are not promoter..try with promoter credentials...',
+          };
+        }
+
+        userObject = user;
+        final activeDevice =
+            responseData['activeDevice'] is Map<String, dynamic>
+                ? responseData['activeDevice'] as Map<String, dynamic>
+                : requestData;
+
+        final encodedUser = jsonEncode(userMap);
+        final encodedActiveDevice = jsonEncode(activeDevice);
+        final authSession = jsonEncode({
+          "token": token,
+          "sessionId": sessionId,
+          "user": userMap,
+          "activeDevice": activeDevice,
+          "isLoggedIn": true,
+        });
+
+        await Future.wait([
+          prefs.setString(SharedPreferencesConstant.token, token),
+          prefs.setString(SharedPreferencesConstant.sessionId, sessionId),
+          prefs.setString(SharedPreferencesConstant.currentUser, encodedUser),
+          prefs.setString(
+            SharedPreferencesConstant.activeDevice,
+            encodedActiveDevice,
+          ),
+          prefs.setBool(SharedPreferencesConstant.isLogin, true),
+          prefs.setBool('isLoggedIn', true),
+          prefs.setString(SharedPreferencesConstant.authSession, authSession),
+        ]);
+
+        if (userId != null && userId > 0) {
+          await fetchPromoterByUserId(userId);
+        }
+        notifyListeners();
+
+        return {
+          'success': true,
+          'message': responseBody['message'] ?? 'Login Successful!',
+        };
+      }
+
+      return {'success': false, 'message': _messageFromBody(responseBody)};
+    } on io.SocketException {
+      return {
+        'success': false,
+        'message': 'No internet connection. Please check your network.',
+      };
+    } catch (error, stackTrace) {
+      debugPrint('Two-step OTP Verification Error: $error');
+      debugPrintStack(stackTrace: stackTrace);
+      return {
+        'success': false,
+        'message': 'An error occurred while verifying OTP: $error',
+      };
+    }
+  }
+
+  Map<String, dynamic> _decodeMap(String body) {
+    try {
+      final decoded = json.decode(body);
+      return decoded is Map<String, dynamic> ? decoded : <String, dynamic>{};
+    } catch (_) {
+      return <String, dynamic>{};
+    }
+  }
+
+  String _messageFromBody(Map<String, dynamic> body) {
+    final message = body['message'] ?? body['error'] ?? body['detail'];
+    return message?.toString().isNotEmpty == true
+        ? message.toString()
+        : 'Something went wrong!';
+  }
+
+  int? _asInt(dynamic value) {
+    if (value is int) return value;
+    if (value is String) return int.tryParse(value);
+    return null;
+  }
+
+  Future<Map<String, String>> _collectDeviceInfo() async {
+    final prefs = await SharedPreferences.getInstance();
+    var deviceId = prefs.getString('deviceId');
+    if (deviceId == null || deviceId.isEmpty) {
+      deviceId = DateTime.now().microsecondsSinceEpoch.toString();
+      await prefs.setString('deviceId', deviceId);
+    }
+
+    if (kIsWeb) {
+      final userAgent = html.window.navigator.userAgent;
+      return {
+        "appVersion": AppConstant.appVersion,
+        "deviceId": deviceId,
+        "deviceMetadata": userAgent,
+        "deviceName": html.window.navigator.platform ?? "Web",
+        "deviceToken": prefs.getString('deviceToken') ?? "",
+        "osName": "Web",
+      };
+    }
+
+    final osName = io.Platform.operatingSystem;
+    String deviceName = osName;
+    try {
+      deviceName = io.Platform.localHostname;
+    } catch (_) {}
+
+    return {
+      "appVersion": AppConstant.appVersion,
+      "deviceId": deviceId,
+      "deviceMetadata":
+          '${io.Platform.operatingSystem} ${io.Platform.operatingSystemVersion}',
+      "deviceName": deviceName,
+      "deviceToken": prefs.getString('deviceToken') ?? "",
+      "osName": osName,
+    };
   }
 
   PromoterObject _promoter = PromoterObject();
@@ -573,7 +711,7 @@ class UserProvider extends ChangeNotifier {
             //setValue(_promoter);
             LocalSharePreferences localSharePreferences =
                 LocalSharePreferences();
-            localSharePreferences.setString(
+            await localSharePreferences.setString(
                 SharedPreferencesConstant.currentPromoter,
                 jsonEncode(_promoter));
             showToast(promoterResponse.message ?? "");
@@ -640,51 +778,32 @@ class UserProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final uri = Uri.parse(
-        ApiConstant.uploadImg,
-      );
-
-      final request = http.MultipartRequest('POST', uri);
+      String? fileUrl;
       if (kIsWeb && _webFile != null) {
         final reader = html.FileReader();
         reader.readAsArrayBuffer(_webFile!);
         await reader.onLoad.first;
 
-        final bytes = reader.result as List<int>;
-        request.files.add(
-          http.MultipartFile.fromBytes(
-            'file',
-            bytes,
-            filename: _webFile!.name,
-          ),
+        final result = reader.result;
+        final bytes = result is ByteBuffer
+            ? Uint8List.view(result)
+            : result is List<int>
+                ? result
+                : <int>[];
+        fileUrl = await DocumentUploadService.uploadDocumentBytes(
+          bytes: bytes,
+          fileName: _webFile!.name,
         );
       } else if (_imageFile != null) {
-        request.files.add(
-          await http.MultipartFile.fromPath(
-            'file',
-            _imageFile!.path,
-          ),
-        );
+        fileUrl = await uploadDocument(_imageFile!);
       }
 
-      final streamedResponse = await request.send();
-      final responseBody = await streamedResponse.stream.bytesToString();
-
-      if (streamedResponse.statusCode == 200) {
-        final decoded = jsonDecode(responseBody);
-
-        final fileUrl = decoded['data']?['fileUrl'];
-        if (fileUrl != null && fileUrl is String) {
-          _uploadedImageUrl = fileUrl;
-          profileController.text = _uploadedImageUrl!;
-          log('Image uploaded: $_uploadedImageUrl');
-        } else {
-          log('Upload success but fileUrl missing');
-        }
+      if (fileUrl != null && fileUrl.isNotEmpty) {
+        _uploadedImageUrl = fileUrl;
+        profileController.text = _uploadedImageUrl!;
+        log('Image uploaded: $_uploadedImageUrl');
       } else {
-        log(
-          'Upload failed: ${streamedResponse.statusCode} -> $responseBody',
-        );
+        log(DocumentUploadService.lastError ?? 'Upload failed');
       }
     } catch (e) {
       log('Error uploading image: $e');

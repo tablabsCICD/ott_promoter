@@ -108,7 +108,9 @@ class _AddPromoterDialogState extends State<AddPromoterDialog> {
                     hintText: 'State',
                     textInputType: TextInputType.name,
                     onValueChange: (value) {
-                      provider.getReportingPromoters(selectedLevel, value);
+                      if (selectedLevel != 'State') {
+                        provider.getReportingPromoters('State', value);
+                      }
                     },
                   ),
                 if (['District', 'Taluka'].contains(selectedLevel) &&
@@ -119,7 +121,9 @@ class _AddPromoterDialogState extends State<AddPromoterDialog> {
                     hintText: 'District',
                     textInputType: TextInputType.name,
                     onValueChange: (value) {
-                      provider.getReportingPromoters(selectedLevel, value);
+                      if (selectedLevel == 'Taluka') {
+                        provider.getReportingPromoters('District', value);
+                      }
                     },
                   ),
                 if (selectedLevel == 'Taluka')

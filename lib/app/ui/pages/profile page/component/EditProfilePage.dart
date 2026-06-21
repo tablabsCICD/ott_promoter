@@ -117,8 +117,16 @@ class _EditProfilePageState extends State<EditProfilePage> {
                                   : AssetImage(ImageConstant.profile),
                         ),
                       ),
+                      if (userProvider.isUploading)
+                        const Positioned.fill(
+                          child: Center(
+                            child: CircularProgressIndicator(),
+                          ),
+                        ),
                       InkWell(
-                        onTap: () => userProvider.pickImage(),
+                        onTap: userProvider.isUploading
+                            ? null
+                            : () => userProvider.pickImage(),
                         child: Container(
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
@@ -179,34 +187,46 @@ class _EditProfilePageState extends State<EditProfilePage> {
                       shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(6)),
                     ),
-                    onPressed: () async {
-                      var result = await userProvider.updateUser();
-                      if (result['success'] == true) {
-                        final prefs = await SharedPreferences.getInstance();
-                        await prefs.setBool('isLoggedIn', true);
+                    onPressed: userProvider.isUploading
+                        ? null
+                        : () async {
+                            var result = await userProvider.updateUser();
+                            if (result['success'] == true) {
+                              final prefs =
+                                  await SharedPreferences.getInstance();
+                              await prefs.setBool('isLoggedIn', true);
 
-                        CustomToast.show(
-                          context,
-                          "Profile updated successfully!",
-                          isSuccess: true,
-                        );
-                        Navigator.of(context).pop();
-                      } else {
-                        CustomToast.show(
-                          context,
-                          'Failure: ${result['message']}',
-                          isSuccess: false,
-                        );
-                      }
-                    },
-                    child: const Center(
-                      child: Text(
-                        "Save",
-                        style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white),
-                      ),
+                              CustomToast.show(
+                                context,
+                                "Profile updated successfully!",
+                                isSuccess: true,
+                              );
+                              Navigator.of(context).pop();
+                            } else {
+                              CustomToast.show(
+                                context,
+                                'Failure: ${result['message']}',
+                                isSuccess: false,
+                              );
+                            }
+                          },
+                    child: Center(
+                      child: userProvider.isUploading
+                          ? const SizedBox(
+                              height: 18,
+                              width: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Text(
+                              "Save",
+                              style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.white),
+                            ),
                     ),
                   ),
                   const SizedBox(height: 30),

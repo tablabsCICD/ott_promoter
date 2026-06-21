@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:promoter_ott/app/config/routes/routes.dart';
@@ -22,6 +23,7 @@ import 'package:share_plus/share_plus.dart';
 
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -233,13 +235,19 @@ class _ProfilePageState extends State<ProfilePage> {
                         icon: Icons.info,
                         title: "About Filmytell",
                         onTap: () {
-                          AboutFilmytellDialog.show(context);
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) =>
+                                  const AboutFilmytellScreen(),
+                            ),
+                          );
                         },
                       ),
                       ProfileOption(
                         icon: Icons.star,
                         title: "Rate Us",
-                        onTap: () {},
+                        onTap: _openRateUs,
                       ),
                     ],
                   ),
@@ -286,6 +294,41 @@ class _ProfilePageState extends State<ProfilePage> {
         },
       ),
     );
+  }
+
+  Future<void> _openRateUs() async {
+    try {
+      bool launched = false;
+      if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+        final marketUri = Uri.parse('market://details?id=com.filmytell.ott');
+        launched = await launchUrl(
+          marketUri,
+          mode: LaunchMode.externalApplication,
+        );
+      }
+
+      if (!launched) {
+        launched = await launchUrl(
+          Uri.parse(AppConstant.playStoreLink),
+          mode: LaunchMode.externalApplication,
+        );
+      }
+
+      if (!launched && mounted) {
+        CustomToast.show(
+          context,
+          'Unable to open rating page right now.',
+          isSuccess: false,
+        );
+      }
+    } catch (error) {
+      if (!mounted) return;
+      CustomToast.show(
+        context,
+        'Unable to open rating page right now.',
+        isSuccess: false,
+      );
+    }
   }
 
   /// ================= PROFILE CARD (Same as User UI) =================
