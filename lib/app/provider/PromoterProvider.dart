@@ -151,16 +151,22 @@ class PromoterProvider extends ChangeNotifier {
 
     try {
       var response = await apiHelper.postApiWithBody(apiUrl, promoter.toJson());
-      if (response.statusCode == 200) {
+      debugPrint(
+          'createPromotersWithUser status=${response.statusCode}, body=${response.body}');
+      if (response.statusCode == 200 || response.statusCode == 201) {
         Map<String, dynamic> responseBody = json.decode(response.body);
         AddPromoterResponse addUserResponse =
             AddPromoterResponse.fromJson(responseBody);
-        if (addUserResponse.success == true) {
+        if (addUserResponse.success != false) {
           if (addUserResponse.data?.promoterObject != null) {
             _promoters.add(addUserResponse.data!.promoterObject!);
             _filteredPromoters = _promoters;
           }
-          await fetchPromoters();
+          try {
+            await fetchPromoters();
+          } catch (error) {
+            debugPrint("Failed to refresh promoters after add: $error");
+          }
           notifyListeners();
           return {
             'success': true,
@@ -427,8 +433,12 @@ class PromoterProvider extends ChangeNotifier {
   Future<void> getReportingPromoters(String level, String location) async {
     String myUrl = ApiConstant.reportingPromoterApi(level, location);
     ApiHelper apiHelper = ApiHelper();
+    debugPrint(
+        'getReportingPromoters called: level=$level, location="$location", url=$myUrl');
     try {
       var response = await apiHelper.getApi(myUrl);
+      debugPrint(
+          'getReportingPromoters response status=${response.statusCode}');
       // log("response=== " + response.body);
       if (response.statusCode == 200) {
         Map<String, dynamic> responseBody = json.decode(response.body);
@@ -439,6 +449,8 @@ class PromoterProvider extends ChangeNotifier {
             _reportingPromoters.clear();
             _reportingPromoters =
                 reportingPromotersResponse.data!.promotersList!;
+            debugPrint(
+                'getReportingPromoters loaded ${_reportingPromoters.length} promoters');
           }
         } else {
           showToast(

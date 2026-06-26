@@ -8,12 +8,15 @@ import 'package:promoter_ott/app/provider/themeProvider.dart';
 import 'package:promoter_ott/app/provider/user_provider.dart';
 import 'package:promoter_ott/app/ui/pages/dashboard%20page/DashboardPage.dart';
 import 'package:promoter_ott/app/ui/pages/help%20desk/help_desk_page.dart';
-import 'package:promoter_ott/app/ui/pages/manage%20mediahouse%20page/manageContentPage.dart';
-import 'package:promoter_ott/app/ui/pages/manage%20mediahouse%20page/manageMediahousePage.dart';
+// Temporarily hidden from navigation drawer.
+// import 'package:promoter_ott/app/ui/pages/manage%20mediahouse%20page/manageContentPage.dart';
+// import 'package:promoter_ott/app/ui/pages/manage%20mediahouse%20page/manageMediahousePage.dart';
 import 'package:promoter_ott/app/ui/pages/manage%20promoter%20page/ManagePromoterPage.dart';
 import 'package:promoter_ott/app/ui/pages/manage%20user%20page/ManageUserPage.dart';
 import 'package:promoter_ott/app/ui/pages/notification%20page/NotificationPage.dart';
 import 'package:promoter_ott/app/ui/pages/profile%20page/ProfilePage.dart';
+import 'package:promoter_ott/app/ui/pages/promoter_percentage_page/promoter_percentage_page.dart';
+import 'package:promoter_ott/app/ui/pages/promoter_wallet/wallet_page.dart';
 import 'package:promoter_ott/app/ui/pages/transaction%20page/TransactionPage.dart';
 import 'package:promoter_ott/device/utils/ResponsiveWidget.dart';
 import 'package:provider/provider.dart';
@@ -153,24 +156,34 @@ class _NavigationPageState extends State<NavigationPage> {
           icon: Icons.people_alt_rounded,
           page: ManageUserPage(),
         ),
-      if (accessControlProvider.canManagePromoters)
-        PageData(
-          title: 'Manage Promoters',
-          icon: Icons.supervisor_account,
-          page: const ManagePromoterPage(),
-        ),
-      if (accessControlProvider.canManageMediaHouse)
-        PageData(
-          title: 'Manage MediaHouse',
-          icon: Icons.home,
-          page: ManageMediaHousePage(),
-        ),
-      if (accessControlProvider.canManageContent)
-        PageData(
-          title: 'Manage Content',
-          icon: Icons.movie_edit,
-          page: ManageContentPage(),
-        ),
+      PageData(
+        title: 'Manage Promoters',
+        icon: Icons.supervisor_account,
+        page: const ManagePromoterPage(),
+      ),
+      PageData(
+        title: 'My Percentage',
+        icon: Icons.percent_rounded,
+        page: const PromoterPercentagePage(),
+      ),
+      PageData(
+        title: 'Wallet',
+        icon: Icons.account_balance_wallet_rounded,
+        page: const WalletPage(),
+      ),
+      // Temporarily hidden from navigation drawer.
+      // if (accessControlProvider.canManageMediaHouse)
+      //   PageData(
+      //     title: 'Manage MediaHouse',
+      //     icon: Icons.home,
+      //     page: ManageMediaHousePage(),
+      //   ),
+      // if (accessControlProvider.canManageContent)
+      //   PageData(
+      //     title: 'Manage Content',
+      //     icon: Icons.movie_edit,
+      //     page: ManageContentPage(),
+      //   ),
       if (accessControlProvider.canManageTrasaction)
         PageData(
           title: 'Transaction',

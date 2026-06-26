@@ -1,4 +1,3 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:promoter_ott/app/core/constant/image_constant.dart';
 import 'package:promoter_ott/app/provider/PromoterProvider.dart';
@@ -8,6 +7,7 @@ import 'package:promoter_ott/app/provider/themeProvider.dart';
 import 'package:promoter_ott/app/ui/pages/promoter%20details%20page/components/buildList.dart';
 import 'package:promoter_ott/app/ui/pages/promoter%20details%20page/components/stat_tile.dart';
 import 'package:promoter_ott/app/ui/pages/promoter_summary_listpage.dart/promoter_summary_list.dart';
+import 'package:promoter_ott/app/widgets/CustomLineGraph.dart';
 import 'package:promoter_ott/app/widgets/custom_toast.dart';
 import 'package:promoter_ott/data/models/entity/promoter.dart';
 import 'package:promoter_ott/device/utils/ResponsiveWidget.dart';
@@ -27,7 +27,6 @@ class _RequestPromoterDetailPageState extends State<RequestPromoterDetailPage> {
   List<Map<String, dynamic>> graphData = [];
   String selectedRange = 'W';
   bool isLoading = false;
-  DateTimeRange? customRange;
 
   @override
   void initState() {
@@ -52,6 +51,14 @@ class _RequestPromoterDetailPageState extends State<RequestPromoterDetailPage> {
     DateTime? endDate,
   }) async {
     final userIdhh = widget.promoter.userId?.id;
+    if (userIdhh == null) {
+      setState(() {
+        graphData = [];
+        selectedRange = range;
+        isLoading = false;
+      });
+      return;
+    }
 
     setState(() => isLoading = true);
 
@@ -64,6 +71,7 @@ class _RequestPromoterDetailPageState extends State<RequestPromoterDetailPage> {
       isYear: range == 'Y',
     );
 
+    if (!mounted) return;
     setState(() {
       graphData = data;
       selectedRange = range;
@@ -185,8 +193,7 @@ class _RequestPromoterDetailPageState extends State<RequestPromoterDetailPage> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Provider.of<ThemeProvider>(context, listen: false).getTheme;
-    final user = widget.promoter.userId;
+    final theme = Provider.of<ThemeProvider>(context).getTheme;
     final promoterProvider = Provider.of<PromoterProvider>(context);
 
     return Scaffold(
@@ -199,79 +206,222 @@ class _RequestPromoterDetailPageState extends State<RequestPromoterDetailPage> {
         ),
         elevation: 0,
       ),
-      body: Column(
-        mainAxisSize: MainAxisSize.min,
+      body: RefreshIndicator(
+        onRefresh: () async {
+          updateData();
+          await fetchGraphData(range: selectedRange);
+        },
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _buildProfileHeader(theme),
+              const SizedBox(height: 12),
+              _buildAnalytics(theme),
+              const SizedBox(height: 12),
+              _buildDetailsSection(theme),
+              const SizedBox(height: 12),
+              _buildSummaryStats(theme, promoterProvider),
+              const SizedBox(height: 12),
+              _buildReferralSection(theme),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildProfileHeader(ThemeData theme) {
+    final user = widget.promoter.userId;
+    final displayName = _displayName;
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: theme.cardColor,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: theme.canvasColor.withValues(alpha: 0.14)),
+      ),
+      child: Column(
         children: [
-          const SizedBox(height: 40),
           Hero(
-            tag: widget.promoter.promoterName.toString(),
+            tag: widget.promoter.promoterName ?? displayName,
             child: CircleAvatar(
-              radius: 50,
-              backgroundColor: theme.cardColor,
-              backgroundImage: (user!.profilePhoto?.isNotEmpty ?? false)
-                  ? NetworkImage(user.profilePhoto!)
-                  : AssetImage(ImageConstant.profile),
+              radius: ResponsiveWidget.isMobile(context) ? 46 : 54,
+              backgroundColor: theme.scaffoldBackgroundColor,
+              backgroundImage: (user?.profilePhoto ?? '').isNotEmpty
+                  ? NetworkImage(user!.profilePhoto!)
+                  : AssetImage(ImageConstant.profile) as ImageProvider,
             ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 12),
           Text(
-            '${user.firstName ?? ""} ${user.lastName ?? ""}',
-            style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+            displayName,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: theme.canvasColor,
+              fontSize: 24,
+              fontWeight: FontWeight.bold,
+            ),
           ),
           Text(
-            '${widget.promoter.level} Level Promoter',
-            style: const TextStyle(fontSize: 20, color: Colors.grey),
+            '${widget.promoter.level ?? 'N/A'} Level Promoter',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 16,
+              color: theme.canvasColor.withValues(alpha: 0.72),
+            ),
           ),
-          // Text(
-          //   '${user?.mobileNumber} | ${user?.emailId}',
-          //   style: const TextStyle(fontSize: 16, color: Colors.grey),
-          // ),
-          const SizedBox(height: 10),
-          Stack(
+          const SizedBox(height: 12),
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 8,
+            runSpacing: 8,
             children: [
-              Column(
-                children: [
-                  const SizedBox(height: 30),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceAround,
-                    children: [
-                      StatTile(
-                          label: 'Refer', value: promoterProvider.refer ?? ''),
-                      StatTile(
-                          label: 'Incentive',
-                          value: promoterProvider.incentive ?? ''),
-                      StatTile(
-                          label: 'Revenue',
-                          value: promoterProvider.revenue ?? ''),
-                    ],
-                  ),
-                  const Divider(height: 32, thickness: 1),
-                  SizedBox(
-                    height: 300,
-                    width: double.infinity,
-                    child: BuildList(widget.promoter),
-                  ),
-                  const SizedBox(height: 10),
-                ],
-              ),
-              Positioned.fill(
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(20),
-                  child: BackdropFilter(
-                    filter: ImageFilter.blur(sigmaX: 20.0, sigmaY: 20.0),
-                    child: Container(
-                      alignment: Alignment.center,
-                      color: Colors.black.withOpacity(0.2),
-                      child: ElevatedButton(
-                        onPressed: () => showReasonDialog(context),
-                        child: Text(
-                          'Request Summary',
-                          style: TextStyle(
-                              color: theme.primaryColor, fontSize: 14),
-                        ),
+              _chip(theme, Icons.badge_outlined, 'ID ${widget.promoter.id ?? '-'}'),
+              _chip(theme, Icons.verified_outlined,
+                  widget.promoter.active == false ? 'Inactive' : 'Active'),
+              _chip(theme, Icons.qr_code_rounded,
+                  user?.refferCode?.isNotEmpty == true
+                      ? user!.refferCode!
+                      : 'No referral code'),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAnalytics(ThemeData theme) {
+    return Container(
+      height: ResponsiveWidget.isMobile(context) ? 380 : 430,
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: theme.cardColor,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: theme.canvasColor.withValues(alpha: 0.14)),
+      ),
+      child: isLoading
+          ? Center(child: CircularProgressIndicator(color: theme.primaryColor))
+          : CustomLineGraph(
+              title: 'Revenue Analytics',
+              yAxisLabel: 'Revenue',
+              graphData: graphData,
+              metrics: const ['value'],
+              isWeek: selectedRange == 'W',
+              isMonth: selectedRange == 'M',
+              isYear: selectedRange == 'Y',
+              showTotal: true,
+              onRangeSelected: ({
+                required String range,
+                DateTime? startDate,
+                DateTime? endDate,
+              }) async {
+                await fetchGraphData(
+                  range: range,
+                  startDate: startDate,
+                  endDate: endDate,
+                );
+              },
+            ),
+    );
+  }
+
+  Widget _buildDetailsSection(ThemeData theme) {
+    final user = widget.promoter.userId;
+    final details = [
+      _DetailItem(Icons.person_outline, 'Promoter Name', _displayName),
+      _DetailItem(Icons.phone_outlined, 'Mobile', _safe(user?.mobileNumber)),
+      _DetailItem(Icons.email_outlined, 'Email', _safe(user?.emailId)),
+      _DetailItem(Icons.account_tree_outlined, 'Level',
+          '${_safe(widget.promoter.level)} Level'),
+      _DetailItem(Icons.location_on_outlined, 'Location', _locationText),
+      _DetailItem(Icons.calendar_month_outlined, 'Joining Date',
+          widget.promoter.createdDate?.toString().split(' ').first ?? '-'),
+      _DetailItem(Icons.assignment_ind_outlined, 'Role',
+          _safe(widget.promoter.role ?? user?.role?.join(', '))),
+      _DetailItem(Icons.info_outline, 'Status', _safe(widget.promoter.status)),
+      _DetailItem(Icons.numbers_outlined, 'Reporting Promoter',
+          _safe(widget.promoter.promoterId?.toString())),
+      _DetailItem(Icons.qr_code_2_outlined, 'Referral Code',
+          _safe(user?.refferCode)),
+      _DetailItem(Icons.person_add_alt, 'Referred By',
+          _safe(user?.refferedBy)),
+    ];
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: theme.cardColor,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: theme.canvasColor.withValues(alpha: 0.14)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _sectionTitle(theme, 'Promoter Details', Icons.assignment_outlined),
+          const SizedBox(height: 12),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final isWide = constraints.maxWidth > 720;
+              return Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                children: details
+                    .map(
+                      (item) => _detailTile(
+                        theme,
+                        item,
+                        isWide
+                            ? (constraints.maxWidth - 20) / 3
+                            : constraints.maxWidth,
                       ),
-                    ),
-                  ),
+                    )
+                    .toList(),
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSummaryStats(
+    ThemeData theme,
+    PromoterProvider promoterProvider,
+  ) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: theme.cardColor,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: theme.canvasColor.withValues(alpha: 0.14)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _sectionTitle(theme, 'Summary', Icons.query_stats_outlined),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: StatTile(
+                  label: 'Refers',
+                  value: promoterProvider.refer ?? '0',
+                ),
+              ),
+              Expanded(
+                child: StatTile(
+                  label: 'Incentive',
+                  value: promoterProvider.incentive ?? '0',
+                ),
+              ),
+              Expanded(
+                child: StatTile(
+                  label: 'Revenue',
+                  value: promoterProvider.revenue ?? '0',
                 ),
               ),
             ],
@@ -280,4 +430,143 @@ class _RequestPromoterDetailPageState extends State<RequestPromoterDetailPage> {
       ),
     );
   }
+
+  Widget _buildReferralSection(ThemeData theme) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: theme.cardColor,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: theme.canvasColor.withValues(alpha: 0.14)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _sectionTitle(theme, 'Referral Network', Icons.groups_outlined),
+          const SizedBox(height: 12),
+          SizedBox(
+            height: ResponsiveWidget.isMobile(context) ? 420 : 520,
+            child: BuildList(widget.promoter),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _sectionTitle(ThemeData theme, String title, IconData icon) {
+    return Row(
+      children: [
+        Icon(icon, color: theme.primaryColor, size: 20),
+        const SizedBox(width: 8),
+        Text(
+          title,
+          style: TextStyle(
+            color: theme.canvasColor,
+            fontSize: 16,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _chip(ThemeData theme, IconData icon, String text) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+      decoration: BoxDecoration(
+        color: theme.scaffoldBackgroundColor,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: theme.canvasColor.withValues(alpha: 0.12)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 15, color: theme.primaryColor),
+          const SizedBox(width: 6),
+          Text(
+            text,
+            style: TextStyle(
+              color: theme.canvasColor,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _detailTile(ThemeData theme, _DetailItem item, double width) {
+    return Container(
+      width: width,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: theme.scaffoldBackgroundColor,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: theme.canvasColor.withValues(alpha: 0.10)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(item.icon, color: theme.primaryColor, size: 18),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  item.label,
+                  style: TextStyle(
+                    color: theme.canvasColor.withValues(alpha: 0.66),
+                    fontSize: 12,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  item.value,
+                  style: TextStyle(
+                    color: theme.canvasColor,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String get _displayName {
+    final user = widget.promoter.userId;
+    final userName = '${user?.firstName ?? ''} ${user?.lastName ?? ''}'.trim();
+    if (userName.isNotEmpty) return userName;
+    final promoterName = (widget.promoter.promoterName ?? '').trim();
+    return promoterName.isEmpty ? 'Unnamed Promoter' : promoterName;
+  }
+
+  String get _locationText {
+    final location = widget.promoter.location;
+    final parts = [
+      location?.taluka,
+      location?.district,
+      location?.state,
+      location?.country,
+    ].where((item) => (item ?? '').trim().isNotEmpty).toList();
+    return parts.isEmpty ? '-' : parts.join(', ');
+  }
+
+  String _safe(Object? value) {
+    final text = value?.toString().trim() ?? '';
+    return text.isEmpty ? '-' : text;
+  }
+}
+
+class _DetailItem {
+  final IconData icon;
+  final String label;
+  final String value;
+
+  const _DetailItem(this.icon, this.label, this.value);
 }

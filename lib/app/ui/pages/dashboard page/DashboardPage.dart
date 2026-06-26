@@ -635,37 +635,37 @@ class _DashboardPageState extends State<DashboardPage> {
       spacing: 12,
       spaceBetweenChildren: 10,
       children: [
-        if (accessControlProvider.canAddUsers)
-          SpeedDialChild(
-            child: const Icon(Icons.people_alt_rounded, color: Colors.white),
-            label: 'Add User',
-            labelStyle: const TextStyle(color: Colors.white),
-            labelBackgroundColor: theme.primaryColor,
-            backgroundColor: theme.primaryColor,
-            onTap: () => showDialog<void>(
-              context: context,
-              builder: (_) => const AddUserPage(),
-            ),
+        //  if (accessControlProvider.canAddUsers)
+        SpeedDialChild(
+          child: const Icon(Icons.people_alt_rounded, color: Colors.white),
+          label: 'Add User',
+          labelStyle: const TextStyle(color: Colors.white),
+          labelBackgroundColor: theme.primaryColor,
+          backgroundColor: theme.primaryColor,
+          onTap: () => showDialog<void>(
+            context: context,
+            builder: (_) => const AddUserPage(),
           ),
-        if (accessControlProvider.canAddPromoters)
-          SpeedDialChild(
-            child: const Icon(Icons.supervisor_account, color: Colors.white),
-            label: 'Add Promoter',
-            labelStyle: const TextStyle(color: Colors.white),
-            labelBackgroundColor: theme.primaryColor,
-            backgroundColor: theme.primaryColor,
-            onTap: _openAddPromoterForm,
-          ),
-        if (accessControlProvider.canAddUsers &&
-            accessControlProvider.canAddPromoters)
-          SpeedDialChild(
-            child: const Icon(Icons.supervisor_account, color: Colors.white),
-            label: 'Add Promoter With User',
-            labelStyle: const TextStyle(color: Colors.white),
-            labelBackgroundColor: theme.primaryColor,
-            backgroundColor: theme.primaryColor,
-            onTap: _openAddPromoterWithUserForm,
-          ),
+        ),
+        //  if (accessControlProvider.canAddPromoters)
+        SpeedDialChild(
+          child: const Icon(Icons.supervisor_account, color: Colors.white),
+          label: 'Add Promoter',
+          labelStyle: const TextStyle(color: Colors.white),
+          labelBackgroundColor: theme.primaryColor,
+          backgroundColor: theme.primaryColor,
+          onTap: _openAddPromoterForm,
+        ),
+        /*   if (accessControlProvider.canAddUsers &&
+            accessControlProvider.canAddPromoters) */
+        SpeedDialChild(
+          child: const Icon(Icons.supervisor_account, color: Colors.white),
+          label: 'Add Promoter With User',
+          labelStyle: const TextStyle(color: Colors.white),
+          labelBackgroundColor: theme.primaryColor,
+          backgroundColor: theme.primaryColor,
+          onTap: _openAddPromoterWithUserForm,
+        ),
         SpeedDialChild(
           child: const Icon(Icons.refresh_sharp, color: Colors.white),
           label: 'Refresh',
@@ -688,7 +688,7 @@ class _DashboardPageState extends State<DashboardPage> {
         icon: Icons.people,
       ),
       _MetricCardData(
-        title: 'Total Incentive',
+        title: 'Total Revenue',
         value: provider.totalIncentive.toString(),
         graphCode: '2',
         icon: Icons.payments,

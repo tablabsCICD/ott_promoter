@@ -28,7 +28,9 @@ class AccessControlProvider extends ChangeNotifier {
   bool get canAddUsers => (_accessControl?.addUser ?? false);
   bool get canManageUsers => (_accessControl?.manageUser ?? false);
 
-  bool get canAddPromoters => (_accessControl?.addPromoter ?? false);
+  bool get canAddPromoters =>
+      (_accessControl?.addPromoter ?? false) ||
+      (_accessControl?.managePromoter ?? false);
   bool get canManagePromoters => (_accessControl?.managePromoter ?? false);
   bool get canApprovePromoters => _accessControl?.approvePromoter ?? false;
 
@@ -63,7 +65,7 @@ class AccessControlProvider extends ChangeNotifier {
         log("Access Control========== in 200");
 
         final parsed = LatestAccessControlResponse.fromJson(responseBody);
-        if (parsed.success == true && parsed.data?.accessControl != null) {
+        if (parsed.success != false && parsed.data?.accessControl != null) {
           _accessControl = parsed.data!.accessControl!;
           _error = null;
           return true;

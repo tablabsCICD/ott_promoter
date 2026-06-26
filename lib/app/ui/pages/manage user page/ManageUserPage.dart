@@ -4,8 +4,8 @@ import 'package:promoter_ott/app/provider/access_control_provider.dart';
 import 'package:promoter_ott/app/provider/themeProvider.dart';
 import 'package:promoter_ott/app/provider/user_list_provider.dart';
 import 'package:promoter_ott/app/ui/pages/manage%20user%20page/components/AddUserPage.dart';
-import 'package:promoter_ott/data/models/entity/movie_model.dart';
 import 'package:promoter_ott/data/models/entity/user.dart';
+import 'package:promoter_ott/data/models/response/user_content_response.dart';
 import 'package:promoter_ott/device/utils/ResponsiveWidget.dart';
 import 'package:provider/provider.dart';
 
@@ -363,6 +363,7 @@ class UserDetailsPage extends StatefulWidget {
 
 class _UserDetailsPageState extends State<UserDetailsPage> {
   String _selectedFilter = 'All';
+  String _selectedContentTab = 'Purchased';
 
   @override
   void initState() {
@@ -399,20 +400,15 @@ class _UserDetailsPageState extends State<UserDetailsPage> {
     );
   }
 
-  List<MovieModel> _filteredContent(List<MovieModel> content) {
+  List<UserContentItem> _filteredContent(List<UserContentItem> content) {
     if (_selectedFilter == 'All') return content;
     return content.where((item) {
-      if (_selectedFilter == 'Movie') {
-        return (item.type ?? '').toLowerCase() == 'movie';
-      }
-      if (_selectedFilter == 'Series') {
-        return (item.type ?? '').toLowerCase() == 'series';
-      }
-      return true;
+      return item.type.toLowerCase() == _selectedFilter.toLowerCase();
     }).toList();
   }
 
-  String _formatJoinDate(String? dateText) {
+  String _formatJoinDate(dynamic dateValue) {
+    final dateText = dateValue?.toString();
     if (dateText == null || dateText.trim().isEmpty) return 'N/A';
 
     try {
@@ -433,6 +429,26 @@ class _UserDetailsPageState extends State<UserDetailsPage> {
     return dateText;
   }
 
+  String _formatAmount(num? amount) {
+    if (amount == null) return 'N/A';
+    return 'Rs. ${amount.toStringAsFixed(2)}';
+  }
+
+  String get _fullName {
+    final name = '${widget.user.firstName ?? ''} ${widget.user.lastName ?? ''}'
+        .trim();
+    return name.isEmpty ? 'Unknown User' : name;
+  }
+
+  String get _locationText {
+    final location = [
+      widget.user.location?.state,
+      widget.user.location?.district,
+      widget.user.location?.taluka,
+    ].where((e) => (e ?? '').trim().isNotEmpty).join(', ');
+    return location.isEmpty ? 'N/A' : location;
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = context.watch<ThemeProvider>().getTheme;
@@ -441,7 +457,8 @@ class _UserDetailsPageState extends State<UserDetailsPage> {
       backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
         backgroundColor: theme.scaffoldBackgroundColor,
-        title: Text(widget.user.firstName ?? 'User Details'),
+        elevation: 0,
+        title: Text(_fullName),
         actions: [
           IconButton(
             icon: const Icon(Icons.delete, color: Colors.red),
@@ -450,128 +467,528 @@ class _UserDetailsPageState extends State<UserDetailsPage> {
         ],
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(18),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Center(
-              child: CircleAvatar(
-                backgroundImage: (widget.user.profilePhoto ?? '').isNotEmpty
-                    ? NetworkImage(widget.user.profilePhoto!)
-                    : null,
-                backgroundColor: theme.canvasColor.withValues(alpha: 0.1),
-                radius: 60,
-                child: (widget.user.profilePhoto ?? '').isEmpty
-                    ? const Icon(Icons.person, size: 56)
-                    : null,
-              ),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              '${widget.user.firstName ?? ''} ${widget.user.lastName ?? ''}'
-                      .trim()
-                      .isEmpty
-                  ? 'Unknown User'
-                  : '${widget.user.firstName ?? ''} ${widget.user.lastName ?? ''}'
-                      .trim(),
-              style: TextStyle(
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-                color: theme.canvasColor,
-              ),
-            ),
-            const SizedBox(height: 8),
-            _detailText('Email', widget.user.emailId),
-            _detailText('Contact', widget.user.mobileNumber),
-            _detailText(
-              'Location',
-              [
-                widget.user.location?.state,
-                widget.user.location?.district,
-                widget.user.location?.taluka,
-              ].where((e) => (e ?? '').trim().isNotEmpty).join(', '),
-            ),
-            _detailText('Referred By', widget.user.refferedBy),
-            _detailText('Join Date', _formatJoinDate(widget.user.joinDate)),
-            const SizedBox(height: 12),
-            Divider(color: theme.canvasColor.withValues(alpha: 0.2)),
-            const SizedBox(height: 8),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'Purchased Content',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: theme.canvasColor,
-                  ),
-                ),
-                DropdownButton<String>(
-                  value: _selectedFilter,
-                  items: const [
-                    DropdownMenuItem(value: 'All', child: Text('All')),
-                    DropdownMenuItem(value: 'Movie', child: Text('Movie')),
-                    DropdownMenuItem(value: 'Series', child: Text('Series')),
-                  ],
-                  onChanged: (value) {
-                    if (value == null) return;
-                    setState(() => _selectedFilter = value);
-                  },
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Consumer<UserListProvider>(
-              builder: (context, provider, child) {
-                final content = _filteredContent(provider.contentPurchased);
-                if (content.isEmpty) {
-                  return Text(
-                    'No purchased content found',
-                    style: TextStyle(
-                      color: theme.canvasColor.withValues(alpha: 0.7),
-                    ),
-                  );
-                }
-
-                return ListView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: content.length,
-                  itemBuilder: (context, index) {
-                    final item = content[index];
-                    final status = (item.approvalStatus ?? 'Unknown').trim();
-
-                    return Card(
-                      color: theme.cardColor,
-                      child: ListTile(
-                        title: Text(item.title ?? 'Untitled'),
-                        subtitle: Text('Type: ${item.type ?? 'N/A'}'),
-                        trailing: Text(
-                          status,
-                          style: TextStyle(
-                            color: status.toLowerCase() == 'approved'
-                                ? Colors.green
-                                : Colors.orange,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    );
-                  },
-                );
-              },
-            ),
+            _profilePanel(theme),
+            const SizedBox(height: 18),
+            _contentPanel(theme),
           ],
         ),
       ),
     );
   }
 
-  Widget _detailText(String label, String? value) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Text('$label: ${(value ?? '').trim().isEmpty ? 'N/A' : value}'),
+  Widget _profilePanel(ThemeData theme) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: theme.cardColor,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: theme.dividerColor.withValues(alpha: 0.35)),
+      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final isCompact = constraints.maxWidth < 720;
+          final avatar = CircleAvatar(
+            backgroundImage: (widget.user.profilePhoto ?? '').isNotEmpty
+                ? NetworkImage(widget.user.profilePhoto!)
+                : null,
+            backgroundColor: Colors.red.withValues(alpha: 0.14),
+            radius: isCompact ? 42 : 54,
+            child: (widget.user.profilePhoto ?? '').isEmpty
+                ? const Icon(Icons.person, color: Colors.red, size: 48)
+                : null,
+          );
+
+          final details = Column(
+            crossAxisAlignment:
+                isCompact ? CrossAxisAlignment.center : CrossAxisAlignment.start,
+            children: [
+              Text(
+                _fullName,
+                textAlign: isCompact ? TextAlign.center : TextAlign.start,
+                style: TextStyle(
+                  fontSize: 26,
+                  fontWeight: FontWeight.w800,
+                  color: theme.canvasColor,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Joined ${_formatJoinDate(widget.user.joinDate)}',
+                style: TextStyle(
+                  color: theme.canvasColor.withValues(alpha: 0.65),
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              const SizedBox(height: 16),
+              Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                children: [
+                  _infoTile(
+                    theme,
+                    Icons.email_outlined,
+                    'Email',
+                    widget.user.emailId,
+                  ),
+                  _infoTile(
+                    theme,
+                    Icons.phone_outlined,
+                    'Contact',
+                    widget.user.mobileNumber,
+                  ),
+                  _infoTile(
+                    theme,
+                    Icons.location_on_outlined,
+                    'Location',
+                    _locationText,
+                  ),
+                  _infoTile(
+                    theme,
+                    Icons.group_add_outlined,
+                    'Referred By',
+                    widget.user.refferedBy,
+                  ),
+                ],
+              ),
+            ],
+          );
+
+          if (isCompact) {
+            return Column(
+              children: [
+                avatar,
+                const SizedBox(height: 14),
+                details,
+              ],
+            );
+          }
+
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              avatar,
+              const SizedBox(width: 20),
+              Expanded(child: details),
+            ],
+          );
+        },
+      ),
     );
+  }
+
+  Widget _contentPanel(ThemeData theme) {
+    return Consumer<UserListProvider>(
+      builder: (context, provider, child) {
+        final purchasedCount = provider.contentPurchased.length;
+        final giftedCount = provider.giftedContent.length;
+        final sourceContent = _selectedContentTab == 'Purchased'
+            ? provider.contentPurchased
+            : provider.giftedContent;
+        final content = _filteredContent(sourceContent);
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: theme.cardColor,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(
+                  color: theme.dividerColor.withValues(alpha: 0.35),
+                ),
+              ),
+              child: Wrap(
+                spacing: 14,
+                runSpacing: 14,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                alignment: WrapAlignment.spaceBetween,
+                children: [
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: Colors.red.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: const Icon(
+                          Icons.video_library_outlined,
+                          color: Colors.red,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'User Content',
+                            style: TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.w800,
+                              color: theme.canvasColor,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            '$purchasedCount purchased, $giftedCount gifted',
+                            style: TextStyle(
+                              color: theme.canvasColor.withValues(alpha: 0.62),
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 10,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(4),
+                        decoration: BoxDecoration(
+                          color: theme.scaffoldBackgroundColor,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: theme.dividerColor.withValues(alpha: 0.25),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            _contentTabButton(theme, 'Purchased'),
+                            _contentTabButton(theme, 'Gifted'),
+                          ],
+                        ),
+                      ),
+                      _contentFilter(theme),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+            if (content.isEmpty)
+              _emptyContentState(theme)
+            else
+              ListView.separated(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: content.length,
+                separatorBuilder: (_, __) => const SizedBox(height: 10),
+                itemBuilder: (context, index) {
+                  return _contentCard(theme, content[index]);
+                },
+              ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _infoTile(
+    ThemeData theme,
+    IconData icon,
+    String label,
+    String? value,
+  ) {
+    final text = (value ?? '').trim().isEmpty ? 'N/A' : value!.trim();
+    return Container(
+      width: 260,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: theme.scaffoldBackgroundColor,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: theme.dividerColor.withValues(alpha: 0.25)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: Colors.red, size: 20),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: TextStyle(
+                    color: theme.canvasColor.withValues(alpha: 0.58),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  text,
+                  style: TextStyle(
+                    color: theme.canvasColor,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _contentTabButton(ThemeData theme, String value) {
+    final selected = _selectedContentTab == value;
+    return InkWell(
+      borderRadius: BorderRadius.circular(6),
+      onTap: () => setState(() => _selectedContentTab = value),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        decoration: BoxDecoration(
+          color: selected ? Colors.red : Colors.transparent,
+          borderRadius: BorderRadius.circular(6),
+        ),
+        child: Text(
+          value,
+          style: TextStyle(
+            color: selected ? Colors.white : theme.canvasColor,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _contentFilter(ThemeData theme) {
+    return Container(
+      height: 46,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      decoration: BoxDecoration(
+        color: theme.scaffoldBackgroundColor,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: theme.dividerColor.withValues(alpha: 0.35)),
+      ),
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<String>(
+          value: _selectedFilter,
+          dropdownColor: theme.cardColor,
+          iconEnabledColor: theme.canvasColor,
+          style: TextStyle(
+            color: theme.canvasColor,
+            fontWeight: FontWeight.w700,
+          ),
+          items: const [
+            DropdownMenuItem(value: 'All', child: Text('All')),
+            DropdownMenuItem(value: 'Movie', child: Text('Movie')),
+            DropdownMenuItem(value: 'Series', child: Text('Series')),
+            DropdownMenuItem(value: 'Short', child: Text('Short')),
+            DropdownMenuItem(value: 'Music', child: Text('Music')),
+            DropdownMenuItem(value: 'Content', child: Text('Content')),
+          ],
+          onChanged: (value) {
+            if (value == null) return;
+            setState(() => _selectedFilter = value);
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _emptyContentState(ThemeData theme) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 28),
+      decoration: BoxDecoration(
+        color: theme.cardColor,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: theme.dividerColor.withValues(alpha: 0.3)),
+      ),
+      child: Column(
+        children: [
+          Icon(
+            Icons.inventory_2_outlined,
+            color: theme.canvasColor.withValues(alpha: 0.45),
+            size: 40,
+          ),
+          const SizedBox(height: 10),
+          Text(
+            'No ${_selectedContentTab.toLowerCase()} content found',
+            style: TextStyle(
+              color: theme.canvasColor,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            _selectedFilter == 'All'
+                ? 'This user does not have content in this section.'
+                : 'Try changing the content type filter.',
+            style: TextStyle(color: theme.canvasColor.withValues(alpha: 0.6)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _contentCard(ThemeData theme, UserContentItem item) {
+    final status = item.status.trim();
+    final statusColor = _statusColor(status);
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: theme.cardColor,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: theme.dividerColor.withValues(alpha: 0.28)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 46,
+            height: 46,
+            decoration: BoxDecoration(
+              color: Colors.red.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Icon(_contentIcon(item.type), color: Colors.red),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      item.title,
+                      style: TextStyle(
+                        color: theme.canvasColor,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    _pill(item.type, Colors.red),
+                    _pill(item.source, Colors.blueGrey),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 16,
+                  runSpacing: 8,
+                  children: [
+                    _contentMeta(
+                      theme,
+                      Icons.payments_outlined,
+                      'Amount',
+                      _formatAmount(item.amount),
+                    ),
+                    _contentMeta(
+                      theme,
+                      Icons.event_outlined,
+                      'Date',
+                      _formatJoinDate(item.date),
+                    ),
+                    if ((item.couponCode ?? '').isNotEmpty)
+                      _contentMeta(
+                        theme,
+                        Icons.confirmation_number_outlined,
+                        'Coupon',
+                        item.couponCode!,
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          _pill(status, statusColor),
+        ],
+      ),
+    );
+  }
+
+  Widget _contentMeta(
+    ThemeData theme,
+    IconData icon,
+    String label,
+    String value,
+  ) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, color: theme.canvasColor.withValues(alpha: 0.55), size: 17),
+        const SizedBox(width: 6),
+        Text(
+          '$label: ',
+          style: TextStyle(
+            color: theme.canvasColor.withValues(alpha: 0.58),
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        Text(
+          value,
+          style: TextStyle(
+            color: theme.canvasColor.withValues(alpha: 0.88),
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _pill(String label, Color color) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: color.withValues(alpha: 0.35)),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          color: color,
+          fontSize: 12,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+    );
+  }
+
+  Color _statusColor(String status) {
+    final value = status.toLowerCase();
+    if (value == 'approved' || value == 'active' || value == 'success') {
+      return Colors.green;
+    }
+    if (value == 'inactive' || value == 'failed' || value == 'rejected') {
+      return Colors.orange;
+    }
+    return Colors.amber;
+  }
+
+  IconData _contentIcon(String type) {
+    switch (type.toLowerCase()) {
+      case 'movie':
+        return Icons.movie_outlined;
+      case 'series':
+        return Icons.live_tv_outlined;
+      case 'short':
+        return Icons.smart_display_outlined;
+      case 'music':
+        return Icons.music_note_outlined;
+      default:
+        return Icons.video_library_outlined;
+    }
   }
 }

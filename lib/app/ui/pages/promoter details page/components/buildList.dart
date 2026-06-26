@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:promoter_ott/app/provider/PromoterProvider.dart';
 import 'package:promoter_ott/app/provider/themeProvider.dart';
 import 'package:promoter_ott/data/models/entity/promoter.dart';
-import 'package:promoter_ott/device/utils/ResponsiveWidget.dart';
 import 'package:provider/provider.dart';
 
 class BuildList extends StatefulWidget {
@@ -142,8 +141,7 @@ class _BuildListState extends State<BuildList> {
     final theme = Provider.of<ThemeProvider>(context).getTheme;
 
     return Container(
-      width: ResponsiveWidget.isMobile(context) ? double.infinity : 600,
-      height: MediaQuery.of(context).size.height * 0.6,
+      width: double.infinity,
       decoration: BoxDecoration(
         color: theme.scaffoldBackgroundColor,
         borderRadius: BorderRadius.circular(10),

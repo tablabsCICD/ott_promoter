@@ -20,6 +20,8 @@ class ApiConstant {
       "${baseUrl}api/Promoters/getById?id=$id";
   static String latestAccessControlByPromoterLevel(String promoterLevel) =>
       "${baseUrl}AccessControl/latestByPromoterLevel?promoterLevel=${Uri.encodeQueryComponent(promoterLevel)}";
+  static String activePromoterPercentageByLevel(String promoterLevel) =>
+      "${baseUrl}api/PromotersPercentageRate/getActiveByLevelOrPromoter?level=${Uri.encodeQueryComponent(promoterLevel)}";
   static String getPromoterListByPromoterId(id, search, level) =>
       "${baseUrl}api/promotersLineCharts/promoterByPromoterIdAndSearch?promoterId=$id&search=$search&level=$level";
   static String getUsersByPromoterCode(code) =>

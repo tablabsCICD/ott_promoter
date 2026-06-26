@@ -1,13 +1,12 @@
 import 'dart:convert';
 import 'dart:developer';
 import 'package:flutter/material.dart';
-import 'package:http/http.dart';
 import 'package:promoter_ott/app/core/constant/api_constant.dart';
 import 'package:promoter_ott/app/core/network/api_helper.dart';
 import 'package:promoter_ott/app/core/utils/sharepreferences.dart';
-import 'package:promoter_ott/data/models/entity/movie_model.dart';
 import 'package:promoter_ott/data/models/entity/promoter.dart';
 import 'package:promoter_ott/data/models/entity/user.dart';
+import 'package:promoter_ott/data/models/response/user_content_response.dart';
 
 class UserListProvider with ChangeNotifier {
   List<User> _users = [];
@@ -59,12 +58,15 @@ class UserListProvider with ChangeNotifier {
     notifyListeners();
   }
 
-  List<MovieModel> _userPurchasedContent = [];
-  List<MovieModel> get contentPurchased => _userPurchasedContent;
+  List<UserContentItem> _userPurchasedContent = [];
+  List<UserContentItem> _userGiftedContent = [];
+  List<UserContentItem> get contentPurchased => _userPurchasedContent;
+  List<UserContentItem> get giftedContent => _userGiftedContent;
 
   // Clear previous user's purchased content
   void clearContentPurchased() {
     _userPurchasedContent = [];
+    _userGiftedContent = [];
     notifyListeners();
   }
 
@@ -80,11 +82,14 @@ class UserListProvider with ChangeNotifier {
         //log('userContent==== ${json.encode(jsonData['data']['userContent'])}');
 
         if (jsonData['success'] == true && jsonData['data'] != null) {
-          final List<dynamic> contentList =
-              jsonData['data']['userContent'] ?? [];
-
-          _userPurchasedContent =
-              contentList.map((item) => MovieModel.fromJson(item)).toList();
+          _userPurchasedContent = _parseUserContent(
+            jsonData['data'],
+            expectedSource: 'Purchased',
+          );
+          _userGiftedContent = _parseUserContent(
+            jsonData['data'],
+            expectedSource: 'Gifted',
+          );
         } else {
           _error = "No content found.";
         }
@@ -98,5 +103,65 @@ class UserListProvider with ChangeNotifier {
 
     _isLoading = false;
     notifyListeners();
+  }
+
+  List<UserContentItem> _parseUserContent(
+    dynamic data, {
+    required String expectedSource,
+  }) {
+    final items = <UserContentItem>[];
+
+    void collect(dynamic value, String keyHint) {
+      if (value is Map<String, dynamic>) {
+        value.forEach((key, child) => collect(child, key));
+        return;
+      }
+
+      if (value is! List) return;
+
+      final key = keyHint.toLowerCase();
+      final fallbackType = _contentTypeFromKey(key);
+      for (final item in value) {
+        if (item is Map<String, dynamic>) {
+          final source = key.contains('gift') || item['isGifted'] == true
+              ? 'Gifted'
+              : 'Purchased';
+          if (source != expectedSource) continue;
+
+          final isGiftedPurchase = item['isGifted'] == true;
+          if (key == 'usercontent' &&
+              ((expectedSource == 'Gifted') != isGiftedPurchase)) {
+            continue;
+          }
+
+          items.add(
+            UserContentItem.fromJson(
+              item,
+              source: source,
+              fallbackType: fallbackType,
+            ),
+          );
+        }
+      }
+    }
+
+    collect(data, '');
+    return _dedupeContent(items);
+  }
+
+  String _contentTypeFromKey(String key) {
+    if (key.contains('series')) return 'Series';
+    if (key.contains('short')) return 'Short';
+    if (key.contains('music')) return 'Music';
+    if (key.contains('movie')) return 'Movie';
+    return 'Content';
+  }
+
+  List<UserContentItem> _dedupeContent(List<UserContentItem> items) {
+    final seen = <String>{};
+    return items.where((item) {
+      final key = '${item.source}-${item.type}-${item.id}-${item.title}-${item.date}';
+      return seen.add(key);
+    }).toList();
   }
 }

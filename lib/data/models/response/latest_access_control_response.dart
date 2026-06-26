@@ -14,15 +14,27 @@ class LatestAccessControlResponse {
   });
 
   factory LatestAccessControlResponse.fromJson(Map<String, dynamic> json) {
+    final dataJson = _readMap(json["data"]) ??
+        _readMap(json["accessControl"]) ??
+        _readMap(json["AccessControl"]) ??
+        _readMap(json["access_control"]) ??
+        _readMap(json["accesscontrol"]) ??
+        json;
+
     return LatestAccessControlResponse(
       message: json["message"],
-      data: json["data"] == null
-          ? null
-          : LatestAccessControlData.fromJson(json["data"]),
+      data: LatestAccessControlData.fromJson(dataJson),
       statusCode: json["statusCode"],
       total: json["total"],
       success: json["success"],
     );
+  }
+
+  static Map<String, dynamic>? _readMap(dynamic value) {
+    if (value is Map<String, dynamic>) return value;
+    if (value is Map) return Map<String, dynamic>.from(value);
+    if (value is List && value.isNotEmpty) return _readMap(value.first);
+    return null;
   }
 }
 
@@ -32,11 +44,22 @@ class LatestAccessControlData {
   LatestAccessControlData({this.accessControl});
 
   factory LatestAccessControlData.fromJson(Map<String, dynamic> json) {
+    final accessControlJson = _readMap(json["accessControl"]) ??
+        _readMap(json["AccessControl"]) ??
+        _readMap(json["access_control"]) ??
+        _readMap(json["accesscontrol"]) ??
+        json;
+
     return LatestAccessControlData(
-      accessControl: json["accessControl"] == null
-          ? null
-          : AccessControl.fromJson(json["accessControl"]),
+      accessControl: AccessControl.fromJson(accessControlJson),
     );
+  }
+
+  static Map<String, dynamic>? _readMap(dynamic value) {
+    if (value is Map<String, dynamic>) return value;
+    if (value is Map) return Map<String, dynamic>.from(value);
+    if (value is List && value.isNotEmpty) return _readMap(value.first);
+    return null;
   }
 }
 
@@ -73,17 +96,56 @@ class AccessControl {
     return AccessControl(
       id: json["id"],
       promoterLevel: json["promoterLevel"],
-      addUser: _readBool(json["addUser"]),
-      manageUser: _readBool(json["manageUser"]),
-      addPromoter: _readBool(json["addPromoter"]),
-      managePromoter: _readBool(json["managePromoter"]),
-      approvePromoter: _readBool(json["approvePromoter"]),
-      manageMediaHouse: _readBool(json["manageMediaHouse"]),
-      manageContent: _readBool(json["manageContent"]),
-      manageTrasaction: _readBool(json["manageTrasaction"]),
-      manageHelpDesk: _readBool(json["manageHelpDesk"]),
-      helpDesk: _readBool(json["helpDesk"]),
+      addUser: _readAnyBool(json, ["addUser", "addUsers", "add_user"]),
+      manageUser:
+          _readAnyBool(json, ["manageUser", "manageUsers", "manage_user"]),
+      addPromoter: _readAnyBool(
+        json,
+        ["addPromoter", "addPromoters", "add_promoter", "add_promoters"],
+      ),
+      managePromoter: _readAnyBool(
+        json,
+        [
+          "managePromoter",
+          "managePromoters",
+          "manage_promoter",
+          "manage_promoters",
+        ],
+      ),
+      approvePromoter: _readAnyBool(
+        json,
+        [
+          "approvePromoter",
+          "approvePromoters",
+          "approve_promoter",
+          "approve_promoters",
+        ],
+      ),
+      manageMediaHouse: _readAnyBool(
+        json,
+        ["manageMediaHouse", "manageMediaHouses", "manage_media_house"],
+      ),
+      manageContent: _readAnyBool(
+        json,
+        ["manageContent", "manageContents", "manage_content"],
+      ),
+      manageTrasaction: _readAnyBool(
+        json,
+        ["manageTrasaction", "manageTransaction", "manage_transaction"],
+      ),
+      manageHelpDesk:
+          _readAnyBool(json, ["manageHelpDesk", "manage_help_desk"]),
+      helpDesk: _readAnyBool(json, ["helpDesk", "help_desk"]),
     );
+  }
+
+  static bool _readAnyBool(Map<String, dynamic> json, List<String> keys) {
+    for (final key in keys) {
+      if (json.containsKey(key)) {
+        return _readBool(json[key]);
+      }
+    }
+    return false;
   }
 
   static bool _readBool(dynamic value) {

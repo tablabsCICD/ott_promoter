@@ -7,6 +7,7 @@ import 'package:promoter_ott/app/provider/count_dashboard_provider.dart';
 import 'package:promoter_ott/app/provider/graph_provider.dart';
 import 'package:promoter_ott/app/provider/language_provider.dart';
 import 'package:promoter_ott/app/provider/location_filter_provider.dart';
+import 'package:promoter_ott/app/provider/promoter_percentage_provider.dart';
 import 'package:promoter_ott/app/provider/promoter_list_provider.dart';
 import 'package:promoter_ott/app/provider/settlement_provider.dart';
 import 'package:promoter_ott/app/provider/summary_access_provider.dart';
@@ -15,6 +16,7 @@ import 'package:promoter_ott/app/provider/ticket_raised_provider.dart';
 import 'package:promoter_ott/app/provider/transactionProvider.dart';
 import 'package:promoter_ott/app/provider/user_list_provider.dart';
 import 'package:promoter_ott/app/provider/user_provider.dart';
+import 'package:promoter_ott/app/provider/promoter_wallet_provider.dart';
 import 'package:promoter_ott/app/ui/pages/sign%20in%20page/SplashScreen.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -56,6 +58,9 @@ Future<void> main() async {
           create: (_) => PromoterListProvider(),
         ),
         ChangeNotifierProvider(
+          create: (_) => PromoterPercentageProvider(),
+        ),
+        ChangeNotifierProvider(
           create: (_) => LanguageProvider(),
         ),
         ChangeNotifierProvider(
@@ -78,6 +83,9 @@ Future<void> main() async {
         ),
         ChangeNotifierProvider(
           create: (_) => AccessControlProvider(),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => PromoterWalletProvider(),
         ),
       ],
       child: MyApp(

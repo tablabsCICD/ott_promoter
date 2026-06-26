@@ -4,8 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:promoter_ott/app/core/constant/image_constant.dart';
 import 'package:promoter_ott/app/core/utils/sharepreferences.dart';
 import 'package:promoter_ott/app/provider/PromoterProvider.dart';
-import 'package:promoter_ott/app/provider/access_control_provider.dart';
-import 'package:promoter_ott/app/provider/count_dashboard_provider.dart';
 import 'package:promoter_ott/app/provider/graph_provider.dart';
 import 'package:promoter_ott/app/provider/promoter_list_provider.dart';
 import 'package:promoter_ott/app/provider/themeProvider.dart';
@@ -153,19 +151,16 @@ class _ManagePromoterPageState extends State<ManagePromoterPage> {
   Widget build(BuildContext context) {
     final theme = context.watch<ThemeProvider>().getTheme;
     final level = context.watch<PromoterProvider>().getCurrentLevel();
-    final countProvider = context.watch<CountDashboardProvider>();
+    final promoterListProvider = context.watch<PromoterListProvider>();
     final showAnalytics = !ResponsiveWidget.isMobile(context);
-    final accessControlProvider = Provider.of<AccessControlProvider>(context);
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
-      floatingActionButton: accessControlProvider.canAddPromoters
-          ? FloatingActionButton(
-              backgroundColor: theme.primaryColor,
-              tooltip: 'Add Promoter',
-              onPressed: _openAddPromoterForm,
-              child: const Icon(Icons.add, color: Colors.white),
-            )
-          : SizedBox(),
+      floatingActionButton: FloatingActionButton(
+        backgroundColor: theme.primaryColor,
+        tooltip: 'Add Promoter',
+        onPressed: _openAddPromoterForm,
+        child: const Icon(Icons.add, color: Colors.white),
+      ),
       body: RefreshIndicator(
         onRefresh: _loadAll,
         child: SingleChildScrollView(
@@ -177,7 +172,7 @@ class _ManagePromoterPageState extends State<ManagePromoterPage> {
               _buildTopBar(theme, level),
               if (showAnalytics) ...[
                 const SizedBox(height: 12),
-                _buildStatistics(theme, level, countProvider),
+                _buildStatistics(theme, level, promoterListProvider.promoters),
                 const SizedBox(height: 12),
                 _buildGraphSection(theme, level),
               ],
@@ -315,29 +310,26 @@ class _ManagePromoterPageState extends State<ManagePromoterPage> {
   }
 
   Widget _buildStatistics(
-      ThemeData theme, String level, CountDashboardProvider provider) {
+      ThemeData theme, String level, List<PromoterObject> promoters) {
     final stats = <Map<String, dynamic>>[];
+    final stateCount = _countByLevel(promoters, 'State');
+    final districtCount = _countByLevel(promoters, 'District');
+    final talukaCount = _countByLevel(promoters, 'Taluka');
 
     if (level == 'National') {
       stats.addAll([
-        {'title': 'State Promoters', 'value': provider.totalStatePromoter},
-        {
-          'title': 'District Promoters',
-          'value': provider.totalDistrictPromoter
-        },
-        {'title': 'Taluka Promoters', 'value': provider.totalTalukaPromoter},
+        {'title': 'State Promoters', 'value': stateCount},
+        {'title': 'District Promoters', 'value': districtCount},
+        {'title': 'Taluka Promoters', 'value': talukaCount},
       ]);
     } else if (level == 'State') {
       stats.addAll([
-        {
-          'title': 'District Promoters',
-          'value': provider.totalDistrictPromoter
-        },
-        {'title': 'Taluka Promoters', 'value': provider.totalTalukaPromoter},
+        {'title': 'District Promoters', 'value': districtCount},
+        {'title': 'Taluka Promoters', 'value': talukaCount},
       ]);
     } else {
       stats.addAll([
-        {'title': 'Taluka Promoters', 'value': provider.totalTalukaPromoter},
+        {'title': 'Taluka Promoters', 'value': talukaCount},
       ]);
     }
 
@@ -381,6 +373,14 @@ class _ManagePromoterPageState extends State<ManagePromoterPage> {
           )
           .toList(),
     );
+  }
+
+  int _countByLevel(List<PromoterObject> promoters, String level) {
+    return promoters
+        .where((promoter) =>
+            (promoter.level ?? '').trim().toLowerCase() ==
+            level.toLowerCase())
+        .length;
   }
 
   Widget _buildGraphSection(ThemeData theme, String level) {

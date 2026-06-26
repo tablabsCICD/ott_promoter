@@ -11,8 +11,10 @@ class SavePromoterWithUserRequest {
   String? district;
   String? dob;
   String? emailId;
+  String? firstName;
   int? id;
   String? identityProof;
+  String? lastName;
   String? level;
   String? mobileNumber;
   String? pincode;
@@ -36,8 +38,10 @@ class SavePromoterWithUserRequest {
     this.district,
     this.dob,
     this.emailId,
+    this.firstName,
     this.id,
     this.identityProof,
+    this.lastName,
     this.level,
     this.mobileNumber,
     this.pincode,
@@ -63,8 +67,10 @@ class SavePromoterWithUserRequest {
         district: json["district"],
         dob: json["dob"],
         emailId: json["emailId"],
+        firstName: json["firstName"],
         id: json["id"],
         identityProof: json["identityProof"],
+        lastName: json["lastName"],
         level: json["level"],
         mobileNumber: json["mobileNumber"],
         pincode: json["pincode"],
@@ -76,29 +82,36 @@ class SavePromoterWithUserRequest {
         taluka: json["taluka"],
       );
 
-  Map<String, dynamic> toJson() => {
-        "access": access,
-        "addressProof": addressProof,
-        "area": area,
-        "bankAccountNumber": bankAccountNumber,
-        "bankIFSCNumber": bankIfscNumber,
-        "bankProof": bankProof,
-        "city": city,
-        "country": country,
-        "createdDate": createdDate,
-        "district": district,
-        "dob": dob,
-        "emailId": emailId,
-        "id": id,
-        "identityProof": identityProof,
-        "level": level,
-        "mobileNumber": mobileNumber,
-        "pincode": pincode,
-        "promoterId": promoterId,
-        "promoterName": promoterName,
-        "refferedBy": refferedBy,
-        "role": role,
-        "state": state,
-        "taluka": taluka,
-      };
+  Map<String, dynamic> toJson() {
+    final data = <String, dynamic>{
+      "access": access,
+      "addressProof": addressProof,
+      "area": area,
+      "bankAccountNumber": bankAccountNumber,
+      "bankIFSCNumber": bankIfscNumber,
+      "bankProof": bankProof,
+      "city": city,
+      "country": country,
+      "createdDate": createdDate,
+      "district": district,
+      "dob": dob,
+      "emailId": emailId,
+      "firstName": firstName,
+      "identityProof": identityProof,
+      "lastName": lastName,
+      "level": level,
+      "mobileNumber": mobileNumber,
+      "pincode": pincode,
+      "promoterId": promoterId,
+      "promoterName": promoterName,
+      "refferedBy": refferedBy,
+      "role": role,
+      "state": state,
+      "taluka": taluka,
+    };
+
+    data.removeWhere((_, value) =>
+        value == null || (value is String && value.trim().isEmpty));
+    return data;
+  }
 }

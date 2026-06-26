@@ -75,7 +75,7 @@ class CountDashboardProvider extends ChangeNotifier {
               case "Total Users":
                 _totalUser = element.value ?? 0;
                 break;
-              case "Total User Incentive":
+              case "Total Incentive":
                 _totalIncentive = element.value ?? 0;
                 break;
 

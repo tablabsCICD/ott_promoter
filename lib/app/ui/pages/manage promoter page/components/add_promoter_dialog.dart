@@ -47,6 +47,13 @@ class _AddPromoterDialogState extends State<AddPromoterDialog> {
   void initState() {
     super.initState();
     _initLevels();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || selectedLevel.isEmpty) return;
+      final provider = context.read<PromoterProvider>();
+      debugPrint(
+          'AddPromoterDialog: initial getReportingPromoters level=$selectedLevel location=""');
+      provider.getReportingPromoters(selectedLevel, '');
+    });
     _getUserData();
   }
 
@@ -299,8 +306,14 @@ class _AddPromoterDialogState extends State<AddPromoterDialog> {
     return DropdownButtonFormField<String>(
       value: selectedLevel,
       onChanged: (value) {
-        provider.getReportingPromoters(value!, '');
-        setState(() => selectedLevel = value);
+        if (value == null) return;
+        debugPrint(
+            'AddPromoterDialog: selected level=$value, calling getReportingPromoters');
+        setState(() {
+          selectedLevel = value;
+          _selectedPromoters = null;
+        });
+        provider.getReportingPromoters(value, '');
       },
       decoration: InputDecoration(
         labelText: "Select Level",

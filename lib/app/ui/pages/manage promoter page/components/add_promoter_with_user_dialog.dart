@@ -301,23 +301,38 @@ class _AddPromoterWithUserDialogState extends State<AddPromoterWithUserDialog> {
                 }
               }
 
+              final fullName = nameController.text.trim();
+              final nameParts =
+                  fullName.split(RegExp(r'\s+')).where((e) => e.isNotEmpty);
+              final firstName = nameParts.isEmpty ? fullName : nameParts.first;
+              final lastName = nameParts.length <= 1
+                  ? ''
+                  : nameParts.skip(1).join(' ');
+              final referralCode =
+                  currentMainPromoter?.userId?.refferCode?.trim().isNotEmpty ==
+                          true
+                      ? currentMainPromoter!.userId!.refferCode
+                      : userProvider.userObject.refferCode;
+
               final result = await widget.onAdd(
                 SavePromoterWithUserRequest(
                   access: '',
-                  id: 0,
-                  promoterId: 0,
-                  promoterName: nameController.text,
-                  emailId: emailController.text,
-                  mobileNumber: contactController.text,
-                  area: cityController.text,
-                  city: cityController.text,
-                  taluka: talukaController.text,
-                  district: districtController.text,
-                  state: stateController.text,
-                  country: countryController.text,
+                  promoterId:
+                      _selectedPromoters?.id ?? currentMainPromoter?.id ?? 0,
+                  promoterName: fullName,
+                  firstName: firstName,
+                  lastName: lastName,
+                  emailId: emailController.text.trim(),
+                  mobileNumber: contactController.text.trim(),
+                  area: cityController.text.trim(),
+                  city: cityController.text.trim(),
+                  taluka: talukaController.text.trim(),
+                  district: districtController.text.trim(),
+                  state: stateController.text.trim(),
+                  country: countryController.text.trim(),
                   pincode: '',
                   createdDate: DateTime.now().toString().split(' ')[0],
-                  dob: dateOfBirthController.text,
+                  dob: dateOfBirthController.text.trim(),
                   level: selectedLevel,
                   role: "PROMOTER",
                   addressProof: '',
@@ -325,7 +340,7 @@ class _AddPromoterWithUserDialogState extends State<AddPromoterWithUserDialog> {
                   bankProof: '',
                   bankAccountNumber: '',
                   bankIfscNumber: '',
-                  refferedBy: userProvider.userObject.refferCode,
+                  refferedBy: referralCode,
                 ),
               );
 

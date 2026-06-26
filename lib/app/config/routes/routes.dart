@@ -15,6 +15,7 @@ class AppRoutes {
   static const String addUser = '/add_user';
 
   static const String transaction = '/transaction';
+  static const String wallet = '/promoter/wallet';
   static const String settlement = '/settlement';
   static const String helpdesk = '/helpdesk';
   static const String profile = '/profile';
