@@ -5,12 +5,14 @@ import 'package:flutter/services.dart';
 import 'package:promoter_ott/app/config/routes/routes.dart';
 import 'package:promoter_ott/app/core/constant/app_constant.dart';
 import 'package:promoter_ott/app/core/constant/image_constant.dart';
+import 'package:promoter_ott/app/core/network/legal_document_service.dart';
 import 'package:promoter_ott/app/provider/PromoterProvider.dart';
 import 'package:promoter_ott/app/provider/access_control_provider.dart';
 import 'package:promoter_ott/app/provider/themeProvider.dart';
 import 'package:promoter_ott/app/provider/user_provider.dart';
 import 'package:promoter_ott/app/ui/pages/document_page/documentpage.dart';
 import 'package:promoter_ott/app/ui/pages/help%20support%20page/HelpSupportPage.dart';
+import 'package:promoter_ott/app/ui/pages/legal_document_page/LegalDocumentViewer.dart';
 import 'package:promoter_ott/app/ui/pages/profile%20page/component/about_filmytell_dialog.dart';
 import 'package:promoter_ott/app/ui/pages/profile%20page/component/show_qr.dart';
 import 'package:promoter_ott/app/ui/pages/promoter_summary_listpage.dart/promoter_summary_list.dart';
@@ -33,6 +35,7 @@ class ProfilePage extends StatefulWidget {
 }
 
 class _ProfilePageState extends State<ProfilePage> {
+  bool _openingLegalDocument = false;
   @override
   void initState() {
     super.initState();
@@ -227,9 +230,18 @@ class _ProfilePageState extends State<ProfilePage> {
                         ),
                       ),
                       ProfileOption(
-                        icon: Icons.file_copy,
-                        title: "Terms, Policies & Licenses",
-                        onTap: () {},
+                        icon: Icons.shield_outlined,
+                        title: "Privacy Policy",
+                        onTap: () => _openLegalDocument(
+                          LegalDocumentType.privacyPolicy,
+                        ),
+                      ),
+                      ProfileOption(
+                        icon: Icons.description_outlined,
+                        title: "Terms & Conditions",
+                        onTap: () => _openLegalDocument(
+                          LegalDocumentType.termsAndConditions,
+                        ),
                       ),
                       ProfileOption(
                         icon: Icons.info,
@@ -300,7 +312,8 @@ class _ProfilePageState extends State<ProfilePage> {
     try {
       bool launched = false;
       if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
-        final marketUri = Uri.parse('market://details?id=com.filmytell.ott');
+        final marketUri =
+            Uri.parse('market://details?id=com.filmytell.partner');
         launched = await launchUrl(
           marketUri,
           mode: LaunchMode.externalApplication,
@@ -328,6 +341,59 @@ class _ProfilePageState extends State<ProfilePage> {
         'Unable to open rating page right now.',
         isSuccess: false,
       );
+    }
+  }
+
+  Future<void> _openLegalDocument(LegalDocumentType type) async {
+    if (_openingLegalDocument) return;
+
+    if (!kIsWeb) {
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => LegalDocumentViewer(documentType: type),
+        ),
+      );
+      return;
+    }
+
+    setState(() => _openingLegalDocument = true);
+    try {
+      final urls = await LegalDocumentService().getLegalDocumentUrls();
+      final rawUrl = type == LegalDocumentType.privacyPolicy
+          ? urls.privacyPolicyUrl
+          : urls.termsAndConditionsUrl;
+      final uri = Uri.tryParse(rawUrl);
+      if (uri == null ||
+          (uri.scheme != 'https' && uri.scheme != 'http') ||
+          uri.host.isEmpty) {
+        throw const LegalDocumentException('Document is currently unavailable.');
+      }
+
+      final viewerUri = uri.replace(
+        fragment: 'toolbar=0&navpanes=0&scrollbar=1',
+      );
+      final opened = await launchUrl(
+        viewerUri,
+        mode: LaunchMode.platformDefault,
+        webOnlyWindowName: '_blank',
+      );
+      if (!opened) {
+        throw const LegalDocumentException(
+          'Unable to open this document. Please try again.',
+        );
+      }
+    } catch (error) {
+      if (!mounted) return;
+      CustomToast.show(
+        context,
+        error is LegalDocumentException
+            ? error.message
+            : 'Unable to load legal documents. Please try again.',
+        isSuccess: false,
+      );
+    } finally {
+      if (mounted) setState(() => _openingLegalDocument = false);
     }
   }
 

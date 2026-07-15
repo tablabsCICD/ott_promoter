@@ -92,52 +92,6 @@ class _NavigationPageState extends State<NavigationPage> {
     }
   }
 
-  // @override
-  // void initState() {
-  //   super.initState();
-  //   _confettiController =
-  //       ConfettiController(duration: const Duration(seconds: 2));
-  //   if (widget.showWelcomeConfetti) {
-  //     Future.delayed(Duration(milliseconds: 300), () {
-  //       _confettiController.play();
-  //     });
-  //   }
-  //   //_initializePromoterLevel();
-  // }
-
-  // @override
-  // void dispose() {
-  //   _confettiController.dispose();
-  //   super.dispose();
-  // }
-
-  // Future<void> _initializePromoterLevel() async {
-  //   PromoterObject? promoter =
-  //       await LocalSharePreferences.localSharePreferences.getPromoter();
-  //   if (promoter != null) {
-  //     final promoterLevel = _getPromoterLevelEnum(promoter.level!);
-  //     if (promoterLevel != null) {
-  //       Provider.of<PromoterProvider>(context, listen: false)
-  //           .updateLevel(promoterLevel);
-  //     }
-  //   }
-  // }
-
-  // PromoterLevel? _getPromoterLevelEnum(String level) {
-  //   switch (level.toLowerCase()) {
-  //     case 'national':
-  //       return PromoterLevel.National;
-  //     case 'state':
-  //       return PromoterLevel.State;
-  //     case 'district':
-  //       return PromoterLevel.District;
-  //     case 'taluka':
-  //       return PromoterLevel.Taluka;
-  //     default:
-  //       return null;
-  //   }
-  // }
-
   @override
   Widget build(BuildContext context) {
     var themeProvider = Provider.of<ThemeProvider>(context, listen: false);
@@ -171,19 +125,6 @@ class _NavigationPageState extends State<NavigationPage> {
         icon: Icons.account_balance_wallet_rounded,
         page: const WalletPage(),
       ),
-      // Temporarily hidden from navigation drawer.
-      // if (accessControlProvider.canManageMediaHouse)
-      //   PageData(
-      //     title: 'Manage MediaHouse',
-      //     icon: Icons.home,
-      //     page: ManageMediaHousePage(),
-      //   ),
-      // if (accessControlProvider.canManageContent)
-      //   PageData(
-      //     title: 'Manage Content',
-      //     icon: Icons.movie_edit,
-      //     page: ManageContentPage(),
-      //   ),
       if (accessControlProvider.canManageTrasaction)
         PageData(
           title: 'Transaction',
@@ -292,21 +233,6 @@ class _NavigationPageState extends State<NavigationPage> {
         ),
         Row(
           children: [
-            // Expanded(
-            //   child: DropdownButton<PromoterLevel>(
-            //     dropdownColor: selectedThemeData.cardColor,
-            //     value: context.watch<PromoterProvider>().currentLevel,
-            //     onChanged: (newLevel) => newLevel != null
-            //         ? context.read<PromoterProvider>().updateLevel(newLevel)
-            //         : null,
-            //     items: PromoterLevel.values.map((level) {
-            //       return DropdownMenuItem(
-            //         value: level,
-            //         child: Text(level.toString().split('.').last),
-            //       );
-            //     }).toList(),
-            //   ),
-            // ),
             IconButton(
               icon: Icon(Icons.notifications_active),
               onPressed: () => Navigator.push(

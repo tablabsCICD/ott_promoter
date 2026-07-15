@@ -113,14 +113,20 @@ class _ManageUserPageState extends State<ManageUserPage> {
                 controller: _searchController,
                 decoration: InputDecoration(
                   hintText: 'Search users...',
-                  prefixIcon: const Icon(Icons.search),
+                  prefixIcon: Icon(
+                    Icons.search,
+                    color: theme.canvasColor,
+                  ),
                   suffixIcon: _searchController.text.isNotEmpty
                       ? IconButton(
                           onPressed: () {
                             _searchController.clear();
                             _applySearch();
                           },
-                          icon: const Icon(Icons.close),
+                          icon: Icon(
+                            Icons.close,
+                            color: theme.canvasColor,
+                          ),
                         )
                       : null,
                   filled: true,
@@ -435,8 +441,8 @@ class _UserDetailsPageState extends State<UserDetailsPage> {
   }
 
   String get _fullName {
-    final name = '${widget.user.firstName ?? ''} ${widget.user.lastName ?? ''}'
-        .trim();
+    final name =
+        '${widget.user.firstName ?? ''} ${widget.user.lastName ?? ''}'.trim();
     return name.isEmpty ? 'Unknown User' : name;
   }
 
@@ -504,8 +510,9 @@ class _UserDetailsPageState extends State<UserDetailsPage> {
           );
 
           final details = Column(
-            crossAxisAlignment:
-                isCompact ? CrossAxisAlignment.center : CrossAxisAlignment.start,
+            crossAxisAlignment: isCompact
+                ? CrossAxisAlignment.center
+                : CrossAxisAlignment.start,
             children: [
               Text(
                 _fullName,

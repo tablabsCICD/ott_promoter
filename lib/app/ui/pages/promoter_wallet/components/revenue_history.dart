@@ -72,8 +72,11 @@ class _RevenueHistorySectionState extends State<RevenueHistorySection> {
                 width: 230,
                 child: TextField(
                     onChanged: widget.onSearch,
-                    decoration: const InputDecoration(
-                        prefixIcon: Icon(Icons.search),
+                    decoration: InputDecoration(
+                        prefixIcon: Icon(
+                          Icons.search,
+                          color: theme.canvasColor,
+                        ),
                         hintText: 'Search user or plan',
                         isDense: true,
                         border: OutlineInputBorder()))),

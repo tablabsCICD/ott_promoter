@@ -3,10 +3,12 @@ import 'package:promoter_ott/app/config/routes/route_generator.dart';
 import 'package:promoter_ott/app/config/routes/routes.dart';
 import 'package:promoter_ott/app/provider/PromoterProvider.dart';
 import 'package:promoter_ott/app/provider/access_control_provider.dart';
+import 'package:promoter_ott/app/provider/app_version_provider.dart';
 import 'package:promoter_ott/app/provider/count_dashboard_provider.dart';
 import 'package:promoter_ott/app/provider/graph_provider.dart';
 import 'package:promoter_ott/app/provider/language_provider.dart';
 import 'package:promoter_ott/app/provider/location_filter_provider.dart';
+import 'package:promoter_ott/app/provider/notification_provider.dart';
 import 'package:promoter_ott/app/provider/promoter_percentage_provider.dart';
 import 'package:promoter_ott/app/provider/promoter_list_provider.dart';
 import 'package:promoter_ott/app/provider/settlement_provider.dart';
@@ -28,7 +30,7 @@ Future<void> main() async {
   final prefs = await SharedPreferences.getInstance();
 
   // Check theme preference
-  final themeBool = prefs.getBool("isDark") ?? true;
+  final themeBool = prefs.getBool("isDark") ?? false;
 
   // Check if user is logged in
   final isLoggedIn = (prefs.getBool("isLoggedIn") ?? false) ||
@@ -83,6 +85,12 @@ Future<void> main() async {
         ),
         ChangeNotifierProvider(
           create: (_) => AccessControlProvider(),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => AppVersionProvider(),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => NotificationProvider(),
         ),
         ChangeNotifierProvider(
           create: (_) => PromoterWalletProvider(),

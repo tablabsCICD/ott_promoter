@@ -87,8 +87,10 @@ class _OtpVerificationPageState extends State<OtpVerificationPage> {
                                       onPressed: isLoading
                                           ? null
                                           : () => Navigator.pop(context),
-                                      icon: const Icon(
-                                          Icons.arrow_back_ios_new_sharp),
+                                      icon: Icon(
+                                        Icons.arrow_back_ios_new_sharp,
+                                        color: theme.canvasColor,
+                                      ),
                                     ),
                                     Expanded(
                                       child: Text(
@@ -158,8 +160,7 @@ class _OtpVerificationPageState extends State<OtpVerificationPage> {
                                 SizedBox(
                                   width: double.infinity,
                                   child: ElevatedButton(
-                                    onPressed:
-                                        isLoading ? null : _verifyOtp,
+                                    onPressed: isLoading ? null : _verifyOtp,
                                     style: ElevatedButton.styleFrom(
                                       backgroundColor: theme.primaryColor,
                                       padding: const EdgeInsets.symmetric(

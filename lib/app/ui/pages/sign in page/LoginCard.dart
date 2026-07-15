@@ -103,366 +103,396 @@ class _LoginCardState extends State<LoginCard> {
                 padding: const EdgeInsets.all(20),
                 child: SingleChildScrollView(
                   child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                SizedBox(
-                  height: ResponsiveWidget.isMobile(context) ? 90 : 150,
-                  child: Hero(
-                    tag: "logo",
-                    child: ClipRRect(
-                      borderRadius: BorderRadiusGeometry.circular(25),
-                      child: Image.asset(
-                        ImageConstant.logo,
-                        fit: BoxFit.contain,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      SizedBox(
+                        height: ResponsiveWidget.isMobile(context) ? 90 : 150,
+                        child: Hero(
+                          tag: "logo",
+                          child: ClipRRect(
+                            borderRadius: BorderRadiusGeometry.circular(25),
+                            child: Image.asset(
+                              ImageConstant.logo,
+                              fit: BoxFit.contain,
+                            ),
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
-                ),
-                SizedBox(
-                  height: 60,
-                ),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 400),
-                  child: Card(
-                    elevation: 6,
-                    color: theme.cardColor,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 24, vertical: 32),
-                      child: Form(
-                        key: _formKey,
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              'Login',
-                              style: TextStyle(
-                                color: theme.primaryColor,
-                                fontSize: 24,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            const SizedBox(height: 15),
-
-                            // Phone number row
-                            Row(
-                              children: [
-                                Padding(
-                                  padding: const EdgeInsets.only(bottom: 8.0),
-                                  child: Text(
-                                    'Mobile Number',
-                                    style: const TextStyle(
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w500,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            IntlPhoneField(
-                              cursorColor: theme.primaryColor,
-                              controller: _mobileController,
-                              enabled: !isLoading,
-                              keyboardType: TextInputType.phone,
-                              pickerDialogStyle: PickerDialogStyle(
-                                backgroundColor: theme.cardColor,
-                                searchFieldCursorColor: theme.primaryColor,
-                                countryNameStyle:
-                                    TextStyle(color: theme.canvasColor),
-                                countryCodeStyle:
-                                    TextStyle(color: theme.canvasColor),
-                                searchFieldInputDecoration: InputDecoration(
-                                    filled: true,
-                                    fillColor: theme.cardColor,
-                                    hintText:
-                                        'Search by country name and code ..',
-                                    hintStyle: const TextStyle(fontSize: 14),
-                                    // Border properties for search in dropdown
-                                    border: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(6),
-                                      borderSide: BorderSide(
-                                          color: Colors.grey[
-                                              400]!), // Default border color
-                                    ),
-                                    enabledBorder: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(6),
-                                      borderSide: BorderSide(
-                                          color: Colors.grey[
-                                              400]!), // Border color when enabled
-                                    ),
-                                    focusedBorder: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(6),
-                                      borderSide: BorderSide(
-                                          color: theme.primaryColor,
-                                          width:
-                                              2), // Border color when focused
-                                    ),
-                                    prefixIcon: Icon(Icons.search)),
-                              ),
-
-                              decoration: InputDecoration(
-                                filled: true,
-
-                                fillColor: theme.cardColor,
-
-                                hintText: 'Enter mobile number',
-                                hintStyle: const TextStyle(fontSize: 14),
-                                // Border properties
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(6),
-                                  borderSide: BorderSide(
-                                      color: Colors
-                                          .grey[400]!), // Default border color
-                                ),
-                                enabledBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(6),
-                                  borderSide: BorderSide(
-                                      color: Colors.grey[
-                                          400]!), // Border color when enabled
-                                ),
-                                focusedBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(6),
-                                  borderSide: BorderSide(
-                                      color: theme.primaryColor,
-                                      width: 2), // Border color when focused
-                                ),
-                              ),
-                              initialCountryCode: 'IN', // Default to India
-                              validator: (phone) {
-                                if (phone == null || phone.number.isEmpty) {
-                                  return 'Please enter a valid mobile number';
-                                }
-
-// Allow only digits (0-9), no alphabets or special characters
-                                final RegExp digitRegex = RegExp(r'^[0-9]+$');
-                                if (!digitRegex.hasMatch(phone.number)) {
-                                  return 'Mobile number should contain only digits';
-                                }
-
-// Example length validation (10 digits for India)
-                                if (phone.number.length != 10) {
-                                  return 'Mobile number must be 10 digits long';
-                                }
-
-                                return null; // valid number
-                              },
-                              //invalidNumberMessage: 'Invalid Number',
-                              style: const TextStyle(fontSize: 16),
-                              dropdownIconPosition: IconPosition.trailing,
-                              showDropdownIcon: true,
-                            ),
-                            const SizedBox(height: 10),
-                            Row(
-                              children: const [
-                                Padding(
-                                  padding: EdgeInsets.only(bottom: 8.0),
-                                  child: Text(
-                                    'Password',
+                      SizedBox(
+                        height: 60,
+                      ),
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 400),
+                        child: Card(
+                          elevation: 6,
+                          color: theme.cardColor,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 24, vertical: 32),
+                            child: Form(
+                              key: _formKey,
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    'Login',
                                     style: TextStyle(
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w500,
+                                      color: theme.primaryColor,
+                                      fontSize: 24,
+                                      fontWeight: FontWeight.bold,
                                     ),
                                   ),
-                                ),
-                              ],
-                            ),
-                            TextFormField(
-                              controller: _passwordController,
-                              obscureText: _obscurePassword,
-                              enabled: !isLoading,
-                              decoration: InputDecoration(
-                                filled: true,
-                                fillColor: theme.cardColor,
-                                hintText: 'Enter password',
-                                hintStyle: const TextStyle(fontSize: 14),
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(6),
-                                  borderSide:
-                                      BorderSide(color: Colors.grey[400]!),
-                                ),
-                                enabledBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(6),
-                                  borderSide:
-                                      BorderSide(color: Colors.grey[400]!),
-                                ),
-                                focusedBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(6),
-                                  borderSide: BorderSide(
-                                    color: theme.primaryColor,
-                                    width: 2,
-                                  ),
-                                ),
-                                suffixIcon: IconButton(
-                                  onPressed: isLoading
-                                      ? null
-                                      : () {
-                                          setState(() {
-                                            _obscurePassword =
-                                                !_obscurePassword;
-                                          });
-                                        },
-                                  icon: Icon(
-                                    _obscurePassword
-                                        ? Icons.visibility_off
-                                        : Icons.visibility,
-                                  ),
-                                ),
-                              ),
-                              validator: (value) {
-                                if (value == null || value.trim().isEmpty) {
-                                  return 'Please enter password';
-                                }
-                                return null;
-                              },
-                            ),
-                            const SizedBox(height: 20),
+                                  const SizedBox(height: 15),
 
-                            /// Button
-                            SizedBox(
-                              width: double.infinity,
-                              child: ElevatedButton(
-                                onPressed: isLoading ? null : _handleLoginOrOtp,
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: theme.primaryColor,
-                                  padding:
-                                      const EdgeInsets.symmetric(vertical: 14),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(10),
-                                  ),
-                                ),
-                                child: isLoading
-                                    ? const SizedBox(
-                                        height: 22,
-                                        width: 22,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2,
-                                          color: Colors.white,
-                                        ),
-                                      )
-                                    : Text(
-                                        'Login',
-                                        style: TextStyle(
-                                          fontSize: 16,
-                                          fontWeight: FontWeight.bold,
-                                          color: Colors.white,
-                                        ),
-                                      ),
-                              ),
-                            ),
-                            SizedBox(
-                              height: 10,
-                            ),
-                            GestureDetector(
-                              onTap: isLoading
-                                  ? null
-                                  : () {
-                                showCupertinoDialog(
-                                  context: context,
-                                  builder: (context) => CupertinoAlertDialog(
-                                    title: const Text('Register New Account'),
-                                    content: Column(
-                                      children: [
-                                        SizedBox(
-                                          height: 10,
-                                        ),
-                                        Text(
-                                          'Please keep the following documents ready:\n',
-                                          style: TextStyle(
-                                            fontWeight: FontWeight.normal,
-                                            color: theme.canvasColor
-                                                .withOpacity(0.7),
-                                          ),
-                                        ),
-                                        Text(
-                                          '• Aadhaar Card\n'
-                                          '• PAN Card\n'
-                                          '• Bank Passbook/Cheque\n',
-                                          textAlign: TextAlign.left,
-                                          style: TextStyle(
-                                            fontWeight: FontWeight.bold,
-                                            color: theme.primaryColor,
-                                          ),
-                                        ),
-                                        Text(
-                                          'Ensure all images are clear and readable before continuing.',
-                                          style: TextStyle(
-                                            fontWeight: FontWeight.bold,
-                                            color: theme.canvasColor
-                                                .withOpacity(0.6),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                    actions: [
-                                      CupertinoDialogAction(
-                                        onPressed: () => Navigator.pop(context),
+                                  // Phone number row
+                                  Row(
+                                    children: [
+                                      Padding(
+                                        padding:
+                                            const EdgeInsets.only(bottom: 8.0),
                                         child: Text(
-                                          'Cancel',
-                                          style: TextStyle(
-                                              color: theme.canvasColor
-                                                  .withOpacity(0.7)),
-                                        ),
-                                      ),
-                                      CupertinoDialogAction(
-                                        isDefaultAction: true,
-                                        onPressed: () {
-                                          Navigator.pop(context);
-                                          Navigator.pushReplacement(
-                                            context,
-                                            MaterialPageRoute(
-                                              builder: (context) =>
-                                                  RegisterPage(),
-                                            ),
-                                          );
-                                        },
-                                        child: Text(
-                                          'Continue',
-                                          style: TextStyle(
-                                            color: theme.primaryColor,
-                                            fontWeight: FontWeight.bold,
+                                          'Mobile Number',
+                                          style: const TextStyle(
+                                            fontSize: 14,
+                                            fontWeight: FontWeight.w500,
                                           ),
                                         ),
                                       ),
                                     ],
                                   ),
-                                );
-                              },
-                              child: Text.rich(
-                                TextSpan(
-                                  children: [
-                                    TextSpan(
-                                      text: "New user? ",
-                                      style: TextStyle(
-                                        color: theme.canvasColor,
-                                        fontWeight: FontWeight.normal,
-                                        fontSize: 14,
+                                  IntlPhoneField(
+                                    cursorColor: theme.primaryColor,
+                                    controller: _mobileController,
+                                    enabled: !isLoading,
+                                    keyboardType: TextInputType.phone,
+                                    pickerDialogStyle: PickerDialogStyle(
+                                      backgroundColor: theme.cardColor,
+                                      searchFieldCursorColor:
+                                          theme.primaryColor,
+                                      countryNameStyle:
+                                          TextStyle(color: theme.canvasColor),
+                                      countryCodeStyle:
+                                          TextStyle(color: theme.canvasColor),
+                                      searchFieldInputDecoration:
+                                          InputDecoration(
+                                              filled: true,
+                                              fillColor: theme.cardColor,
+                                              hintText:
+                                                  'Search by country name and code ..',
+                                              hintStyle:
+                                                  const TextStyle(fontSize: 14),
+                                              // Border properties for search in dropdown
+                                              border: OutlineInputBorder(
+                                                borderRadius:
+                                                    BorderRadius.circular(6),
+                                                borderSide: BorderSide(
+                                                    color: Colors.grey[
+                                                        400]!), // Default border color
+                                              ),
+                                              enabledBorder: OutlineInputBorder(
+                                                borderRadius:
+                                                    BorderRadius.circular(6),
+                                                borderSide: BorderSide(
+                                                    color: Colors.grey[
+                                                        400]!), // Border color when enabled
+                                              ),
+                                              focusedBorder: OutlineInputBorder(
+                                                borderRadius:
+                                                    BorderRadius.circular(6),
+                                                borderSide: BorderSide(
+                                                    color: theme.primaryColor,
+                                                    width:
+                                                        2), // Border color when focused
+                                              ),
+                                              prefixIcon: Icon(Icons.search)),
+                                    ),
+
+                                    decoration: InputDecoration(
+                                      filled: true,
+
+                                      fillColor: theme.cardColor,
+
+                                      hintText: 'Enter mobile number',
+                                      hintStyle: const TextStyle(fontSize: 14),
+                                      // Border properties
+                                      border: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(6),
+                                        borderSide: BorderSide(
+                                            color: Colors.grey[
+                                                400]!), // Default border color
+                                      ),
+                                      enabledBorder: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(6),
+                                        borderSide: BorderSide(
+                                            color: Colors.grey[
+                                                400]!), // Border color when enabled
+                                      ),
+                                      focusedBorder: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(6),
+                                        borderSide: BorderSide(
+                                            color: theme.primaryColor,
+                                            width:
+                                                2), // Border color when focused
                                       ),
                                     ),
-                                    TextSpan(
-                                      text: 'Register',
-                                      style: TextStyle(
-                                        color: theme.primaryColor,
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 16,
+                                    initialCountryCode:
+                                        'IN', // Default to India
+                                    validator: (phone) {
+                                      if (phone == null ||
+                                          phone.number.isEmpty) {
+                                        return 'Please enter a valid mobile number';
+                                      }
+
+// Allow only digits (0-9), no alphabets or special characters
+                                      final RegExp digitRegex =
+                                          RegExp(r'^[0-9]+$');
+                                      if (!digitRegex.hasMatch(phone.number)) {
+                                        return 'Mobile number should contain only digits';
+                                      }
+
+// Example length validation (10 digits for India)
+                                      if (phone.number.length != 10) {
+                                        return 'Mobile number must be 10 digits long';
+                                      }
+
+                                      return null; // valid number
+                                    },
+                                    //invalidNumberMessage: 'Invalid Number',
+                                    style: const TextStyle(fontSize: 16),
+                                    dropdownIconPosition: IconPosition.trailing,
+                                    dropdownIcon: Icon(
+                                      Icons.arrow_drop_down,
+                                      color: theme.canvasColor,
+                                    ),
+                                    showDropdownIcon: true,
+                                  ),
+                                  const SizedBox(height: 10),
+                                  Row(
+                                    children: const [
+                                      Padding(
+                                        padding: EdgeInsets.only(bottom: 8.0),
+                                        child: Text(
+                                          'Password',
+                                          style: TextStyle(
+                                            fontSize: 14,
+                                            fontWeight: FontWeight.w500,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  TextFormField(
+                                    controller: _passwordController,
+                                    obscureText: _obscurePassword,
+                                    enabled: !isLoading,
+                                    decoration: InputDecoration(
+                                      filled: true,
+                                      fillColor: theme.cardColor,
+                                      hintText: 'Enter password',
+                                      hintStyle: const TextStyle(fontSize: 14),
+                                      border: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(6),
+                                        borderSide: BorderSide(
+                                            color: Colors.grey[400]!),
+                                      ),
+                                      enabledBorder: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(6),
+                                        borderSide: BorderSide(
+                                            color: Colors.grey[400]!),
+                                      ),
+                                      focusedBorder: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(6),
+                                        borderSide: BorderSide(
+                                          color: theme.primaryColor,
+                                          width: 2,
+                                        ),
+                                      ),
+                                      suffixIcon: IconButton(
+                                        onPressed: isLoading
+                                            ? null
+                                            : () {
+                                                setState(() {
+                                                  _obscurePassword =
+                                                      !_obscurePassword;
+                                                });
+                                              },
+                                        icon: Icon(
+                                          _obscurePassword
+                                              ? Icons.visibility_off
+                                              : Icons.visibility,
+                                          color: theme.canvasColor,
+                                        ),
                                       ),
                                     ),
-                                  ],
-                                ),
+                                    validator: (value) {
+                                      if (value == null ||
+                                          value.trim().isEmpty) {
+                                        return 'Please enter password';
+                                      }
+                                      return null;
+                                    },
+                                  ),
+                                  const SizedBox(height: 20),
+
+                                  /// Button
+                                  SizedBox(
+                                    width: double.infinity,
+                                    child: ElevatedButton(
+                                      onPressed:
+                                          isLoading ? null : _handleLoginOrOtp,
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: theme.primaryColor,
+                                        padding: const EdgeInsets.symmetric(
+                                            vertical: 14),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(10),
+                                        ),
+                                      ),
+                                      child: isLoading
+                                          ? const SizedBox(
+                                              height: 22,
+                                              width: 22,
+                                              child: CircularProgressIndicator(
+                                                strokeWidth: 2,
+                                                color: Colors.white,
+                                              ),
+                                            )
+                                          : Text(
+                                              'Login',
+                                              style: TextStyle(
+                                                fontSize: 16,
+                                                fontWeight: FontWeight.bold,
+                                                color: Colors.white,
+                                              ),
+                                            ),
+                                    ),
+                                  ),
+                                  SizedBox(
+                                    height: 10,
+                                  ),
+                                  GestureDetector(
+                                    onTap: isLoading
+                                        ? null
+                                        : () {
+                                            showCupertinoDialog(
+                                              context: context,
+                                              builder: (context) =>
+                                                  CupertinoAlertDialog(
+                                                title: const Text(
+                                                    'Register New Account'),
+                                                content: Column(
+                                                  children: [
+                                                    SizedBox(
+                                                      height: 10,
+                                                    ),
+                                                    Text(
+                                                      'Please keep the following documents ready:\n',
+                                                      style: TextStyle(
+                                                        fontWeight:
+                                                            FontWeight.normal,
+                                                        color: theme.canvasColor
+                                                            .withOpacity(0.7),
+                                                      ),
+                                                    ),
+                                                    Text(
+                                                      '• Aadhaar Card\n'
+                                                      '• PAN Card\n'
+                                                      '• Bank Passbook/Cheque\n',
+                                                      textAlign: TextAlign.left,
+                                                      style: TextStyle(
+                                                        fontWeight:
+                                                            FontWeight.bold,
+                                                        color:
+                                                            theme.primaryColor,
+                                                      ),
+                                                    ),
+                                                    Text(
+                                                      'Ensure all images are clear and readable before continuing.',
+                                                      style: TextStyle(
+                                                        fontWeight:
+                                                            FontWeight.bold,
+                                                        color: theme.canvasColor
+                                                            .withOpacity(0.6),
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                                actions: [
+                                                  CupertinoDialogAction(
+                                                    onPressed: () =>
+                                                        Navigator.pop(context),
+                                                    child: Text(
+                                                      'Cancel',
+                                                      style: TextStyle(
+                                                          color: theme
+                                                              .canvasColor
+                                                              .withOpacity(
+                                                                  0.7)),
+                                                    ),
+                                                  ),
+                                                  CupertinoDialogAction(
+                                                    isDefaultAction: true,
+                                                    onPressed: () {
+                                                      Navigator.pop(context);
+                                                      Navigator.pushReplacement(
+                                                        context,
+                                                        MaterialPageRoute(
+                                                          builder: (context) =>
+                                                              RegisterPage(),
+                                                        ),
+                                                      );
+                                                    },
+                                                    child: Text(
+                                                      'Continue',
+                                                      style: TextStyle(
+                                                        color:
+                                                            theme.primaryColor,
+                                                        fontWeight:
+                                                            FontWeight.bold,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            );
+                                          },
+                                    child: Text.rich(
+                                      TextSpan(
+                                        children: [
+                                          TextSpan(
+                                            text: "New user? ",
+                                            style: TextStyle(
+                                              color: theme.canvasColor,
+                                              fontWeight: FontWeight.normal,
+                                              fontSize: 14,
+                                            ),
+                                          ),
+                                          TextSpan(
+                                            text: 'Register',
+                                            style: TextStyle(
+                                              color: theme.primaryColor,
+                                              fontWeight: FontWeight.bold,
+                                              fontSize: 16,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
-                          ],
+                          ),
                         ),
                       ),
-                    ),
-                  ),
-                ),
-                SizedBox(
-                  height: 60,
-                ),
-              ],
+                      SizedBox(
+                        height: 60,
+                      ),
+                    ],
                   ),
                 ),
               ),

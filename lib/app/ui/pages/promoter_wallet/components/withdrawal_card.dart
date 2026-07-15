@@ -85,7 +85,10 @@ class _WithdrawalCardState extends State<WithdrawalCard> {
           child: InputDecorator(
               decoration: InputDecoration(
                   labelText: label,
-                  prefixIcon: Icon(icon),
+                  prefixIcon: Icon(
+                    icon,
+                    color: theme.canvasColor,
+                  ),
                   border: const OutlineInputBorder()),
               child: Text(value, style: TextStyle(color: theme.canvasColor))));
   String? _validate(String? value) {

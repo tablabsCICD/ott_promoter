@@ -160,7 +160,10 @@ class _TransactionPageState extends State<TransactionPage> {
                 controller: provider.searchController,
                 hintText: 'Search by user name',
                 textInputType: TextInputType.text,
-                prefixIcon: const Icon(Icons.search_sharp),
+                prefixIcon: Icon(
+                  Icons.search_sharp,
+                  color: theme.canvasColor,
+                ),
               ),
               const SizedBox(height: 10),
               provider.isLoadingTransactions

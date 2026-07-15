@@ -10,6 +10,7 @@ import 'package:promoter_ott/app/core/network/document_upload_service.dart';
 import 'package:promoter_ott/app/provider/themeProvider.dart';
 import 'package:promoter_ott/app/provider/ticket_raised_provider.dart';
 import 'package:promoter_ott/app/widgets/custom_textfield.dart';
+import 'package:promoter_ott/app/widgets/custom_toast.dart';
 import 'package:promoter_ott/device/utils/ResponsiveWidget.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -68,6 +69,7 @@ class _HelpSupportPageState extends State<HelpSupportPage> {
 
     final ticketProvider =
         Provider.of<TicketRaisedProvider>(context, listen: false);
+    if (ticketProvider.isSubmitting) return;
 
     final now = DateTime.now();
     final formattedDate = DateFormat('dd/MM/yyyy hh:mm a').format(now);
@@ -81,13 +83,28 @@ class _HelpSupportPageState extends State<HelpSupportPage> {
       'date': formattedDate,
     };
 
-    await ticketProvider.addTicket(
+    final result = await ticketProvider.addTicket(
       description: _queryController.text,
       feedback: _queryController.text,
       image: _selectedImageUrl,
     );
 
+    if (!mounted) return;
+    if (!result.created) {
+      CustomToast.show(context, result.message, isSuccess: false);
+      return;
+    }
+
     await _saveQueryLocally(newQuery);
+    if (!mounted) return;
+    CustomToast.show(context, result.message, isSuccess: true);
+    if (!result.listRefreshed) {
+      CustomToast.show(
+        context,
+        'Ticket created, but the ticket list could not be refreshed.',
+        isSuccess: false,
+      );
+    }
   }
 
   Future<void> _pickImage() async {
@@ -158,6 +175,7 @@ class _HelpSupportPageState extends State<HelpSupportPage> {
   @override
   Widget build(BuildContext context) {
     final theme = Provider.of<ThemeProvider>(context).getTheme;
+    final ticketProvider = context.watch<TicketRaisedProvider>();
 
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
@@ -238,7 +256,9 @@ class _HelpSupportPageState extends State<HelpSupportPage> {
                       ),
                 const SizedBox(height: 10),
                 ElevatedButton(
-                  onPressed: _isUploading ? null : () => _submitQuery(context),
+                  onPressed: _isUploading || ticketProvider.isSubmitting
+                      ? null
+                      : () => _submitQuery(context),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: theme.primaryColor,
                     foregroundColor: Colors.white,
@@ -247,7 +267,16 @@ class _HelpSupportPageState extends State<HelpSupportPage> {
                     textStyle: const TextStyle(
                         fontSize: 18, fontWeight: FontWeight.bold),
                   ),
-                  child: const Text('Submit'),
+                  child: ticketProvider.isSubmitting
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Text('Submit'),
                 ),
                 const SizedBox(height: 20),
                 Expanded(

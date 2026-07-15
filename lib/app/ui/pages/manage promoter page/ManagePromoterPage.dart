@@ -219,7 +219,10 @@ class _ManagePromoterPageState extends State<ManagePromoterPage> {
               controller: searchController,
               hintText: 'Search by name, email, mobile...',
               textInputType: TextInputType.text,
-              prefixIcon: const Icon(Icons.search),
+              prefixIcon: Icon(
+                Icons.search,
+                color: theme.canvasColor,
+              ),
               isValidator: false,
             ),
             if (level != 'District')
@@ -378,8 +381,7 @@ class _ManagePromoterPageState extends State<ManagePromoterPage> {
   int _countByLevel(List<PromoterObject> promoters, String level) {
     return promoters
         .where((promoter) =>
-            (promoter.level ?? '').trim().toLowerCase() ==
-            level.toLowerCase())
+            (promoter.level ?? '').trim().toLowerCase() == level.toLowerCase())
         .length;
   }
 

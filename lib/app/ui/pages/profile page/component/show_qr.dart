@@ -1,12 +1,10 @@
 // ignore_for_file: deprecated_member_use
 
-import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:promoter_ott/app/core/constant/image_constant.dart';
 import 'package:promoter_ott/app/widgets/custom_toast.dart';
 import 'package:promoter_ott/data/models/entity/user.dart';
@@ -16,28 +14,46 @@ import 'package:share_plus/share_plus.dart';
 
 class ShowReferralQr {
   static final GlobalKey _qrKey = GlobalKey();
+  static bool _isSharing = false;
 
-  static Future<void> _downloadQr(BuildContext context) async {
+  static Future<void> _shareQr(
+      BuildContext context, String referralCode) async {
+    if (_isSharing) return;
+    _isSharing = true;
     try {
-      RenderRepaintBoundary boundary =
-          _qrKey.currentContext!.findRenderObject() as RenderRepaintBoundary;
+      final renderObject = _qrKey.currentContext?.findRenderObject();
+      if (renderObject is! RenderRepaintBoundary) {
+        throw StateError('QR image is not ready');
+      }
 
-      ui.Image image = await boundary.toImage(pixelRatio: 3);
-      ByteData? byteData =
+      final ui.Image image = await renderObject.toImage(pixelRatio: 3);
+      final ByteData? byteData =
           await image.toByteData(format: ui.ImageByteFormat.png);
+      image.dispose();
+      if (byteData == null) throw StateError('Unable to create QR image');
 
-      Uint8List pngBytes = byteData!.buffer.asUint8List();
+      final Uint8List pngBytes = byteData.buffer.asUint8List();
+      final qrFile = XFile.fromData(
+        pngBytes,
+        mimeType: 'image/png',
+        name: 'filmytell_referral_qr.png',
+      );
 
-      final dir = await getTemporaryDirectory();
-      final file = File('${dir.path}/referral_qr.png');
-      await file.writeAsBytes(pngBytes);
-
-      CustomToast.show(context, "QR downloaded successfully");
-
-      /// Optional: open share sheet after download
-      await Share.shareXFiles([XFile(file.path)]);
+      await Share.shareXFiles(
+        [qrFile],
+        text: '*Filmytell* - Stream. Discover. Enjoy.\n\n'
+            '*Referral Code:* $referralCode',
+        subject: 'Filmytell referral QR',
+        fileNameOverrides: const ['filmytell_referral_qr.png'],
+      );
     } catch (e) {
-      CustomToast.show(context, "Failed to download QR");
+      CustomToast.show(
+        context,
+        "Unable to share QR. Please try again.",
+        isSuccess: false,
+      );
+    } finally {
+      _isSharing = false;
     }
   }
 
@@ -45,8 +61,7 @@ class ShowReferralQr {
     final theme = Theme.of(context);
 
     final referralCode = user?.refferCode ?? "NA";
-    final qrData =
-        "http://ec2-13-201-5-93.ap-south-1.compute.amazonaws.com:8080/ottAdmin/#/splash?ref=$referralCode";
+    final qrData = "https://filmytell.com/ottAdmin/#/splash?ref=$referralCode";
 
     showDialog(
       context: context,
@@ -93,10 +108,38 @@ class ShowReferralQr {
                 ),
                 child: RepaintBoundary(
                   key: _qrKey,
-                  child: QrImageView(
-                    data: qrData,
-                    version: QrVersions.auto,
-                    size: 250,
+                  child: Container(
+                    color: Colors.white,
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Text(
+                          'Filmytell',
+                          style: TextStyle(
+                            color: Colors.black,
+                            fontSize: 22,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        QrImageView(
+                          data: qrData,
+                          version: QrVersions.auto,
+                          size: 220,
+                          backgroundColor: Colors.white,
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Referral Code: $referralCode',
+                          style: const TextStyle(
+                            color: Colors.black,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -121,10 +164,7 @@ class ShowReferralQr {
                     Clipboard.setData(ClipboardData(text: referralCode));
                     CustomToast.show(context, "Refer code copied");
 
-                    Share.share(
-                      '*Filmytell* – Stream. Discover. Enjoy.\n\n'
-                      '*Referral Code:* $referralCode',
-                    );
+                    await _shareQr(context, referralCode);
                   },
                   child: Column(children: [
                     Icon(Icons.share,
@@ -137,7 +177,7 @@ class ShowReferralQr {
                 ),
                 const SizedBox(width: 20),
                 GestureDetector(
-                  onTap: () => _downloadQr(context),
+                  onTap: () => _shareQr(context, referralCode),
                   child: Column(children: [
                     Icon(Icons.download,
                         color: theme.canvasColor.withOpacity(0.8)),

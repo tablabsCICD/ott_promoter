@@ -18,6 +18,18 @@ class ApiConstant {
       "${baseUrl}api/Promoters/getByUserId?userId=$id";
   static String getPromoterByPromoterId(id) =>
       "${baseUrl}api/Promoters/getById?id=$id";
+  static String promoterAndroidVersionControl =
+      "${baseUrl}api/promoterAndroidVersionControl";
+  static String latestPromoterAndroidVersionControl =
+      "${baseUrl}api/GetLatestPromoterAndroidVersionControl";
+  static String promoterAndroidVersionControlList(int page, int size) =>
+      "${baseUrl}api/promoterAndroidVersionControl?page=$page&size=$size";
+  static String promoterIosVersionControl =
+      "${baseUrl}api/promoterIosVersionControl";
+  static String latestPromoterIosVersionControl =
+      "${baseUrl}api/GetLatestPromoterIosVersionControl";
+  static String promoterIosVersionControlList(int page, int size) =>
+      "${baseUrl}api/promoterIosVersionControl?page=$page&size=$size";
   static String latestAccessControlByPromoterLevel(String promoterLevel) =>
       "${baseUrl}AccessControl/latestByPromoterLevel?promoterLevel=${Uri.encodeQueryComponent(promoterLevel)}";
   static String activePromoterPercentageByLevel(String promoterLevel) =>
@@ -41,6 +53,26 @@ class ApiConstant {
   //     '${baseUrl}api/promotersLineCharts/promoterCountChart?promoterId=$id&isYear=$isYear&isMonth=$isMonth&isWeek=$isWeek';
   static String getSettlementsByUserId(id) =>
       '${baseUrl}api/settelment/user/$id';
+  static String getPromoterSettlementList({
+    required int promoterId,
+    required String promoterLevel,
+    required int page,
+    required int size,
+  }) =>
+      Uri.parse('${baseUrl}ott/api/settlements/promoter/$promoterId')
+          .replace(queryParameters: {
+        'level': promoterLevel,
+        'page': '$page',
+        'size': '$size',
+      }).toString();
+  static String getLegacySettlementsByPromoter({
+    required int userId,
+    required int promoterId,
+    required String promoterLevel,
+    required int page,
+    required int size,
+  }) =>
+      '${baseUrl}api/settelment/user/$userId?promoterId=$promoterId&promoterLevel=${Uri.encodeQueryComponent(promoterLevel)}&page=$page&size=$size';
 
 //add promoter
   static String savePromoter = '${baseUrl}api/savePromoters';
@@ -238,6 +270,18 @@ class ApiConstant {
   static String updateTicketStatus(ticketId) =>
       '${baseUrl}api/TicketRaised/update/$ticketId';
   static String addTicket = '${baseUrl}api/TicketRaised/add';
+  static String legalDocumentUrls = '${baseUrl}api/legal/document-urls';
+  static String getUserPushNotifications({
+    required int userId,
+    required int pageNo,
+    required int pageSize,
+  }) =>
+      Uri.parse('${baseUrl}api/notifications/user/$userId/push')
+          .replace(queryParameters: {
+            'pageNo': '$pageNo',
+            'pageSize': '$pageSize',
+          })
+          .toString();
 
   // static String savePromoter = '${baseUrl}user/RegisterUser';
   // static String editPromoterById = "${baseUrl}user/updateUserBy/%7Bid%7D";

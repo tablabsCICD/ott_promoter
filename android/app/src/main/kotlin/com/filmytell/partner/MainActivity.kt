@@ -1,4 +1,4 @@
-package com.example.promoter_ott
+package com.filmytell.partner
 
 import io.flutter.embedding.android.FlutterActivity
 

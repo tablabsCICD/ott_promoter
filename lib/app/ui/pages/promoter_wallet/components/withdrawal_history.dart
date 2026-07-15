@@ -35,8 +35,11 @@ class WithdrawalHistorySection extends StatelessWidget {
                 width: 230,
                 child: TextField(
                     onChanged: onSearch,
-                    decoration: const InputDecoration(
-                        prefixIcon: Icon(Icons.search),
+                    decoration: InputDecoration(
+                        prefixIcon: Icon(
+                          Icons.search,
+                          color: theme.canvasColor,
+                        ),
                         hintText: 'Search bank account',
                         isDense: true,
                         border: OutlineInputBorder()))),

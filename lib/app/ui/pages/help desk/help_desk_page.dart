@@ -63,7 +63,20 @@ class _HelpDeskPageState extends State<HelpDeskPage> {
             return const Center(child: CircularProgressIndicator());
           }
           if (provider.error != null) {
-            return Center(child: Text("Something went wrong"));
+            return Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text('The ticket list could not be refreshed.'),
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    onPressed: _fetchTickets,
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('Retry'),
+                  ),
+                ],
+              ),
+            );
           }
 
           final tickets = _searchResults(provider.tickets);
@@ -116,7 +129,10 @@ class _HelpDeskPageState extends State<HelpDeskPage> {
                   width: double.infinity,
                   child: CustomTextField(
                     textInputType: TextInputType.text,
-                    prefixIcon: Icon(Icons.search),
+                    prefixIcon: Icon(
+                      Icons.search,
+                      color: selectedThemeData.canvasColor,
+                    ),
                     hintText: "Search queries...",
                     controller: _searchController,
                     onValueChange: (_) => setState(() {}),
