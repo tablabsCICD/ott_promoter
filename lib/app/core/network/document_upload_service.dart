@@ -5,9 +5,8 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:promoter_ott/app/core/constant/api_constant.dart';
-import 'package:promoter_ott/app/core/constant/prefrense_constant.dart';
+import 'package:promoter_ott/app/core/storage/storage_service.dart';
 import 'package:promoter_ott/app/widgets/show_toast.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 Future<String?> uploadDocument(File file) {
   return DocumentUploadService.uploadDocument(file);
@@ -52,8 +51,7 @@ class DocumentUploadService {
 
   static Future<http.MultipartRequest?> _baseRequest() async {
     lastError = null;
-    final prefs = await SharedPreferences.getInstance();
-    final token = prefs.getString(SharedPreferencesConstant.token);
+    final token = await StorageService.instance.auth.getAccessToken();
     if (token == null || token.isEmpty) {
       return _fail('Session expired. Please login again.');
     }

@@ -1,18 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:promoter_ott/data/themes/custom_theme.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:promoter_ott/app/core/storage/preferences_service.dart';
 
 class ThemeProvider extends ChangeNotifier {
   late ThemeData _selectedTheme;
-  late SharedPreferences _prefs;
+  final PreferencesService _preferences;
 
-  ThemeProvider({bool isDark = false}) {
+  ThemeProvider({required PreferencesService preferences, bool isDark = false})
+      : _preferences = preferences {
     _selectedTheme = isDark ? AppTheme.darkTheme : AppTheme.lightTheme;
-    _initPrefs();
-  }
-
-  Future<void> _initPrefs() async {
-    _prefs = await SharedPreferences.getInstance();
   }
 
   ThemeData get getTheme => _selectedTheme;
@@ -21,7 +17,7 @@ class ThemeProvider extends ChangeNotifier {
 
   Future<void> toggleTheme() async {
     _selectedTheme = isDark ? AppTheme.lightTheme : AppTheme.darkTheme;
-    await _prefs.setBool("isDark", isDark);
+    await _preferences.setThemeMode(isDark ? 'dark' : 'light');
     notifyListeners();
   }
 }

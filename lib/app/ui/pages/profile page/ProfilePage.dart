@@ -6,6 +6,7 @@ import 'package:promoter_ott/app/config/routes/routes.dart';
 import 'package:promoter_ott/app/core/constant/app_constant.dart';
 import 'package:promoter_ott/app/core/constant/image_constant.dart';
 import 'package:promoter_ott/app/core/network/legal_document_service.dart';
+import 'package:promoter_ott/app/core/storage/storage_service.dart';
 import 'package:promoter_ott/app/provider/PromoterProvider.dart';
 import 'package:promoter_ott/app/provider/access_control_provider.dart';
 import 'package:promoter_ott/app/provider/themeProvider.dart';
@@ -23,7 +24,6 @@ import 'package:promoter_ott/device/utils/ResponsiveWidget.dart';
 import 'package:share_plus/share_plus.dart';
 
 import 'package:provider/provider.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class ProfilePage extends StatefulWidget {
@@ -452,9 +452,9 @@ class _ProfilePageState extends State<ProfilePage> {
             onPressed: () async {
               Navigator.pop(context);
 
-              final prefs = await SharedPreferences.getInstance();
-              await prefs.remove('isLoggedIn');
+              await StorageService.instance.auth.clearSession();
 
+              if (!context.mounted) return;
               Navigator.pushReplacementNamed(context, AppRoutes.login);
             },
           ),

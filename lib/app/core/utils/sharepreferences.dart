@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:promoter_ott/data/models/entity/promoter.dart';
+import 'package:promoter_ott/app/core/storage/storage_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../data/models/entity/user.dart';
@@ -78,9 +79,7 @@ class LocalSharePreferences {
   }
 
   Future<bool> logOut() async {
-    SharedPreferences prefs = await SharedPreferences.getInstance();
-    prefs.clear();
-    setBool(SharedPreferencesConstant.isLogin, false);
+    await StorageService.instance.auth.clearSession();
     return true;
   }
 }

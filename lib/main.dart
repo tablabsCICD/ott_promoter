@@ -21,20 +21,20 @@ import 'package:promoter_ott/app/provider/user_provider.dart';
 import 'package:promoter_ott/app/provider/promoter_wallet_provider.dart';
 import 'package:promoter_ott/app/ui/pages/sign%20in%20page/SplashScreen.dart';
 import 'package:provider/provider.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:promoter_ott/app/core/storage/storage_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Initialize SharedPreferences
-  final prefs = await SharedPreferences.getInstance();
+  await StorageService.instance.initialize();
+  final preferences = StorageService.instance.preferences;
 
   // Check theme preference
-  final themeBool = prefs.getBool("isDark") ?? false;
+  final themeBool = await preferences.getThemeMode() == 'dark';
 
   // Check if user is logged in
-  final isLoggedIn = (prefs.getBool("isLoggedIn") ?? false) ||
-      (prefs.getBool("isLogin") ?? false);
+  final isLoggedIn = await preferences.isLoggedIn() &&
+      (await StorageService.instance.auth.getAccessToken()) != null;
 
   // Initialize Firebase
 
@@ -42,7 +42,10 @@ Future<void> main() async {
     MultiProvider(
       providers: [
         ChangeNotifierProvider(
-          create: (_) => ThemeProvider(isDark: themeBool),
+          create: (_) => ThemeProvider(
+            preferences: preferences,
+            isDark: themeBool,
+          ),
         ),
         ChangeNotifierProvider(
           create: (context) => PromoterProvider(PromoterLevel.National),

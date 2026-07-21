@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:io' as io;
 import 'dart:typed_data';
 
@@ -7,13 +6,13 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:promoter_ott/app/core/network/document_upload_service.dart';
+import 'package:promoter_ott/app/core/storage/storage_service.dart';
 import 'package:promoter_ott/app/provider/themeProvider.dart';
 import 'package:promoter_ott/app/provider/ticket_raised_provider.dart';
 import 'package:promoter_ott/app/widgets/custom_textfield.dart';
 import 'package:promoter_ott/app/widgets/custom_toast.dart';
 import 'package:promoter_ott/device/utils/ResponsiveWidget.dart';
 import 'package:provider/provider.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 class HelpSupportPage extends StatefulWidget {
   const HelpSupportPage({super.key});
@@ -37,15 +36,11 @@ class _HelpSupportPageState extends State<HelpSupportPage> {
   }
 
   Future<void> _loadQueryHistory() async {
-    final prefs = await SharedPreferences.getInstance();
-    final historyString = prefs.getString('query_history');
-    if (historyString != null) {
-      if (!mounted) return;
-      setState(() {
-        _queryHistory =
-            List<Map<String, dynamic>>.from(json.decode(historyString));
-      });
-    }
+    final storage = StorageService.instance;
+    final history =
+        await storage.searchHistory.getHistory(storage.currentUserNamespace());
+    if (!mounted) return;
+    setState(() => _queryHistory = history);
   }
 
   Future<void> _saveQueryLocally(Map<String, dynamic> newQuery) async {
@@ -53,8 +48,11 @@ class _HelpSupportPageState extends State<HelpSupportPage> {
     setState(() {
       _queryHistory.insert(0, newQuery);
     });
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('query_history', json.encode(_queryHistory));
+    final storage = StorageService.instance;
+    await storage.searchHistory.replaceHistory(
+      storage.currentUserNamespace(),
+      _queryHistory,
+    );
     _queryController.clear();
     if (!mounted) return;
     setState(() {
@@ -162,8 +160,11 @@ class _HelpSupportPageState extends State<HelpSupportPage> {
     setState(() {
       _queryHistory.removeAt(index);
     });
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('query_history', json.encode(_queryHistory));
+    final storage = StorageService.instance;
+    await storage.searchHistory.replaceHistory(
+      storage.currentUserNamespace(),
+      _queryHistory,
+    );
   }
 
   @override

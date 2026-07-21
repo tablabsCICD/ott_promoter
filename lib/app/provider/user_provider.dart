@@ -22,6 +22,8 @@ import '../../data/models/response/addUserResponse.dart';
 import '../../data/models/entity/user.dart';
 import '../core/constant/api_constant.dart';
 import '../core/network/api_helper.dart';
+import '../core/storage/storage_service.dart';
+import '../core/storage/persistence_sanitizer.dart';
 import '../core/utils/sharepreferences.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -230,7 +232,6 @@ class UserProvider extends ChangeNotifier {
             localSharePreferences.setString(
                 SharedPreferencesConstant.currentUser,
                 jsonEncode(updateUserResponse.data!.user));
-            log("after SEtData ${await localSharePreferences.getString(SharedPreferencesConstant.currentUser)}");
             notifyListeners();
             return {
               'success': true,
@@ -441,9 +442,6 @@ class UserProvider extends ChangeNotifier {
       if (response.statusCode == 200) {
         final Map<String, dynamic> responseBody = json.decode(response.body);
         final getUserResponse = GetUserResponse.fromJson(responseBody);
-        log('response===${responseBody}');
-
-        log('getuserresponse ${getUserResponse.data}');
 
         final user = getUserResponse.data?.user;
 
@@ -630,32 +628,25 @@ class UserProvider extends ChangeNotifier {
         }
 
         userObject = user;
-        final activeDevice =
-            responseData['activeDevice'] is Map<String, dynamic>
-                ? responseData['activeDevice'] as Map<String, dynamic>
-                : requestData;
+        final refreshToken = responseData['refreshToken']?.toString();
+        await StorageService.instance.auth.setSession(
+          accessToken: token,
+          refreshToken: refreshToken,
+          sessionId: sessionId,
+        );
 
-        final encodedUser = jsonEncode(userMap);
-        final encodedActiveDevice = jsonEncode(activeDevice);
-        final authSession = jsonEncode({
-          "token": token,
-          "sessionId": sessionId,
-          "user": userMap,
-          "activeDevice": activeDevice,
-          "isLoggedIn": true,
-        });
+        // Old APIs occasionally include credential fields in the user object.
+        // They are never persisted by the new write path.
+        final persistedUser = PersistenceSanitizer.userRecord(userMap);
+        final safeEncodedUser = jsonEncode(persistedUser);
 
         await Future.wait([
-          prefs.setString(SharedPreferencesConstant.token, token),
-          prefs.setString(SharedPreferencesConstant.sessionId, sessionId),
-          prefs.setString(SharedPreferencesConstant.currentUser, encodedUser),
           prefs.setString(
-            SharedPreferencesConstant.activeDevice,
-            encodedActiveDevice,
+            SharedPreferencesConstant.currentUser,
+            safeEncodedUser,
           ),
           prefs.setBool(SharedPreferencesConstant.isLogin, true),
           prefs.setBool('isLoggedIn', true),
-          prefs.setString(SharedPreferencesConstant.authSession, authSession),
         ]);
 
         if (userId != null && userId > 0) {
