@@ -17,7 +17,12 @@ class DocumentUploadService {
   static String? lastError;
 
   static Future<String?> uploadDocument(File file) async {
-    if (!file.existsSync()) {
+    if (kIsWeb) {
+      return _fail(
+        'Browser uploads must use file bytes instead of a filesystem path.',
+      );
+    }
+    if (!file.existsSync() || file.lengthSync() == 0) {
       return _fail('Invalid file selected.');
     }
 
@@ -72,9 +77,19 @@ class DocumentUploadService {
         'Document upload response (${streamedResponse.statusCode}): $responseBody',
       );
 
-      final fileUrl = _extractFileUrl(decoded);
+      if (streamedResponse.statusCode == 401) {
+        return _fail('Session expired. Please login again.');
+      }
+      if (streamedResponse.statusCode == 413) {
+        return _fail('The selected file is too large.');
+      }
+      if (streamedResponse.statusCode == 415) {
+        return _fail('Unsupported document type.');
+      }
+
       if (_isSuccessStatus(streamedResponse.statusCode) &&
-          (decoded['success'] == true || fileUrl != null)) {
+          decoded['success'] == true) {
+        final fileUrl = _extractFileUrl(decoded);
         if (fileUrl != null) return fileUrl;
         return _fail('File uploaded but URL was missing from response.');
       }
@@ -88,6 +103,10 @@ class DocumentUploadService {
     } on SocketException {
       return _fail(
         'No internet connection. Please check your network and try again.',
+      );
+    } on http.ClientException {
+      return _fail(
+        'Network error. Please check your connection and try again.',
       );
     } catch (error) {
       return _fail('File upload failed: $error');
@@ -107,6 +126,12 @@ class DocumentUploadService {
       statusCode >= 200 && statusCode < 300;
 
   static String? _extractFileUrl(Map<String, dynamic> body) {
+    final data = body['data'];
+    if (data is Map) {
+      final exactUrl = data['fileUrl']?.toString().trim() ?? '';
+      if (exactUrl.isNotEmpty) return _normalizeUrl(exactUrl);
+    }
+
     const urlKeys = {
       'fileUrl',
       'url',

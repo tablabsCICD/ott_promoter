@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
 import 'package:promoter_ott/app/core/constant/app_constant.dart';
 import 'package:promoter_ott/app/core/network/document_upload_service.dart';
+import 'package:promoter_ott/app/core/utils/title_case_text_formatter.dart';
 import 'package:promoter_ott/app/widgets/show_toast.dart';
 import 'package:promoter_ott/data/models/entity/promoter.dart';
 import 'package:promoter_ott/data/models/response/currentPromoterResponse.dart';
@@ -25,6 +26,8 @@ import '../core/utils/sharepreferences.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class UserProvider extends ChangeNotifier {
+  bool _isUpdatingProfile = false;
+  bool get isUpdatingProfile => _isUpdatingProfile;
   TextEditingController firstNameController = TextEditingController();
   TextEditingController lastNameController = TextEditingController();
   TextEditingController emailController = TextEditingController();
@@ -186,20 +189,30 @@ class UserProvider extends ChangeNotifier {
 
   // Update user data
   Future<Map<String, Object>> updateUser() async {
-    User? user = await LocalSharePreferences.localSharePreferences.getUser();
-    String apiUrl = ApiConstant.editUserById;
-    ApiHelper apiHelper = ApiHelper();
-    Map<String, dynamic> data = {
-      "emailId": emailController.text,
-      "firstName": firstNameController.text,
-      "id": user!.id,
-      "lastName": lastNameController.text,
-      "mobileNumber": mobileController.text,
-      "profilePhoto": profileController.text
-    };
-    log("Updating user with data : == : $data");
-
+    if (_isUpdatingProfile) {
+      return {
+        'success': false,
+        'message': 'Profile update is already in progress.'
+      };
+    }
+    if (validateProfileUpdate().isNotEmpty) {
+      return {
+        'success': false,
+        'message': 'Please complete all required fields.'
+      };
+    }
+    _isUpdatingProfile = true;
+    notifyListeners();
     try {
+      User? user = await LocalSharePreferences.localSharePreferences.getUser();
+      if (user?.id == null) {
+        return {'success': false, 'message': 'User details are unavailable.'};
+      }
+      String apiUrl = ApiConstant.editUserById;
+      ApiHelper apiHelper = ApiHelper();
+      final data = buildProfileUpdatePayload(user!.id!);
+      log("Updating user with data : == : $data");
+
       var response = await apiHelper.putApiWithBody(apiUrl, data);
       if (response.statusCode == 200) {
         Map<String, dynamic> responseBody = json.decode(response.body);
@@ -256,7 +269,48 @@ class UserProvider extends ChangeNotifier {
         'success': false,
         'message': 'An error occurred while update user: $error'
       };
+    } finally {
+      _isUpdatingProfile = false;
+      notifyListeners();
     }
+  }
+
+  Map<String, String> validateProfileUpdate() {
+    final errors = <String, String>{};
+    final firstName = firstNameController.text.trim();
+    final lastName = lastNameController.text.trim();
+    final email = emailController.text.trim();
+    final mobile = mobileController.text.trim();
+    if (firstName.isEmpty) errors['firstName'] = 'First name is required';
+    if (lastName.isEmpty) errors['lastName'] = 'Last name is required';
+    if (email.isEmpty) {
+      errors['email'] = 'Email is required';
+    } else if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
+      errors['email'] = 'Invalid email address';
+    }
+    if (mobile.isEmpty) {
+      errors['mobile'] = 'Phone number is required';
+    } else if (!RegExp(r'^\d{10}$').hasMatch(mobile)) {
+      errors['mobile'] = 'Enter a valid 10-digit mobile number';
+    }
+    return errors;
+  }
+
+  Map<String, dynamic> buildProfileUpdatePayload(int userId) => {
+        "emailId": emailController.text.trim(),
+        "firstName": titleCaseText(firstNameController.text.trim()),
+        "id": userId,
+        "lastName": titleCaseText(lastNameController.text.trim()),
+        "mobileNumber": mobileController.text.trim(),
+        "profilePhoto": profileController.text.trim(),
+      };
+
+  void loadProfileControllersFromUser(User user) {
+    if (user.firstName != null) firstNameController.text = user.firstName!;
+    if (user.lastName != null) lastNameController.text = user.lastName!;
+    if (user.emailId != null) emailController.text = user.emailId!;
+    if (user.mobileNumber != null) mobileController.text = user.mobileNumber!;
+    if (user.profilePhoto != null) profileController.text = user.profilePhoto!;
   }
 
   // Delete a user
@@ -297,6 +351,7 @@ class UserProvider extends ChangeNotifier {
           if (addUserResponse.data != null &&
               addUserResponse.data!.user != null) {
             userObject = addUserResponse.data!.user!;
+            loadProfileControllersFromUser(userObject);
             notifyListeners();
           } else {
             debugPrint("empty data: ${addUserResponse.message}");

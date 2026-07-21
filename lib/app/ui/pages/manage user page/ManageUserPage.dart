@@ -464,6 +464,7 @@ class _UserDetailsPageState extends State<UserDetailsPage> {
       appBar: AppBar(
         backgroundColor: theme.scaffoldBackgroundColor,
         elevation: 0,
+        leading: BackButton(color: theme.canvasColor),
         title: Text(_fullName),
         actions: [
           IconButton(
@@ -795,9 +796,7 @@ class _UserDetailsPageState extends State<UserDetailsPage> {
             DropdownMenuItem(value: 'All', child: Text('All')),
             DropdownMenuItem(value: 'Movie', child: Text('Movie')),
             DropdownMenuItem(value: 'Series', child: Text('Series')),
-            DropdownMenuItem(value: 'Short', child: Text('Short')),
-            DropdownMenuItem(value: 'Music', child: Text('Music')),
-            DropdownMenuItem(value: 'Content', child: Text('Content')),
+            DropdownMenuItem(value: 'Mini Series', child: Text('Mini Series')),
           ],
           onChanged: (value) {
             if (value == null) return;

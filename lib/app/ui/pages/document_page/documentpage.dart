@@ -1,76 +1,71 @@
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:open_file/open_file.dart';
 import 'package:promoter_ott/app/core/constant/image_constant.dart';
 import 'package:promoter_ott/app/core/network/document_upload_service.dart';
+import 'package:promoter_ott/app/core/network/promoter_document_service.dart';
 import 'package:promoter_ott/app/provider/themeProvider.dart';
+import 'package:promoter_ott/app/widgets/custom_toast.dart';
 import 'package:promoter_ott/device/utils/ResponsiveWidget.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class DocumentsPage extends StatefulWidget {
+  const DocumentsPage({super.key});
+
   @override
-  _DocumentsPageState createState() => _DocumentsPageState();
+  State<DocumentsPage> createState() => _DocumentsPageState();
 }
 
 class _DocumentsPageState extends State<DocumentsPage> {
+  final PromoterDocumentService _promoterDocumentService =
+      PromoterDocumentService();
+  bool _isLoadingDocuments = true;
+  String? _pageError;
+
   Map<String, Map<String, dynamic>> uploadedDocuments = {
-    'Business Registration Certificate': {
-      'file': null,
-      'description': 'Proof of business entity (LLC, Pvt Ltd, Corporation)',
-      'fileName': '',
-      'fileSize': '',
-      'fileUrl': '',
-      'isUploading': false,
-    },
-    'Aadhar Card': {
-      'file': null,
-      'description': 'Government-issued identity proof for Indian citizens.',
-      'fileName': '',
-      'fileSize': '',
-      'fileUrl': '',
-      'isUploading': false,
-    },
-    'PAN Card': {
-      'file': null,
-      'description':
-          'Permanent Account Number (PAN) card used for tax identification.',
-      'fileName': '',
-      'fileSize': '',
-      'fileUrl': '',
-      'isUploading': false,
-    },
-    'Tax Identification Number (TIN) or GST Certificate': {
-      'file': null,
-      'description':
-          'Goods and Services Tax (GST) registration document for businesses.',
-      'fileName': '',
-      'fileSize': '',
-      'fileUrl': '',
-      'isUploading': false,
-    },
-    'Bank Details': {
-      'file': null,
-      'description':
-          'Bank account verification document such as a canceled cheque or bank statement.',
-      'fileName': '',
-      'fileSize': '',
-      'fileUrl': '',
-      'isUploading': false,
-    },
-    'Copyright Ownership Proof': {
-      'file': null,
-      'description':
-          'Documents proving ownership or rights to distribute content',
-      'fileName': '',
-      'fileSize': '',
-      'fileUrl': '',
-      'isUploading': false,
-    },
     'Address Proof': {
+      'field': 'addressProof',
       'file': null,
-      'description':
-          'Utility bills, rental agreements, or official business documents',
+      'description': 'Utility bill, rental agreement, or official address proof.',
+      'fileName': '',
+      'fileSize': '',
+      'fileUrl': '',
+      'isUploading': false,
+    },
+    'Identity Proof': {
+      'field': 'identityProof',
+      'file': null,
+      'description': 'Government-issued identity document.',
+      'fileName': '',
+      'fileSize': '',
+      'fileUrl': '',
+      'isUploading': false,
+    },
+    'Bank Proof': {
+      'field': 'bankProof',
+      'file': null,
+      'description': 'Bank account verification document or statement.',
+      'fileName': '',
+      'fileSize': '',
+      'fileUrl': '',
+      'isUploading': false,
+    },
+    'Blank/Canceled Cheque': {
+      'field': 'blankCheck',
+      'file': null,
+      'description': 'Blank or canceled cheque for bank verification.',
+      'fileName': '',
+      'fileSize': '',
+      'fileUrl': '',
+      'isUploading': false,
+    },
+    'Profile Photo': {
+      'field': 'profilePhoto',
+      'file': null,
+      'description': 'Current promoter profile photograph.',
       'fileName': '',
       'fileSize': '',
       'fileUrl': '',
@@ -78,46 +73,217 @@ class _DocumentsPageState extends State<DocumentsPage> {
     },
   };
 
-  Future<void> pickDocument(String docType) async {
-    FilePickerResult? result = await FilePicker.platform.pickFiles(
-      type: FileType.custom,
-      allowedExtensions: ['pdf'],
-    );
-    if (result != null) {
-      final file = File(result.files.single.path!);
+  @override
+  void initState() {
+    super.initState();
+    _loadPromoterDocuments();
+  }
+
+  Future<void> _loadPromoterDocuments() async {
+    if (mounted) {
       setState(() {
-        uploadedDocuments[docType]!['isUploading'] = true;
+        _isLoadingDocuments = true;
+        _pageError = null;
       });
-      final uploadedUrl = await uploadDocument(file);
+    }
+    try {
+      final promoter =
+          await _promoterDocumentService.getLoggedInPromoterDetails();
       if (!mounted) return;
       setState(() {
-        uploadedDocuments[docType]!['isUploading'] = false;
-        if (uploadedUrl != null && uploadedUrl.isNotEmpty) {
-          uploadedDocuments[docType]!['file'] = file;
-          uploadedDocuments[docType]!['fileName'] = result.files.single.name;
-          uploadedDocuments[docType]!['fileSize'] =
-              "${(result.files.single.size / 1024).toStringAsFixed(2)} KB";
-          uploadedDocuments[docType]!['fileUrl'] = uploadedUrl;
+        for (final document in uploadedDocuments.values) {
+          final field = document['field'] as String;
+          final url = promoter[field]?.toString().trim() ?? '';
+          final validUrl = _hasValidDocument(url) ? url : '';
+          document['fileUrl'] = validUrl;
+          document['fileName'] = _fileNameFromUrl(validUrl);
+          document['fileSize'] = '';
         }
       });
+    } catch (error) {
+      if (mounted) {
+        setState(() => _pageError = error.toString());
+      }
+    } finally {
+      if (mounted) setState(() => _isLoadingDocuments = false);
     }
   }
 
-  void viewDocument(String docType) {
-    File? file = uploadedDocuments[docType]!['file'];
-    if (file != null) {
-      OpenFile.open(file.path);
+  String _fileNameFromUrl(String url) {
+    final uri = Uri.tryParse(url);
+    if (uri == null || uri.pathSegments.isEmpty) return '';
+    return Uri.decodeComponent(uri.pathSegments.last);
+  }
+
+  bool _hasValidDocument(String? url) {
+    final value = url?.trim() ?? '';
+    if (value.isEmpty ||
+        value.toLowerCase() == 'null' ||
+        value.toLowerCase() == 'string') {
+      return false;
+    }
+    final uri = Uri.tryParse(value);
+    return uri != null &&
+        (uri.scheme == 'http' || uri.scheme == 'https') &&
+        uri.host.isNotEmpty;
+  }
+
+  Future<void> pickDocument(String docType) async {
+    final FilePickerResult? result = await FilePicker.platform.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: ['pdf', 'jpg', 'jpeg', 'png'],
+      withData: kIsWeb,
+    );
+    if (result == null || result.files.isEmpty) return;
+
+    final selected = result.files.single;
+    File? file;
+    String? uploadedUrl;
+    setState(() => uploadedDocuments[docType]!['isUploading'] = true);
+
+    try {
+      if (kIsWeb) {
+        final bytes = selected.bytes;
+        if (bytes == null || bytes.isEmpty) {
+          throw StateError('Unable to read the selected PDF.');
+        }
+        uploadedUrl = await DocumentUploadService.uploadDocumentBytes(
+          bytes: bytes,
+          fileName: selected.name,
+        );
+      } else {
+        final path = selected.path;
+        if (path == null || path.isEmpty) {
+          throw StateError('Unable to access the selected PDF.');
+        }
+        file = File(path);
+        uploadedUrl = await uploadDocument(file);
+      }
+
+      if (!mounted) return;
+      if (uploadedUrl != null && uploadedUrl.isNotEmpty) {
+        final field = uploadedDocuments[docType]!['field'] as String;
+        final updatedPromoter = await _promoterDocumentService.updateDocument(
+          field: field,
+          fileUrl: uploadedUrl,
+        );
+        if (!mounted) return;
+        final savedUrl = updatedPromoter[field]?.toString().trim() ?? '';
+        if (!_hasValidDocument(savedUrl)) {
+          throw const PromoterDocumentException(
+            'Updated document was not returned by the promoter API.',
+          );
+        }
+        setState(() {
+          uploadedDocuments[docType]!['file'] = file;
+          uploadedDocuments[docType]!['fileName'] = selected.name;
+          uploadedDocuments[docType]!['fileSize'] =
+              "${(selected.size / 1024).toStringAsFixed(2)} KB";
+          uploadedDocuments[docType]!['fileUrl'] = savedUrl;
+        });
+        CustomToast.show(context, 'Document uploaded successfully.');
+      } else {
+        throw PromoterDocumentException(
+          DocumentUploadService.lastError ?? 'Document upload failed.',
+        );
+      }
+    } catch (error) {
+      if (mounted) {
+        CustomToast.show(
+          context,
+          error.toString().replaceFirst('Bad state: ', ''),
+          isSuccess: false,
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => uploadedDocuments[docType]!['isUploading'] = false);
+      }
     }
   }
 
-  void removeDocument(String docType) {
-    setState(() {
-      uploadedDocuments[docType]!['file'] = null;
-      uploadedDocuments[docType]!['fileName'] = '';
-      uploadedDocuments[docType]!['fileSize'] = '';
-      uploadedDocuments[docType]!['fileUrl'] = '';
-      uploadedDocuments[docType]!['isUploading'] = false;
-    });
+  Future<void> viewDocument(String docType) async {
+    final File? file = uploadedDocuments[docType]!['file'];
+    final String fileUrl =
+        uploadedDocuments[docType]!['fileUrl']?.toString() ?? '';
+
+    if (!kIsWeb && file != null) {
+      await OpenFile.open(file.path);
+      return;
+    }
+
+    final uri = Uri.tryParse(fileUrl);
+    if (uri != null &&
+        (uri.scheme == 'https' || uri.scheme == 'http') &&
+        uri.host.isNotEmpty) {
+      final opened = await launchUrl(
+        uri,
+        mode: LaunchMode.platformDefault,
+        webOnlyWindowName: '_blank',
+      );
+      if (!opened && mounted) {
+        CustomToast.show(
+          context,
+          'Unable to open this document.',
+          isSuccess: false,
+        );
+      }
+      return;
+    }
+    if (mounted) {
+      CustomToast.show(
+        context,
+        'Document is unavailable.',
+        isSuccess: false,
+      );
+    }
+  }
+
+  Future<void> removeDocument(String docType) async {
+    if (uploadedDocuments[docType]!['isUploading'] == true) return;
+    setState(() => uploadedDocuments[docType]!['isUploading'] = true);
+    try {
+      final field = uploadedDocuments[docType]!['field'] as String;
+      await _promoterDocumentService.clearDocument(field);
+      if (!mounted) return;
+      setState(() {
+        uploadedDocuments[docType]!['file'] = null;
+        uploadedDocuments[docType]!['fileName'] = '';
+        uploadedDocuments[docType]!['fileSize'] = '';
+        uploadedDocuments[docType]!['fileUrl'] = '';
+      });
+      CustomToast.show(context, 'Document removed successfully.');
+    } catch (error) {
+      if (mounted) {
+        CustomToast.show(context, error.toString(), isSuccess: false);
+      }
+    } finally {
+      if (mounted) {
+        setState(() => uploadedDocuments[docType]!['isUploading'] = false);
+      }
+    }
+  }
+
+  Widget _buildErrorState(ThemeData theme) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.cloud_off, size: 60, color: theme.primaryColor),
+            const SizedBox(height: 12),
+            Text(_pageError!, textAlign: TextAlign.center),
+            const SizedBox(height: 16),
+            OutlinedButton.icon(
+              onPressed: _loadPromoterDocuments,
+              icon: const Icon(Icons.refresh),
+              label: const Text('Retry'),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
@@ -126,8 +292,20 @@ class _DocumentsPageState extends State<DocumentsPage> {
         Provider.of<ThemeProvider>(context, listen: true).getTheme;
     return Scaffold(
       backgroundColor: selectedThemeData.scaffoldBackgroundColor,
-      appBar: AppBar(),
-      body: Padding(
+      appBar: AppBar(
+        title: const Text('Documents'),
+        backgroundColor: selectedThemeData.primaryColor,
+        foregroundColor: Colors.white,
+      ),
+      body: _isLoadingDocuments
+          ? Center(
+              child: CircularProgressIndicator(
+                color: selectedThemeData.primaryColor,
+              ),
+            )
+          : _pageError != null
+              ? _buildErrorState(selectedThemeData)
+              : Padding(
         padding: const EdgeInsets.all(16.0),
         child: GridView.builder(
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
@@ -143,13 +321,17 @@ class _DocumentsPageState extends State<DocumentsPage> {
           itemCount: uploadedDocuments.keys.length,
           itemBuilder: (context, index) {
             String docType = uploadedDocuments.keys.elementAt(index);
-            File? file = uploadedDocuments[docType]!['file'];
+            final File? file = uploadedDocuments[docType]!['file'];
+            final bool hasDocument = file != null ||
+                _hasValidDocument(
+                  uploadedDocuments[docType]!['fileUrl']?.toString(),
+                );
             final bool isUploading =
                 uploadedDocuments[docType]!['isUploading'] == true;
             return InkWell(
               onTap: isUploading
                   ? null
-                  : () => file != null
+                  : () => hasDocument
                       ? viewDocument(docType)
                       : pickDocument(docType),
               child: Card(
@@ -184,10 +366,10 @@ class _DocumentsPageState extends State<DocumentsPage> {
                                                   CircularProgressIndicator(),
                                             )
                                           : Icon(
-                                              file != null
+                                              hasDocument
                                                   ? Icons.check_circle
                                                   : Icons.upload_file,
-                                              color: file != null
+                                              color: hasDocument
                                                   ? Colors.green
                                                   : Colors.grey,
                                               size: 40,
@@ -206,6 +388,18 @@ class _DocumentsPageState extends State<DocumentsPage> {
                                         textAlign: TextAlign.center,
                                         style: TextStyle(
                                             fontSize: 12, color: Colors.grey),
+                                      ),
+                                      const SizedBox(height: 8),
+                                      OutlinedButton.icon(
+                                        onPressed: isUploading
+                                            ? null
+                                            : () => pickDocument(docType),
+                                        icon: Icon(hasDocument
+                                            ? Icons.sync
+                                            : Icons.upload_file),
+                                        label: Text(hasDocument
+                                            ? 'Replace Document'
+                                            : 'Upload Document'),
                                       ),
                                       // if (file != null) ...[
                                       //   SizedBox(height: 5),
@@ -239,7 +433,7 @@ class _DocumentsPageState extends State<DocumentsPage> {
                         ),
                       ),
                     ),
-                    file != null
+                    hasDocument
                         ? Expanded(
                             flex: 2,
                             child: Container(
@@ -270,11 +464,27 @@ class _DocumentsPageState extends State<DocumentsPage> {
                                         fontWeight: FontWeight.bold,
                                       ),
                                     ),
-                                    Text(
-                                      '(${uploadedDocuments[docType]!['fileSize']})',
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.bold,
+                                    if (uploadedDocuments[docType]!['fileSize']
+                                        .toString()
+                                        .isNotEmpty)
+                                      Text(
+                                        '(${uploadedDocuments[docType]!['fileSize']})',
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                    TextButton.icon(
+                                      onPressed: isUploading
+                                          ? null
+                                          : () => viewDocument(docType),
+                                      icon: const Icon(
+                                        Icons.visibility_outlined,
+                                        color: Colors.white,
+                                      ),
+                                      label: const Text(
+                                        'View Document',
+                                        style: TextStyle(color: Colors.white),
                                       ),
                                     ),
                                     Padding(

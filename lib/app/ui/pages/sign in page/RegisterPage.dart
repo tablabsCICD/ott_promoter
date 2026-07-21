@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:promoter_ott/app/core/constant/image_constant.dart';
 import 'package:promoter_ott/app/provider/register_provider.dart';
+import 'package:promoter_ott/app/core/utils/title_case_text_formatter.dart';
+import 'package:promoter_ott/app/core/utils/ifsc_code.dart';
 import 'package:promoter_ott/app/provider/themeProvider.dart';
 import 'package:promoter_ott/app/ui/pages/sign%20in%20page/LoginCard.dart';
 import 'package:promoter_ott/app/widgets/custom_toast.dart';
@@ -17,7 +20,21 @@ class RegisterPage extends StatefulWidget {
 
 class _RegisterPageState extends State<RegisterPage> {
   final _formKey = GlobalKey<FormState>();
+  final Map<String, FocusNode> _fieldFocusNodes = {
+    for (final field in RegisterProvider.registrationFieldSteps.keys)
+      field: FocusNode(),
+  };
   int _currentStep = 0;
+  bool _showLocationErrors = false;
+  bool _showDocumentErrors = false;
+
+  @override
+  void dispose() {
+    for (final node in _fieldFocusNodes.values) {
+      node.dispose();
+    }
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -189,28 +206,40 @@ class _RegisterPageState extends State<RegisterPage> {
               label: 'First Name',
               hint: 'Enter first name',
               textInputType: TextInputType.name,
-              validator: _required,
+              validator: (value) => _requiredField(value, 'First name'),
               isCompulsory: true,
+              focusNode: _fieldFocusNodes['firstName'],
             ),
             _buildTextField(
               controller: p.lastNameController,
               label: 'Last Name',
               hint: 'Enter last name',
               textInputType: TextInputType.name,
-              validator: _required,
+              validator: (value) => _requiredField(value, 'Last name'),
               isCompulsory: true,
+              focusNode: _fieldFocusNodes['lastName'],
             ),
             _buildDropdownField(
               label: 'Promoter Level',
               value: p.selectedLevel,
               items: const ['State', 'District', 'Taluka'],
               onChanged: (value) => p.setLevel(value!),
+              isCompulsory: true,
+              validator: (value) => value == null || value.trim().isEmpty
+                  ? 'Please select a promoter level'
+                  : null,
+              focusNode: _fieldFocusNodes['level'],
             ),
             _buildDropdownField(
               label: 'Marital Status',
               value: p.selectedMaritalStatus,
               items: const ['Unmarried', 'Married', 'Other'],
               onChanged: (value) => p.setMaritalStatus(value!),
+              isCompulsory: true,
+              validator: (value) => value == null || value.trim().isEmpty
+                  ? 'Please select a marital status'
+                  : null,
+              focusNode: _fieldFocusNodes['maritalStatus'],
             ),
             _buildTextField(
               controller: p.mobileNumberController,
@@ -220,6 +249,7 @@ class _RegisterPageState extends State<RegisterPage> {
               maxLength: 10,
               validator: _phoneValidator,
               isCompulsory: true,
+              focusNode: _fieldFocusNodes['mobileNumber'],
             ),
             _buildTextField(
               controller: p.mobileNumber2Controller,
@@ -227,7 +257,11 @@ class _RegisterPageState extends State<RegisterPage> {
               hint: '10-digit mobile',
               textInputType: TextInputType.phone,
               maxLength: 10,
-              validator: _optionalPhoneValidator,
+              validator: (value) => _optionalPhoneValidator(
+                value,
+                p.mobileNumberController.text,
+              ),
+              focusNode: _fieldFocusNodes['mobileNumber2'],
             ),
             _buildTextField(
               controller: p.emailController,
@@ -236,13 +270,19 @@ class _RegisterPageState extends State<RegisterPage> {
               textInputType: TextInputType.emailAddress,
               validator: _emailValidator,
               isCompulsory: true,
+              focusNode: _fieldFocusNodes['email'],
             ),
-            _buildDateField(p),
+            _buildDateField(p, focusNode: _fieldFocusNodes['dob']),
             _buildDropdownField(
               label: 'Gender',
               value: p.selectedGender,
               items: const ['Male', 'Female', 'Other'],
               onChanged: (value) => p.setGender(value!),
+              isCompulsory: true,
+              validator: (value) => value == null || value.trim().isEmpty
+                  ? 'Please select a gender'
+                  : null,
+              focusNode: _fieldFocusNodes['gender'],
             ),
           ]),
         );
@@ -275,6 +315,10 @@ class _RegisterPageState extends State<RegisterPage> {
                             p.setStateValue(value);
                           }
                         },
+                  errorText: _showLocationErrors && p.finalState.isEmpty
+                      ? 'State is required'
+                      : null,
+                  focusNode: _fieldFocusNodes['state'],
                 ),
                 if (p.isManualState)
                   _buildTextField(
@@ -311,6 +355,10 @@ class _RegisterPageState extends State<RegisterPage> {
                       p.setDistrict(value);
                     }
                   },
+                  errorText: _showLocationErrors && p.finalDistrict.isEmpty
+                      ? 'District is required'
+                      : null,
+                  focusNode: _fieldFocusNodes['district'],
                 ),
                 if (p.isManualDistrict)
                   _buildTextField(
@@ -327,6 +375,7 @@ class _RegisterPageState extends State<RegisterPage> {
                   textInputType: TextInputType.text,
                   validator: _required,
                   isCompulsory: true,
+                  focusNode: _fieldFocusNodes['taluka'],
                 ),
                 _buildTextField(
                   controller: p.cityController,
@@ -335,6 +384,7 @@ class _RegisterPageState extends State<RegisterPage> {
                   textInputType: TextInputType.text,
                   validator: _required,
                   isCompulsory: true,
+                  focusNode: _fieldFocusNodes['city'],
                 ),
                 _buildTextField(
                   controller: p.pincodeController,
@@ -344,6 +394,7 @@ class _RegisterPageState extends State<RegisterPage> {
                   maxLength: 6,
                   validator: _pincodeValidator,
                   isCompulsory: true,
+                  focusNode: _fieldFocusNodes['pincode'],
                 ),
                 _buildTextField(
                   controller: p.educationController,
@@ -352,6 +403,7 @@ class _RegisterPageState extends State<RegisterPage> {
                   textInputType: TextInputType.text,
                   validator: _required,
                   isCompulsory: true,
+                  focusNode: _fieldFocusNodes['education'],
                 ),
                 _buildTextField(
                   controller: p.workExperienceController,
@@ -360,6 +412,7 @@ class _RegisterPageState extends State<RegisterPage> {
                   textInputType: TextInputType.number,
                   validator: _required,
                   isCompulsory: true,
+                  focusNode: _fieldFocusNodes['workExperience'],
                 ),
               ]),
             ],
@@ -371,41 +424,61 @@ class _RegisterPageState extends State<RegisterPage> {
           child: _adaptiveGrid([
             _docTile(
               title: 'Live Photo',
-              file: p.livePhoto,
+              file: p.selectedDocument('livePhoto'),
               onPick: p.pickLivePhoto,
               onRemove: () => p.clearDocument('livePhoto'),
               isCompulsory: true,
+              errorText: _showDocumentErrors &&
+                      !p.hasSelectedDocument('livePhoto')
+                  ? 'Live Photo is required'
+                  : null,
+              focusNode: _fieldFocusNodes['livePhoto'],
             ),
             _docTile(
               title: 'Bank Proof',
-              file: p.bankProof,
+              file: p.selectedDocument('bankProof'),
               onPick: () => p.pickDocument('bankProof'),
               onRemove: () => p.clearDocument('bankProof'),
               isCompulsory: true,
+              focusNode: _fieldFocusNodes['bankProof'],
+              errorText: _showDocumentErrors &&
+                      !p.hasSelectedDocument('bankProof')
+                  ? 'Bank Proof is required'
+                  : null,
             ),
             _docTile(
               title: 'Aadhar Card',
-              file: p.aadharCard,
+              file: p.selectedDocument('aadharCard'),
               onPick: () => p.pickDocument('aadharCard'),
               onRemove: () => p.clearDocument('aadharCard'),
               isCompulsory: true,
+              errorText: _showDocumentErrors &&
+                      !p.hasSelectedDocument('aadharCard')
+                  ? 'Aadhar Card is required'
+                  : null,
+              focusNode: _fieldFocusNodes['aadharCard'],
             ),
             _docTile(
               title: 'PAN Card',
-              file: p.panCard,
+              file: p.selectedDocument('panCard'),
               onPick: () => p.pickDocument('panCard'),
               onRemove: () => p.clearDocument('panCard'),
               isCompulsory: true,
+              errorText: _showDocumentErrors &&
+                      !p.hasSelectedDocument('panCard')
+                  ? 'PAN Card is required'
+                  : null,
+              focusNode: _fieldFocusNodes['panCard'],
             ),
             _docTile(
               title: 'Identity Proof',
-              file: p.identityProof,
+              file: p.selectedDocument('identityProof'),
               onPick: () => p.pickDocument('identityProof'),
               onRemove: () => p.clearDocument('identityProof'),
             ),
             _docTile(
               title: 'Address Proof',
-              file: p.addressProof,
+              file: p.selectedDocument('addressProof'),
               onPick: () => p.pickDocument('addressProof'),
               onRemove: () => p.clearDocument('addressProof'),
             ),
@@ -422,6 +495,7 @@ class _RegisterPageState extends State<RegisterPage> {
               textInputType: TextInputType.name,
               validator: _required,
               isCompulsory: true,
+              focusNode: _fieldFocusNodes['bankHolder'],
             ),
             _buildTextField(
               controller: p.bankNameController,
@@ -430,6 +504,7 @@ class _RegisterPageState extends State<RegisterPage> {
               textInputType: TextInputType.text,
               validator: _required,
               isCompulsory: true,
+              focusNode: _fieldFocusNodes['bankName'],
             ),
             _buildTextField(
               controller: p.bankAccountController,
@@ -438,14 +513,19 @@ class _RegisterPageState extends State<RegisterPage> {
               textInputType: TextInputType.number,
               validator: _required,
               isCompulsory: true,
+              focusNode: _fieldFocusNodes['bankAccount'],
             ),
             _buildTextField(
               controller: p.bankIfscController,
               label: 'IFSC',
               hint: 'Enter IFSC',
               textInputType: TextInputType.text,
-              validator: _required,
+              validator: validateRequiredIfscCode,
               isCompulsory: true,
+              applyTitleCase: false,
+              textCapitalization: TextCapitalization.characters,
+              inputFormatters: ifscInputFormatters,
+              focusNode: _fieldFocusNodes['bankIfsc'],
             ),
             _buildTextField(
               controller: p.referredByController,
@@ -453,6 +533,7 @@ class _RegisterPageState extends State<RegisterPage> {
               hint: 'Referral code',
               textInputType: TextInputType.text,
               validator: (_) => null,
+              applyTitleCase: false,
             ),
           ]),
         );
@@ -477,12 +558,13 @@ class _RegisterPageState extends State<RegisterPage> {
           onPressed: p.isSubmitting
               ? null
               : () async {
-                  if (!_validateCurrentStep(p)) return;
-
                   if (!isLast) {
+                  //  if (!_validateCurrentStep(p)) return;
                     setState(() => _currentStep += 1);
                     return;
                   }
+
+                  if (!_validateCompleteForm(p)) return;
 
                   final result = await p.submitRegistration();
                   if (!mounted) return;
@@ -537,6 +619,7 @@ class _RegisterPageState extends State<RegisterPage> {
           p.dobController,
         ]);
       case 1:
+        setState(() => _showLocationErrors = true);
         if (p.finalState.isEmpty || p.finalDistrict.isEmpty) {
           CustomToast.show(
             context,
@@ -553,6 +636,7 @@ class _RegisterPageState extends State<RegisterPage> {
           p.workExperienceController,
         ]);
       case 2:
+        setState(() => _showDocumentErrors = true);
         if (!p.hasRequiredDocuments) {
           CustomToast.show(
             context,
@@ -570,6 +654,39 @@ class _RegisterPageState extends State<RegisterPage> {
           p.bankIfscController,
         ]);
     }
+  }
+
+  bool _validateCompleteForm(RegisterProvider p) {
+    final validation = p.validateCompleteRegistration();
+    final firstInvalidStep = validation.firstInvalidStep;
+    if (validation.isValid || firstInvalidStep == null) return true;
+
+    setState(() {
+      _currentStep = firstInvalidStep;
+      _showLocationErrors = true;
+      _showDocumentErrors = true;
+    });
+    CustomToast.show(
+      context,
+      'Please complete all required fields before submitting your registration.',
+      isSuccess: false,
+    );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _formKey.currentState?.validate();
+      final firstInvalidFocus =
+          _fieldFocusNodes[validation.firstInvalidField];
+      firstInvalidFocus?.requestFocus();
+      final invalidContext = firstInvalidFocus?.context;
+      if (invalidContext != null) {
+        Scrollable.ensureVisible(
+          invalidContext,
+          duration: const Duration(milliseconds: 300),
+          alignment: 0.2,
+        );
+      }
+    });
+    return false;
   }
 
   bool _validateControllers(List<TextEditingController> controllers) {
@@ -634,12 +751,26 @@ class _RegisterPageState extends State<RegisterPage> {
     required String? Function(String?) validator,
     int? maxLength,
     bool isCompulsory = false,
+    bool? applyTitleCase,
+    TextCapitalization? textCapitalization,
+    List<TextInputFormatter>? inputFormatters,
+    FocusNode? focusNode,
   }) {
+    final capitalizeWords = applyTitleCase ??
+        (textInputType == TextInputType.name ||
+            textInputType == TextInputType.text);
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: TextFormField(
         controller: controller,
+        focusNode: focusNode,
         keyboardType: textInputType,
+        textCapitalization: textCapitalization ??
+            (capitalizeWords
+                ? TextCapitalization.words
+                : TextCapitalization.none),
+        inputFormatters: inputFormatters ??
+            (capitalizeWords ? const [TitleCaseTextFormatter()] : null),
         validator: validator,
         cursorColor: Theme.of(context).primaryColor,
         maxLength: maxLength,
@@ -666,14 +797,18 @@ class _RegisterPageState extends State<RegisterPage> {
     String? hint,
     required ValueChanged<String?>? onChanged,
     bool isCompulsory = false,
+    String? Function(String?)? validator,
+    FocusNode? focusNode,
   }) {
     final theme = Theme.of(context);
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: DropdownButtonFormField<String>(
-        initialValue: value,
+        initialValue: items.contains(value) ? value : null,
         onChanged: onChanged,
+        validator: validator,
+        focusNode: focusNode,
         dropdownColor: theme.cardColor,
         style: TextStyle(color: theme.canvasColor),
         decoration: _inputDecoration(
@@ -693,15 +828,20 @@ class _RegisterPageState extends State<RegisterPage> {
     required String value,
     required String hint,
     required VoidCallback? onTap,
+    String? errorText,
+    FocusNode? focusNode,
   }) {
     final display = value.isEmpty ? hint : value;
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: InkWell(
+        focusNode: focusNode,
         onTap: onTap,
         borderRadius: BorderRadius.circular(8),
         child: InputDecorator(
-          decoration: _inputDecoration(label: label),
+          decoration: _inputDecoration(label: label).copyWith(
+            errorText: errorText,
+          ),
           child: Row(
             children: [
               Expanded(
@@ -799,13 +939,14 @@ class _RegisterPageState extends State<RegisterPage> {
     );
   }
 
-  Widget _buildDateField(RegisterProvider p) {
+  Widget _buildDateField(RegisterProvider p, {FocusNode? focusNode}) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: TextFormField(
         controller: p.dobController,
+        focusNode: focusNode,
         readOnly: true,
-        validator: _required,
+        validator: _dobValidator,
         onTap: () => _selectDob(p),
         cursorColor: Theme.of(context).primaryColor,
         decoration: _inputDecoration(
@@ -823,23 +964,34 @@ class _RegisterPageState extends State<RegisterPage> {
     required VoidCallback onPick,
     required VoidCallback onRemove,
     bool isCompulsory = false,
+    String? errorText,
+    FocusNode? focusNode,
   }) {
     final theme = Theme.of(context);
-    return InkWell(
-      onTap: onPick,
-      borderRadius: BorderRadius.circular(10),
-      child: Container(
+    return Focus(
+      focusNode: focusNode,
+      child: InkWell(
+        onTap: onPick,
+        borderRadius: BorderRadius.circular(10),
+        child: Container(
         margin: const EdgeInsets.only(bottom: 10),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(10),
           border: Border.all(
-            color: file == null ? Colors.grey.shade400 : Colors.green,
+            color: errorText != null
+                ? theme.primaryColor
+                : file == null
+                    ? Colors.grey.shade400
+                    : Colors.green,
           ),
           color: Theme.of(context).cardColor,
         ),
-        child: Row(
-          children: [
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
             Icon(
               file == null ? Icons.upload_file : Icons.check_circle,
               color: file == null ? Colors.grey.shade700 : Colors.green,
@@ -869,7 +1021,16 @@ class _RegisterPageState extends State<RegisterPage> {
                 onPressed: onRemove,
                 icon: const Icon(Icons.close, size: 18),
               )
-          ],
+                ],
+              ),
+              if (errorText != null) ...[
+                const SizedBox(height: 6),
+                Text(errorText,
+                    style: TextStyle(
+                        color: theme.colorScheme.error, fontSize: 12)),
+              ],
+            ],
+          ),
         ),
       ),
     );
@@ -879,7 +1040,7 @@ class _RegisterPageState extends State<RegisterPage> {
       {required String label, String? hint, bool isCompulsory = false}) {
     final theme = Theme.of(context);
     return InputDecoration(
-      errorStyle: TextStyle(color: theme.primaryColor.withOpacity(0.7)),
+      errorStyle: TextStyle(color: theme.primaryColor.withValues(alpha: 0.7)),
       label: Text.rich(
         TextSpan(
           text: label,
@@ -915,7 +1076,8 @@ class _RegisterPageState extends State<RegisterPage> {
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(8),
-        borderSide: BorderSide(color: theme.primaryColor.withOpacity(0.7)),
+        borderSide:
+            BorderSide(color: theme.primaryColor.withValues(alpha: 0.7)),
       ),
       focusedErrorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(8),
@@ -945,6 +1107,13 @@ class _RegisterPageState extends State<RegisterPage> {
     return null;
   }
 
+  String? _requiredField(String? value, String fieldName) {
+    if (value == null || value.trim().isEmpty) {
+      return '$fieldName is required';
+    }
+    return null;
+  }
+
   String? _emailValidator(String? value) {
     if (value == null || value.trim().isEmpty) return 'Email is required';
     final regex = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
@@ -952,17 +1121,36 @@ class _RegisterPageState extends State<RegisterPage> {
   }
 
   String? _phoneValidator(String? value) {
-    if (value == null || value.trim().isEmpty) return 'Mobile is required';
+    if (value == null || value.trim().isEmpty) {
+      return 'Mobile number is required';
+    }
     return RegExp(r'^\d{10}$').hasMatch(value.trim())
         ? null
         : 'Enter 10 digits';
   }
 
-  String? _optionalPhoneValidator(String? value) {
+  String? _optionalPhoneValidator(String? value, String primaryMobile) {
     if (value == null || value.trim().isEmpty) return null;
-    return RegExp(r'^\d{10}$').hasMatch(value.trim())
-        ? null
-        : 'Enter 10 digits';
+    final alternate = value.trim();
+    if (!RegExp(r'^\d{10}$').hasMatch(alternate)) return 'Enter 10 digits';
+    if (alternate == primaryMobile.trim()) {
+      return 'Alternate mobile number must be different';
+    }
+    return null;
+  }
+
+  String? _dobValidator(String? value) {
+    if (value == null || value.trim().isEmpty) {
+      return 'Date of birth is required';
+    }
+    final dob = DateTime.tryParse(value.trim());
+    final today = DateTime.now();
+    if (dob == null ||
+        dob.isBefore(DateTime(1940)) ||
+        dob.isAfter(today)) {
+      return 'Enter a valid date of birth';
+    }
+    return null;
   }
 
   String? _pincodeValidator(String? value) {

@@ -1,15 +1,19 @@
 import 'dart:convert';
-import 'dart:developer';
 import 'package:flutter/material.dart';
 import 'package:promoter_ott/app/core/constant/api_constant.dart';
 import 'package:promoter_ott/app/core/network/api_helper.dart';
 import 'package:promoter_ott/app/core/utils/sharepreferences.dart';
 import 'package:promoter_ott/app/provider/location_filter_provider.dart';
-import 'package:promoter_ott/data/models/entity/promoter.dart';
 import 'package:promoter_ott/data/models/response/dashboardResponse.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:promoter_ott/data/models/response/promoter_dashboard_overview.dart';
 
 class CountDashboardProvider extends ChangeNotifier {
+  PromoterDashboardOverview _overview = const PromoterDashboardOverview.zero();
+  PromoterDashboardOverview get overview => _overview;
+  bool _isOverviewLoading = false;
+  bool get isOverviewLoading => _isOverviewLoading;
+  String? _overviewError;
+  String? get overviewError => _overviewError;
   List<DashboardData> _dashboardDataList = [];
   List<DashboardData> get dashboardDataList => _dashboardDataList;
 
@@ -37,22 +41,17 @@ class CountDashboardProvider extends ChangeNotifier {
   // Fetch Dashboard Data
   Future<void> getDashboardData(
       {LocationFilterProvider? locationFilterProvider}) async {
-    PromoterObject? promoter =
-        await LocalSharePreferences.localSharePreferences.getPromoter();
-
     try {
       // Load filters from provider
       if (locationFilterProvider != null) {
         await locationFilterProvider.loadFilters();
       }
 
-      final String? savedCountry = locationFilterProvider?.country;
-      final String? savedState = locationFilterProvider?.state;
-      final String? savedDistrict = locationFilterProvider?.district;
-      final String? savedTaluka = locationFilterProvider?.taluka;
-
-      final String apiUrl = ApiConstant.dashboardCountLocationFilter(
-          promoter!.id, savedCountry, savedState, savedDistrict, savedTaluka);
+      // TEMPORARY: Use promoter 8 summary counts until the dashboard overview
+      // API is ready. Restore dashboardCountLocationFilter when requested.
+      const String apiUrl =
+          '${ApiConstant.baseUrl}api/promotersLineChartsLocation/AllCount'
+          '?promoterId=8&nation=null&state=null&district=null&taluka=null';
 
       //log(apiUrl);
 
@@ -96,6 +95,47 @@ class CountDashboardProvider extends ChangeNotifier {
       }
     } catch (error) {
       //log("Error fetching dashboard data: $error");
+    }
+  }
+
+  Future<void> getPromoterDashboardOverview() async {
+    final preferences = LocalSharePreferences.localSharePreferences;
+    final promoter = await preferences.getPromoter();
+    final user = await preferences.getUser();
+    if (promoter?.id == null || user?.id == null) {
+      _overviewError = 'Promoter account information is unavailable.';
+      notifyListeners();
+      return;
+    }
+
+    _isOverviewLoading = true;
+    _overviewError = null;
+    notifyListeners();
+    try {
+      final response = await ApiHelper().getApi(
+        ApiConstant.promoterDashboardOverview(
+          userId: user!.id!,
+          promoterId: promoter!.id!,
+        ),
+      );
+      if (response.statusCode != 200) {
+        throw Exception('HTTP ${response.statusCode}');
+      }
+      final decoded = jsonDecode(response.body);
+      if (decoded is! Map ||
+          decoded['success'] != true ||
+          decoded['data'] is! Map) {
+        throw const FormatException('Invalid dashboard overview response');
+      }
+      _overview = PromoterDashboardOverview.fromJson(
+        Map<String, dynamic>.from(decoded['data'] as Map),
+      );
+    } catch (_) {
+      _overview = const PromoterDashboardOverview.zero();
+      _overviewError = 'Dashboard overview API is not available yet.';
+    } finally {
+      _isOverviewLoading = false;
+      notifyListeners();
     }
   }
 }

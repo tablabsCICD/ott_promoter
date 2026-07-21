@@ -11,7 +11,7 @@ class MovieModel {
   List<String>? genreList;
   List<String>? directorList;
   int? views;
-  int? totalRevenue;
+  double? totalRevenue;
   String? ageRating;
   List<String>? posterUrlList;
   String? trailerUrl;
@@ -73,18 +73,12 @@ class MovieModel {
         releaseDate: json["releaseDate"],
         ratings: json["ratings"]?.toDouble(),
         price: json["price"]?.toDouble(),
-        languageList: json["languageList"] == null
-            ? []
-            : List<String>.from(json["languageList"]!.map((x) => x)),
-        castList: json["castList"] == null
-            ? []
-            : List<String>.from(json["castList"]!.map((x) => x)),
-        genreList: json["genreList"] == null
-            ? []
-            : List<String>.from(json["genreList"]!.map((x) => x)),
-        directorList: json["directorList"] == null
-            ? []
-            : List<String>.from(json["directorList"]!.map((x) => x)),
+        languageList:
+            _stringList(json["languageList"], const ["language", "name"]),
+        castList: _stringList(json["castList"], const ["name", "castName"]),
+        genreList: _stringList(json["genreList"], const ["genre", "name"]),
+        directorList:
+            _stringList(json["directorList"], const ["name", "directorName"]),
         views: json["views"],
         totalRevenue: json["totalRevenue"]?.toDouble(),
         ageRating: json["ageRating"],
@@ -161,6 +155,24 @@ class MovieModel {
         "ratingCount": ratingCount,
         "rentlDuration": rentlDuration,
       };
+}
+
+List<String> _stringList(dynamic value, List<String> objectKeys) {
+  if (value is! List) return <String>[];
+
+  return value
+      .map((item) {
+        if (item is String) return item;
+        if (item is Map) {
+          for (final key in objectKeys) {
+            final candidate = item[key];
+            if (candidate != null) return candidate.toString();
+          }
+        }
+        return null;
+      })
+      .whereType<String>()
+      .toList();
 }
 
 class Availability {

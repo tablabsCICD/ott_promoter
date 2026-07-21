@@ -21,8 +21,10 @@ class UserTransactionResponse {
             ? []
             : List<UserTransactionData>.from(
                 json["data"]!.map((x) => UserTransactionData.fromJson(x))),
-        statusCode: json["statusCode"],
-        success: json["success"],
+        statusCode: (json["statusCode"] as num?)?.toInt(),
+        // The promoter/list endpoint currently omits `success` on a valid
+        // response. A list-valued data field is therefore also a success.
+        success: json["success"] as bool? ?? json["data"] is List,
       );
 
   Map<String, dynamic> toJson() => {
@@ -37,11 +39,11 @@ class UserTransactionResponse {
 
 class UserTransactionData {
   int? id;
-  int? contentPercentage;
+  double? contentPercentage;
   int? dateFrom;
   int? dateTo;
   String? refferedBy;
-  int? price;
+  double? price;
   bool? isGifted;
   int? userIdGiftFrom;
   int? userIdGiftTo;
@@ -68,15 +70,15 @@ class UserTransactionData {
 
   factory UserTransactionData.fromJson(Map<String, dynamic> json) =>
       UserTransactionData(
-        id: json["id"],
-        contentPercentage: json["contentPercentage"],
-        dateFrom: json["dateFrom"],
-        dateTo: json["dateTo"],
+        id: (json["id"] as num?)?.toInt(),
+        contentPercentage: (json["contentPercentage"] as num?)?.toDouble(),
+        dateFrom: (json["dateFrom"] as num?)?.toInt(),
+        dateTo: (json["dateTo"] as num?)?.toInt(),
         refferedBy: json["refferedBy"],
-        price: json["price"],
+        price: (json["price"] as num?)?.toDouble(),
         isGifted: json["isGifted"],
-        userIdGiftFrom: json["userIdGiftFrom"],
-        userIdGiftTo: json["userIdGiftTo"],
+        userIdGiftFrom: (json["userIdGiftFrom"] as num?)?.toInt(),
+        userIdGiftTo: (json["userIdGiftTo"] as num?)?.toInt(),
         movie:
             json["movie"] == null ? null : MovieModel.fromJson(json["movie"]),
         user: json["user"] == null ? null : User.fromJson(json["user"]),

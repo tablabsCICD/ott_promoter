@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:wc_form_validators/wc_form_validators.dart';
+import 'package:promoter_ott/app/core/utils/title_case_text_formatter.dart';
 
 class CustomTextField extends StatefulWidget {
   final TextEditingController controller;
@@ -23,6 +24,8 @@ class CustomTextField extends StatefulWidget {
   final Function(String)? onValueChange;
   final IconData? suffixIcon;
   final Widget? prefixIcon;
+  final bool applyTitleCase;
+  final FocusNode? focusNode;
 
   const CustomTextField({
     required this.controller,
@@ -43,6 +46,8 @@ class CustomTextField extends StatefulWidget {
     this.onValueChange,
     this.suffixIcon,
     this.prefixIcon,
+    this.applyTitleCase = false,
+    this.focusNode,
     super.key,
     this.validatorMsg,
     this.validator,
@@ -75,6 +80,7 @@ class _CustomTextFieldState extends State<CustomTextField> {
             ),
           TextFormField(
             controller: widget.controller,
+            focusNode: widget.focusNode,
             obscureText: widget.isPassword ? _isObscure : false,
             keyboardType: widget.textInputType,
             textCapitalization: widget.capitalization,
@@ -83,7 +89,11 @@ class _CustomTextFieldState extends State<CustomTextField> {
             cursorColor: const Color(0xFFE50914),
             inputFormatters: widget.isPhoneNumber
                 ? [FilteringTextInputFormatter.digitsOnly]
-                : [FilteringTextInputFormatter.singleLineFormatter],
+                : [
+                    FilteringTextInputFormatter.singleLineFormatter,
+                    if (widget.applyTitleCase)
+                      const TitleCaseTextFormatter(),
+                  ],
             validator: _buildValidator(),
             onChanged: widget.onValueChange,
             decoration: InputDecoration(

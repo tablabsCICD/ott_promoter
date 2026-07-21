@@ -18,7 +18,6 @@ import 'package:promoter_ott/app/ui/pages/profile%20page/component/show_qr.dart'
 import 'package:promoter_ott/app/ui/pages/promoter_summary_listpage.dart/promoter_summary_list.dart';
 import 'package:promoter_ott/app/ui/pages/notification%20page/NotificationPage.dart';
 import 'package:promoter_ott/app/ui/pages/profile%20page/component/EditProfilePage.dart';
-import 'package:promoter_ott/app/ui/pages/settlement_page/SettlementPage.dart';
 import 'package:promoter_ott/app/widgets/custom_toast.dart';
 import 'package:promoter_ott/device/utils/ResponsiveWidget.dart';
 import 'package:share_plus/share_plus.dart';
@@ -113,6 +112,17 @@ class _ProfilePageState extends State<ProfilePage> {
                         ),
                         const SizedBox(height: 12),
                         ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.black12,
+
+                            foregroundColor:
+                                Colors.white, // Default text/icon color
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 20, vertical: 12),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                          ),
                           onPressed: () {
                             Navigator.push(
                               context,
@@ -123,9 +133,6 @@ class _ProfilePageState extends State<ProfilePage> {
                           },
                           child: Text(
                             "Edit Profile",
-                            style: TextStyle(
-                              color: selectedThemeData.canvasColor,
-                            ),
                           ),
                         ),
                       ],
@@ -138,16 +145,6 @@ class _ProfilePageState extends State<ProfilePage> {
                   profileCard(
                     "Features",
                     [
-                      ProfileOption(
-                        icon: Icons.transform_sharp,
-                        title: "Settlements",
-                        onTap: () => Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => SettlementPage(),
-                          ),
-                        ),
-                      ),
                       ProfileOption(
                         icon: Icons.group,
                         title: "Promoter Summary Requests",
@@ -367,7 +364,8 @@ class _ProfilePageState extends State<ProfilePage> {
       if (uri == null ||
           (uri.scheme != 'https' && uri.scheme != 'http') ||
           uri.host.isEmpty) {
-        throw const LegalDocumentException('Document is currently unavailable.');
+        throw const LegalDocumentException(
+            'Document is currently unavailable.');
       }
 
       final viewerUri = uri.replace(

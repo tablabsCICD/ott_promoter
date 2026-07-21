@@ -7,7 +7,6 @@ import 'package:promoter_ott/app/provider/access_control_provider.dart';
 import 'package:promoter_ott/app/provider/themeProvider.dart';
 import 'package:promoter_ott/app/provider/user_provider.dart';
 import 'package:promoter_ott/app/ui/pages/dashboard%20page/DashboardPage.dart';
-import 'package:promoter_ott/app/ui/pages/help%20desk/help_desk_page.dart';
 // Temporarily hidden from navigation drawer.
 // import 'package:promoter_ott/app/ui/pages/manage%20mediahouse%20page/manageContentPage.dart';
 // import 'package:promoter_ott/app/ui/pages/manage%20mediahouse%20page/manageMediahousePage.dart';
@@ -17,6 +16,7 @@ import 'package:promoter_ott/app/ui/pages/notification%20page/NotificationPage.d
 import 'package:promoter_ott/app/ui/pages/profile%20page/ProfilePage.dart';
 import 'package:promoter_ott/app/ui/pages/promoter_percentage_page/promoter_percentage_page.dart';
 import 'package:promoter_ott/app/ui/pages/promoter_wallet/wallet_page.dart';
+import 'package:promoter_ott/app/ui/pages/settlement_page/SettlementPage.dart';
 import 'package:promoter_ott/app/ui/pages/transaction%20page/TransactionPage.dart';
 import 'package:promoter_ott/device/utils/ResponsiveWidget.dart';
 import 'package:provider/provider.dart';
@@ -26,8 +26,11 @@ class NavigationPage extends StatefulWidget {
   //final bool showWelcomeConfetti;
   const NavigationPage({
     super.key,
+    this.initialPageTitle = 'Dashboard',
     //this.showWelcomeConfetti = false,
   });
+
+  final String initialPageTitle;
 
   @override
   _NavigationPageState createState() => _NavigationPageState();
@@ -37,6 +40,7 @@ class _NavigationPageState extends State<NavigationPage> {
   //late ConfettiController _confettiController;
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   int _selectedIndex = 0;
+  bool _initialPageSelected = false;
 
   @override
   void initState() {
@@ -98,11 +102,14 @@ class _NavigationPageState extends State<NavigationPage> {
     var selectedThemeData = themeProvider.getTheme;
     bool isDark = selectedThemeData.brightness == Brightness.dark;
     final accessControlProvider = Provider.of<AccessControlProvider>(context);
-    final List<PageData> pages = [
+    late final List<PageData> pages;
+    pages = [
       PageData(
         title: 'Dashboard',
         icon: Icons.dashboard,
-        page: const DashboardPage(),
+        page: DashboardPage(
+          onNavigateToDrawerPage: (title) => _selectDrawerPage(pages, title),
+        ),
       ),
       if (accessControlProvider.canManageUsers)
         PageData(
@@ -131,18 +138,26 @@ class _NavigationPageState extends State<NavigationPage> {
           icon: Icons.currency_rupee_sharp,
           page: const TransactionPage(),
         ),
-      if (accessControlProvider.canManageHelpDesk)
-        PageData(
-          title: 'Suggestions',
-          icon: Icons.support_agent_sharp,
-          page: HelpDeskPage(),
-        ),
+      PageData(
+        title: 'Settlements',
+        icon: Icons.receipt_long_rounded,
+        page: const SettlementPage(),
+      ),
       PageData(
         title: 'Profile',
         icon: Icons.account_circle_sharp,
         page: const ProfilePage(),
       ),
     ];
+    if (!_initialPageSelected) {
+      final initialIndex =
+          pages.indexWhere((page) => page.title == widget.initialPageTitle);
+      if (initialIndex >= 0) {
+        _selectedIndex = initialIndex;
+        _initialPageSelected = true;
+      }
+    }
+    if (_selectedIndex >= pages.length) _selectedIndex = 0;
     return Stack(
       children: [
         Scaffold(
@@ -209,6 +224,13 @@ class _NavigationPageState extends State<NavigationPage> {
     );
   }
 
+  void _selectDrawerPage(List<PageData> pages, String title) {
+    final index = pages.indexWhere((page) => page.title == title);
+    if (index >= 0 && mounted) {
+      setState(() => _selectedIndex = index);
+    }
+  }
+
   Widget _buildDrawerContent(BuildContext context, List<PageData> pages) {
     var themeProvider = Provider.of<ThemeProvider>(context, listen: true);
     var selectedThemeData = themeProvider.getTheme;
@@ -234,7 +256,10 @@ class _NavigationPageState extends State<NavigationPage> {
         Row(
           children: [
             IconButton(
-              icon: Icon(Icons.notifications_active),
+              icon: Icon(
+                Icons.notifications_active,
+                color: selectedThemeData.canvasColor,
+              ),
               onPressed: () => Navigator.push(
                 context,
                 MaterialPageRoute(

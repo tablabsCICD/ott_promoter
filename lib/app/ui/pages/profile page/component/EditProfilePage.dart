@@ -19,6 +19,20 @@ class EditProfilePage extends StatefulWidget {
 
 class _EditProfilePageState extends State<EditProfilePage> {
   final _formKey = GlobalKey<FormState>();
+  final Map<String, FocusNode> _focusNodes = {
+    'firstName': FocusNode(),
+    'lastName': FocusNode(),
+    'email': FocusNode(),
+    'mobile': FocusNode(),
+  };
+
+  @override
+  void dispose() {
+    for (final focusNode in _focusNodes.values) {
+      focusNode.dispose();
+    }
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -89,8 +103,9 @@ class _EditProfilePageState extends State<EditProfilePage> {
           },
         ),
       ),
-      body: Center(
-        child: Padding(
+      body: SingleChildScrollView(
+        child: Center(
+          child: Padding(
           padding: const EdgeInsets.all(16.0),
           child: Form(
             key: _formKey,
@@ -149,6 +164,8 @@ class _EditProfilePageState extends State<EditProfilePage> {
                   const SizedBox(height: 20),
                   CustomTextField(
                     controller: userProvider.firstNameController,
+                    focusNode: _focusNodes['firstName'],
+                    applyTitleCase: true,
                     label: 'Enter First Name',
                     isName: true,
                     hintText: 'Enter a valid name',
@@ -157,6 +174,8 @@ class _EditProfilePageState extends State<EditProfilePage> {
                   ),
                   CustomTextField(
                     controller: userProvider.lastNameController,
+                    focusNode: _focusNodes['lastName'],
+                    applyTitleCase: true,
                     label: 'Enter Last Name',
                     isName: true,
                     hintText: 'Enter a valid name',
@@ -165,6 +184,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
                   ),
                   CustomTextField(
                     controller: userProvider.emailController,
+                    focusNode: _focusNodes['email'],
                     label: 'Email',
                     isEmail: true,
                     isValidator: true,
@@ -173,6 +193,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
                   ),
                   CustomTextField(
                     controller: userProvider.mobileController,
+                    focusNode: _focusNodes['mobile'],
                     label: 'Contact Number',
                     isPhoneNumber: true,
                     isValidator: true,
@@ -187,14 +208,41 @@ class _EditProfilePageState extends State<EditProfilePage> {
                       shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(6)),
                     ),
-                    onPressed: userProvider.isUploading
+                    onPressed: userProvider.isUploading ||
+                            userProvider.isUpdatingProfile
                         ? null
                         : () async {
+                            final errors =
+                                userProvider.validateProfileUpdate();
+                            final formIsValid =
+                                _formKey.currentState?.validate() ?? false;
+                            if (!formIsValid || errors.isNotEmpty) {
+                              CustomToast.show(
+                                context,
+                                'Please complete all required fields.',
+                                isSuccess: false,
+                              );
+                              final firstInvalidFocus = errors.isEmpty
+                                  ? null
+                                  : _focusNodes[errors.keys.first];
+                              firstInvalidFocus?.requestFocus();
+                              final invalidContext = firstInvalidFocus?.context;
+                              if (invalidContext != null) {
+                                await Scrollable.ensureVisible(
+                                  invalidContext,
+                                  duration: const Duration(milliseconds: 300),
+                                  alignment: 0.2,
+                                );
+                              }
+                              return;
+                            }
                             var result = await userProvider.updateUser();
+                            if (!context.mounted) return;
                             if (result['success'] == true) {
                               final prefs =
                                   await SharedPreferences.getInstance();
                               await prefs.setBool('isLoggedIn', true);
+                              if (!context.mounted) return;
 
                               CustomToast.show(
                                 context,
@@ -211,7 +259,8 @@ class _EditProfilePageState extends State<EditProfilePage> {
                             }
                           },
                     child: Center(
-                      child: userProvider.isUploading
+                      child: userProvider.isUploading ||
+                              userProvider.isUpdatingProfile
                           ? const SizedBox(
                               height: 18,
                               width: 18,
@@ -233,6 +282,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
                 ],
               ),
             ),
+          ),
           ),
         ),
       ),

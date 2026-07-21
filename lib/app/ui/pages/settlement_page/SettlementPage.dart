@@ -57,6 +57,7 @@ class _SettlementPageState extends State<SettlementPage> {
         child: const Icon(Icons.message_rounded, color: Colors.white),
       ),
       appBar: AppBar(
+        automaticallyImplyLeading: false,
         title: const Text('Settlements'),
         backgroundColor: theme.primaryColor,
         foregroundColor: Colors.white,

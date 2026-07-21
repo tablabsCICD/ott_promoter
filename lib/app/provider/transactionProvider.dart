@@ -1,140 +1,301 @@
+import 'dart:async';
 import 'dart:convert';
+
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:promoter_ott/app/core/utils/sharepreferences.dart';
-import 'package:promoter_ott/data/models/response/graphResponse.dart';
+import 'package:promoter_ott/data/models/response/promoter_transaction_summary.dart';
+import 'package:promoter_ott/data/models/response/promoter_settlement_report.dart';
 import 'package:promoter_ott/data/models/response/userTransactionResponse.dart';
+
 import '../core/constant/api_constant.dart';
 import '../core/network/api_helper.dart';
-import '../widgets/show_toast.dart';
-import '../ui/pages/transaction page/TransactionPage.dart';
 
 class TransactionProvider extends ChangeNotifier {
   TransactionProvider() {
-    searchController.addListener(filterData);
+    searchController.addListener(_debounceSearch);
   }
 
-  final TextEditingController startDateController = TextEditingController();
-  final TextEditingController endDateController = TextEditingController();
-  TextEditingController searchController = TextEditingController();
+  final TextEditingController searchController = TextEditingController();
+  Timer? _searchDebounce;
 
-  bool isYear = false;
-  bool isMonth = true;
-  bool isWeek = false;
-
-  bool isLoadingChart = false;
   bool isLoadingTransactions = false;
-
-  List<TransactionChartData> chartData = [];
-
-  void _resetFilters() {
-    isYear = false;
-    isMonth = false;
-    isWeek = false;
-  }
-
-  Future<void> fetchTransactionGraph(int selectedTimeRange) async {
-    final user = await LocalSharePreferences.localSharePreferences.getUser();
-    if (user == null) {
-      showToast("User not found");
-      return;
-    }
-
-    isLoadingChart = true;
-    notifyListeners();
-
-    _resetFilters();
-    if (selectedTimeRange == 0) {
-      isWeek = true;
-    } else if (selectedTimeRange == 1) {
-      isMonth = true;
-    } else {
-      isYear = true;
-    }
-
-    final apiUrl = ApiConstant.transactionRevenueGraph(
-      user.id,
-      startDateController.text,
-      endDateController.text,
-      isYear,
-      isMonth,
-      isWeek,
-    );
-
-    try {
-      final response = await ApiHelper().getApi(apiUrl);
-      final responseBody = json.decode(response.body);
-
-      final chartResponse = GraphResponse.fromJson(responseBody);
-      if (chartResponse.success == true) {
-        chartData = chartResponse.data!.map((data) {
-          return TransactionChartData(
-            data.label ?? '',
-            (data.value is int)
-                ? (data.value as int).toDouble()
-                : data.value as double?,
-          );
-        }).toList();
-      } else {
-        //log(chartResponse.message ?? 'Failed to fetch graph data');
-      }
-    } catch (error) {
-      //log("Error fetching transaction graph: $error");
-      showToast("Error fetching graph data");
-    } finally {
-      isLoadingChart = false;
-      notifyListeners();
-    }
-  }
+  bool isLoadingChart = false;
+  bool isLoadingSummary = false;
+  String? transactionError;
+  String? chartError;
+  String? summaryError;
 
   List<UserTransactionData> _userTransactionList = [];
   List<UserTransactionData> get userTransactionList => _userTransactionList;
-
   List<UserTransactionData> _filteredUserTransactionList = [];
   List<UserTransactionData> get filteredUserTransactionList =>
       _filteredUserTransactionList;
 
-  Future<void> fetchUserTransactions(String search) async {
-    final user = await LocalSharePreferences.localSharePreferences.getUser();
-    if (user == null) {
-      showToast("User not found");
+  List<Map<String, dynamic>> chartData = [];
+  double chartTotal = 0;
+  PromoterTransactionSummary summary = const PromoterTransactionSummary.zero();
+  final Map<String, PromoterSettlementReport> _settlementReportCache = {};
+  final Map<String, Future<PromoterSettlementReport>> _settlementRequests = {};
+
+  Future<int?> _loggedInUserId() async =>
+      (await LocalSharePreferences.localSharePreferences.getUser())?.id;
+
+  Future<void> fetchUserTransactions([String? search]) async {
+    final userId = await _loggedInUserId();
+    if (userId == null) {
+      transactionError = 'Promoter account information is unavailable.';
+      notifyListeners();
       return;
     }
 
-    isLoadingTransactions = false; //true;
+    isLoadingTransactions = true;
+    transactionError = null;
     notifyListeners();
-
-    final apiUrl = ApiConstant.userTransactionApi(user.id, search);
-    //log('1=====  $apiUrl');
     try {
-      final response = await ApiHelper().getApi(apiUrl);
-      //log('2=====  ${response.statusCode}');
-
-      if (response.statusCode == 200) {
-        final responseBody = json.decode(response.body);
-        final userTransactionResponse =
-            UserTransactionResponse.fromJson(responseBody);
-        //log('3=====  ${userTransactionResponse}');
-
-        if (userTransactionResponse.success == true &&
-            userTransactionResponse.data != null) {
-          _userTransactionList = userTransactionResponse.data!;
-          _filteredUserTransactionList = _userTransactionList;
-        } else {
-          showToast(userTransactionResponse.message ?? 'No data found');
-        }
-      } else {
-        throw Exception(
-            'Failed to fetch transactions. Status code: ${response.statusCode}');
+      final response = await ApiHelper()
+          .getApi(ApiConstant.userTransactionApi(userId, search ?? ''));
+      if (response.statusCode != 200) {
+        throw Exception('HTTP ${response.statusCode}');
       }
-    } catch (error) {
-      showToast("Error fetching user transactions");
+      final parsed =
+          UserTransactionResponse.fromJson(jsonDecode(response.body));
+      if (parsed.success != true) {
+        throw Exception(parsed.message ?? 'Request failed');
+      }
+      _userTransactionList = parsed.data ?? [];
+      _filteredUserTransactionList = _userTransactionList;
+    } catch (_) {
+      transactionError = 'Unable to load transaction data.';
     } finally {
       isLoadingTransactions = false;
       notifyListeners();
     }
   }
 
-  void filterData() {
-    fetchUserTransactions(searchController.text);
+  Future<void> fetchChart({
+    bool isWeek = false,
+    bool isMonth = false,
+    bool isYear = false,
+    DateTime? startDate,
+    DateTime? endDate,
+  }) async {
+    final userId = await _loggedInUserId();
+    if (userId == null) {
+      chartError = 'Promoter account information is unavailable.';
+      notifyListeners();
+      return;
+    }
+    isLoadingChart = true;
+    chartError = null;
+    notifyListeners();
+    final dateFormat = DateFormat('yyyy-MM-dd');
+    try {
+      final response = await ApiHelper().getApi(
+        ApiConstant.totalIncentiveGraphWithLocationByUserId(
+          userId,
+          startDate == null ? null : dateFormat.format(startDate),
+          endDate == null ? null : dateFormat.format(endDate),
+          isYear,
+          isMonth,
+          isWeek,
+          null,
+          null,
+          null,
+          null,
+        ),
+      );
+      if (response.statusCode != 200) {
+        throw Exception('HTTP ${response.statusCode}');
+      }
+      final body = jsonDecode(response.body) as Map<String, dynamic>;
+      if (body['success'] != true) {
+        throw Exception(body['message'] ?? 'Request failed');
+      }
+      chartData = (body['data'] as List? ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .map((item) => {
+                'label': item['label']?.toString() ?? '',
+                'value': _asDouble(item['value']),
+              })
+          .toList();
+      chartTotal = _asDouble(body['total']);
+    } catch (_) {
+      chartError = 'Unable to load graph data.';
+    } finally {
+      isLoadingChart = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> fetchSummary({DateTime? startDate, DateTime? endDate}) async {
+    final userId = await _loggedInUserId();
+    if (userId == null) {
+      summaryError = 'Promoter account information is unavailable.';
+      notifyListeners();
+      return;
+    }
+    isLoadingSummary = true;
+    summaryError = null;
+    notifyListeners();
+    final format = DateFormat('yyyy-MM-dd');
+    try {
+      final response = await ApiHelper().getApi(
+        ApiConstant.promoterTransactionSummary(
+          userId,
+          startDate == null ? null : format.format(startDate),
+          endDate == null ? null : format.format(endDate),
+        ),
+      );
+      if (response.statusCode != 200) {
+        throw Exception('HTTP ${response.statusCode}');
+      }
+      final parsed = PromoterTransactionSummaryResponse.fromJson(
+        jsonDecode(response.body),
+      );
+      if (!parsed.success) throw Exception(parsed.message ?? 'Request failed');
+      summary = parsed.data;
+    } catch (_) {
+      // The proposed summary endpoint may not exist yet. Never infer financial
+      // values from incomplete transaction fields; retain an honest zero state.
+      summary = const PromoterTransactionSummary.zero();
+      summaryError = 'Summary data is currently unavailable.';
+    } finally {
+      isLoadingSummary = false;
+      notifyListeners();
+    }
+  }
+
+  Future<PromoterSettlementReport> fetchSettlementReport({
+    required int transactionId,
+    String? settlementBatchReference,
+    DateTime? fromDate,
+    DateTime? toDate,
+    bool forceRefresh = false,
+  }) async {
+    final format = DateFormat('yyyy-MM-dd');
+    final key = [
+      transactionId,
+      settlementBatchReference ?? '',
+      fromDate == null ? '' : format.format(fromDate),
+      toDate == null ? '' : format.format(toDate),
+    ].join('|');
+    if (!forceRefresh && _settlementReportCache.containsKey(key)) {
+      return _settlementReportCache[key]!;
+    }
+    if (_settlementRequests.containsKey(key)) return _settlementRequests[key]!;
+
+    final request = _loadSettlementReport(
+      transactionId: transactionId,
+      settlementBatchReference: settlementBatchReference,
+      fromDate: fromDate,
+      toDate: toDate,
+    );
+    _settlementRequests[key] = request;
+    try {
+      final report = await request;
+      _settlementReportCache[key] = report;
+      return report;
+    } finally {
+      _settlementRequests.remove(key);
+    }
+  }
+
+  Future<PromoterSettlementReport> _loadSettlementReport({
+    required int transactionId,
+    String? settlementBatchReference,
+    DateTime? fromDate,
+    DateTime? toDate,
+  }) async {
+    final preferences = LocalSharePreferences.localSharePreferences;
+    final user = await preferences.getUser();
+    final promoter = await preferences.getPromoter();
+    if (user?.id == null || promoter?.id == null) {
+      throw const PromoterSettlementReportException(
+        'Promoter account information is unavailable.',
+      );
+    }
+    final format = DateFormat('yyyy-MM-dd');
+    try {
+      final response = await ApiHelper().getApi(
+        ApiConstant.promoterTransactionSettlementReport(
+          transactionId: transactionId,
+          userId: user!.id!,
+          promoterId: promoter!.id!,
+          settlementBatchReference: settlementBatchReference,
+          fromDate: fromDate == null ? null : format.format(fromDate),
+          toDate: toDate == null ? null : format.format(toDate),
+        ),
+      );
+      if (response.statusCode != 200) {
+        throw PromoterSettlementReportException(
+          _settlementErrorMessage(response.statusCode),
+          statusCode: response.statusCode,
+        );
+      }
+      final decoded = jsonDecode(response.body);
+      if (decoded is! Map) {
+        throw const PromoterSettlementReportException(
+          'The settlement report response is invalid.',
+        );
+      }
+      final report = PromoterSettlementReport.fromJson(
+        Map<String, dynamic>.from(decoded),
+      );
+      if (!report.success) {
+        throw PromoterSettlementReportException(
+          report.message.isEmpty
+              ? 'Unable to load the settlement report.'
+              : report.message,
+        );
+      }
+      return report;
+    } on PromoterSettlementReportException {
+      rethrow;
+    } catch (_) {
+      throw const PromoterSettlementReportException(
+        'Unable to load the settlement report. Check your connection and retry.',
+      );
+    }
+  }
+
+  void clearSearch() {
+    _searchDebounce?.cancel();
+    searchController.clear();
+    _searchDebounce?.cancel();
+    fetchUserTransactions('');
+  }
+
+  void _debounceSearch() {
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(
+      const Duration(milliseconds: 500),
+      () => fetchUserTransactions(searchController.text.trim()),
+    );
+  }
+
+  @override
+  void dispose() {
+    _searchDebounce?.cancel();
+    searchController.dispose();
+    super.dispose();
+  }
+}
+
+double _asDouble(dynamic value) =>
+    value is num ? value.toDouble() : double.tryParse('$value') ?? 0;
+
+String _settlementErrorMessage(int statusCode) {
+  switch (statusCode) {
+    case 400:
+      return 'The settlement report request is invalid.';
+    case 401:
+      return 'Your session has expired. Please sign in again.';
+    case 403:
+      return 'You do not have permission to view this transaction.';
+    case 404:
+      return 'Settlement report not found for this transaction.';
+    default:
+      return 'Unable to load the settlement report. Please retry.';
   }
 }

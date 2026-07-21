@@ -258,7 +258,10 @@ class _ManagePromoterPageState extends State<ManagePromoterPage> {
                     controller: searchController,
                     hintText: 'Search by name, email, mobile...',
                     textInputType: TextInputType.text,
-                    prefixIcon: const Icon(Icons.search),
+                    prefixIcon: Icon(
+                      Icons.search,
+                      color: theme.canvasColor,
+                    ),
                     isValidator: false,
                   ),
                 ),

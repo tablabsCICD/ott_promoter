@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:promoter_ott/app/provider/notification_provider.dart';
+import 'package:promoter_ott/app/ui/pages/notification%20page/NotificationDetailsPage.dart';
 import 'package:promoter_ott/data/models/response/user_push_notification.dart';
 import 'package:provider/provider.dart';
 
@@ -128,97 +129,107 @@ class _NotificationPageState extends State<NotificationPage> {
       child: Card(
         margin: EdgeInsets.zero,
         elevation: unread ? 2 : 0,
-        color: unread
-            ? theme.primaryColor.withValues(alpha: 0.08)
-            : theme.cardColor,
+        color: unread ? theme.cardColor : theme.cardColor,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
           side: BorderSide(
             color: unread
-                ? theme.primaryColor.withValues(alpha: 0.35)
+                ? theme.canvasColor.withValues(alpha: 0.12)
                 : theme.canvasColor.withValues(alpha: 0.12),
           ),
         ),
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              CircleAvatar(
-                backgroundColor: theme.primaryColor.withValues(alpha: 0.12),
-                child: Icon(_icon(notification), color: theme.primaryColor),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => NotificationDetailsPage(
+                notification: notification,
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            notification.title,
-                            style: TextStyle(
-                              color: theme.canvasColor,
-                              fontWeight:
-                                  unread ? FontWeight.w800 : FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                        if (unread)
-                          Container(
-                            width: 9,
-                            height: 9,
-                            decoration: BoxDecoration(
-                              color: theme.primaryColor,
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 5),
-                    Text(
-                      notification.message,
-                      style: TextStyle(
-                        color: theme.canvasColor.withValues(alpha: 0.78),
-                      ),
-                    ),
-                    const SizedBox(height: 9),
-                    Wrap(
-                      spacing: 10,
-                      runSpacing: 5,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Text(
-                          _date(notification.displayDate),
-                          style: TextStyle(
-                            color: theme.canvasColor.withValues(alpha: 0.58),
-                            fontSize: 12,
-                          ),
-                        ),
-                        if (_showPriority(notification.priority))
-                          _badge(
-                            notification.priority!,
-                            _priorityColor(notification.priority!),
-                          ),
-                        if (notification.hasAttachment)
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(Icons.attach_file,
-                                  size: 15, color: theme.primaryColor),
-                              const SizedBox(width: 2),
-                              Text('Attachment',
-                                  style: TextStyle(
-                                      color: theme.primaryColor, fontSize: 12)),
-                            ],
-                          ),
-                      ],
-                    ),
-                  ],
+            ),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                CircleAvatar(
+                  backgroundColor: theme.primaryColor.withValues(alpha: 0.12),
+                  child: Icon(_icon(notification), color: theme.primaryColor),
                 ),
-              ),
-            ],
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              notification.title,
+                              style: TextStyle(
+                                color: theme.canvasColor,
+                                fontWeight:
+                                    unread ? FontWeight.w800 : FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          if (unread)
+                            Container(
+                              width: 9,
+                              height: 9,
+                              decoration: BoxDecoration(
+                                color: theme.primaryColor,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 5),
+                      Text(
+                        notification.message,
+                        style: TextStyle(
+                          color: theme.canvasColor.withValues(alpha: 0.78),
+                        ),
+                      ),
+                      const SizedBox(height: 9),
+                      Wrap(
+                        spacing: 10,
+                        runSpacing: 5,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(
+                            _date(notification.displayDate),
+                            style: TextStyle(
+                              color: theme.canvasColor.withValues(alpha: 0.58),
+                              fontSize: 12,
+                            ),
+                          ),
+                          if (_showPriority(notification.priority))
+                            _badge(
+                              notification.priority!,
+                              _priorityColor(notification.priority!),
+                            ),
+                          if (notification.hasAttachment)
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.attach_file,
+                                    size: 15, color: theme.primaryColor),
+                                const SizedBox(width: 2),
+                                Text('Attachment',
+                                    style: TextStyle(
+                                        color: theme.primaryColor,
+                                        fontSize: 12)),
+                              ],
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -287,7 +298,8 @@ class _NotificationPageState extends State<NotificationPage> {
           borderRadius: BorderRadius.circular(20),
         ),
         child: Text(label,
-            style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.w700)),
+            style: TextStyle(
+                color: color, fontSize: 10, fontWeight: FontWeight.w700)),
       );
 
   Widget _emptyState(ThemeData theme) => Center(
@@ -315,7 +327,8 @@ class _NotificationPageState extends State<NotificationPage> {
               Text(provider.error!, textAlign: TextAlign.center),
               const SizedBox(height: 16),
               OutlinedButton.icon(
-                onPressed: () => provider.load(page: provider.pageNo, initial: true),
+                onPressed: () =>
+                    provider.load(page: provider.pageNo, initial: true),
                 icon: const Icon(Icons.refresh),
                 label: const Text('Retry'),
               ),
@@ -335,11 +348,13 @@ class _NotificationPageState extends State<NotificationPage> {
       priority.toUpperCase() == 'URGENT' ? Colors.red : Colors.deepOrange;
 
   IconData _icon(UserPushNotification notification) {
-    final value = '${notification.title} ${notification.notificationType}'.toLowerCase();
+    final value =
+        '${notification.title} ${notification.notificationType}'.toLowerCase();
     if (value.contains('wallet credited')) return Icons.account_balance_wallet;
     if (value.contains('wallet debited')) return Icons.money_off;
     if (value.contains('payment successful')) return Icons.check_circle_outline;
-    if (value.contains('purchase successful')) return Icons.shopping_bag_outlined;
+    if (value.contains('purchase successful'))
+      return Icons.shopping_bag_outlined;
     if (value.contains('login successful')) return Icons.verified_user_outlined;
     return Icons.notifications_outlined;
   }

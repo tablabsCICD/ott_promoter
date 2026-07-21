@@ -13,6 +13,15 @@ class PromoterObject {
   DateTime? createdDate;
   dynamic promoterId;
   bool? active;
+  String? bankProof;
+  String? identityProof;
+  String? addressProof;
+  String? profilePhoto;
+  String? blankCheck;
+  String? bankName;
+  String? bankHolderName;
+  String? bankAccountNumber;
+  String? bankIFSCNumber;
 
   PromoterObject({
     this.id,
@@ -26,6 +35,15 @@ class PromoterObject {
     this.createdDate,
     this.promoterId,
     this.active,
+    this.bankProof,
+    this.identityProof,
+    this.addressProof,
+    this.profilePhoto,
+    this.blankCheck,
+    this.bankName,
+    this.bankHolderName,
+    this.bankAccountNumber,
+    this.bankIFSCNumber,
   });
 
   factory PromoterObject.fromJson(Map<String, dynamic> json) => PromoterObject(
@@ -44,6 +62,15 @@ class PromoterObject {
             : DateTime.parse(json["createdDate"]),
         promoterId: json["promoterId"],
         active: json["active"],
+        bankProof: json["bankProof"],
+        identityProof: json["identityProof"],
+        addressProof: json["addressProof"],
+        profilePhoto: json["profilePhoto"],
+        blankCheck: json["blankCheck"],
+        bankName: json["bankName"],
+        bankHolderName: json["bankHolderName"],
+        bankAccountNumber: json["bankAccountNumber"],
+        bankIFSCNumber: json["bankIFSCNumber"],
       );
 
   Map<String, dynamic> toJson() => {
@@ -59,5 +86,14 @@ class PromoterObject {
             "${createdDate!.year.toString().padLeft(4, '0')}-${createdDate!.month.toString().padLeft(2, '0')}-${createdDate!.day.toString().padLeft(2, '0')}",
         "promoterId": promoterId,
         "active": active,
+        "bankProof": bankProof,
+        "identityProof": identityProof,
+        "addressProof": addressProof,
+        "profilePhoto": profilePhoto,
+        "blankCheck": blankCheck,
+        "bankName": bankName,
+        "bankHolderName": bankHolderName,
+        "bankAccountNumber": bankAccountNumber,
+        "bankIFSCNumber": bankIFSCNumber,
       };
 }

@@ -18,6 +18,8 @@ class ApiConstant {
       "${baseUrl}api/Promoters/getByUserId?userId=$id";
   static String getPromoterByPromoterId(id) =>
       "${baseUrl}api/Promoters/getById?id=$id";
+  static String updatePromoter(int promoterId) =>
+      "${baseUrl}api/updatePromoter/$promoterId";
   static String promoterAndroidVersionControl =
       "${baseUrl}api/promoterAndroidVersionControl";
   static String latestPromoterAndroidVersionControl =
@@ -45,6 +47,17 @@ class ApiConstant {
   static String dashboardCountLocationFilter(
           id, nation, state, district, taluka) =>
       "${baseUrl}api/promotersLineChartsLocation/AllCount?promoterId=$id&nation=$nation&state=$state&district=$district&taluka=$taluka";
+
+  // TODO: Backend team must implement this promoter-scoped dashboard endpoint.
+  static String promoterDashboardOverview({
+    required int userId,
+    required int promoterId,
+  }) =>
+      Uri.parse('${baseUrl}api/promoter-dashboard/overview')
+          .replace(queryParameters: {
+        'userId': '$userId',
+        'promoterId': '$promoterId',
+      }).toString();
 
   // static String dashboardCount(id) =>
   //     "${baseUrl}api/promotersLineCharts/AllCount?promoterId=$id";
@@ -95,8 +108,38 @@ class ApiConstant {
   static String deleteUserById(id) => "${baseUrl}user/deleteUserBy/$id";
   static String searchUser(char) => "${baseUrl}user/search?search=$char";
 
-  static String userTransactionApi(userId, searchKey) =>
-      "${baseUrl}api/promoter/list?userId=$userId&search=$searchKey";
+  static String userTransactionApi(userId, searchKey) => Uri.parse(
+        "${baseUrl}api/promoter/list",
+      ).replace(queryParameters: {
+        'userId': '$userId',
+        'search': '$searchKey',
+      }).toString();
+  // TODO: Replace this temporary promoter summary API with the final backend endpoint.
+  static String promoterTransactionSummary(userId, startDate, endDate) =>
+      Uri.parse("${baseUrl}api/promoter-transactions/summary")
+          .replace(queryParameters: {
+        'userId': '$userId',
+        if (startDate != null) 'startDate': '$startDate',
+        if (endDate != null) 'endDate': '$endDate',
+      }).toString();
+  static String promoterTransactionSettlementReport({
+    required int transactionId,
+    required int userId,
+    required int promoterId,
+    String? settlementBatchReference,
+    String? fromDate,
+    String? toDate,
+  }) =>
+      Uri.parse(
+        '${baseUrl}api/promoter-transactions/settlement-report/$transactionId',
+      ).replace(queryParameters: {
+        'userId': '$userId',
+        'promoterId': '$promoterId',
+        if (settlementBatchReference?.trim().isNotEmpty == true)
+          'settlementBatchReference': settlementBatchReference!.trim(),
+        if (fromDate?.trim().isNotEmpty == true) 'fromDate': fromDate!.trim(),
+        if (toDate?.trim().isNotEmpty == true) 'toDate': toDate!.trim(),
+      }).toString();
   static String transactionRevenueGraph(
           userId, startDate, endDate, isYear, isMonth, isWeek) =>
       "${baseUrl}api/promoter/graph?userId=$userId&startDate=$startDate&endDate=$endDate&isYear=$isYear&isMonth=$isMonth&isWeek=$isWeek";
@@ -135,7 +178,20 @@ class ApiConstant {
     district,
     taluka,
   ) =>
-      '${baseUrl}api/promotersLineChartsLocation/promoterMovieIncentiveByUserIdOnlySelf?userId=$userId&startDate=$startDate&endDate=$endDate&isYear=$isYear&isMonth=$isMonth&isWeek=$isWeek&nation=$nation&state=$state&district=$district&taluka=$taluka';
+      Uri.parse(
+        '${baseUrl}api/promotersLineChartsLocation/promoterMovieIncentiveByUserIdOnlySelf',
+      ).replace(queryParameters: {
+        'userId': '$userId',
+        if (startDate != null) 'startDate': '$startDate',
+        if (endDate != null) 'endDate': '$endDate',
+        'isYear': '$isYear',
+        'isMonth': '$isMonth',
+        'isWeek': '$isWeek',
+        if (nation != null) 'nation': '$nation',
+        if (state != null) 'state': '$state',
+        if (district != null) 'district': '$district',
+        if (taluka != null) 'taluka': '$taluka',
+      }).toString();
 
   // dashboard card - movies promoted
   // static String totalSalesGraphWithLocationByPromoterId(
@@ -278,10 +334,9 @@ class ApiConstant {
   }) =>
       Uri.parse('${baseUrl}api/notifications/user/$userId/push')
           .replace(queryParameters: {
-            'pageNo': '$pageNo',
-            'pageSize': '$pageSize',
-          })
-          .toString();
+        'pageNo': '$pageNo',
+        'pageSize': '$pageSize',
+      }).toString();
 
   // static String savePromoter = '${baseUrl}user/RegisterUser';
   // static String editPromoterById = "${baseUrl}user/updateUserBy/%7Bid%7D";

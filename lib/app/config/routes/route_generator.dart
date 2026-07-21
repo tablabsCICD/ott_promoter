@@ -1,18 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:promoter_ott/app/ui/NavigationPage.dart';
-import 'package:promoter_ott/app/ui/pages/dashboard%20page/DashboardPage.dart';
 import 'package:promoter_ott/app/ui/pages/help%20desk/help_desk_page.dart';
-import 'package:promoter_ott/app/ui/pages/manage%20promoter%20page/ManagePromoterPage.dart';
 import 'package:promoter_ott/app/ui/pages/manage%20user%20page/ManageUserPage.dart';
-import 'package:promoter_ott/app/ui/pages/profile%20page/ProfilePage.dart';
 import 'package:promoter_ott/app/ui/pages/profile%20page/component/EditProfilePage.dart';
 import 'package:promoter_ott/app/ui/pages/promoter%20details%20page/promoter_details_page.dart';
-import 'package:promoter_ott/app/ui/pages/settlement_page/SettlementPage.dart';
 import 'package:promoter_ott/app/ui/pages/sign%20in%20page/LoginCard.dart';
 import 'package:promoter_ott/app/ui/pages/sign%20in%20page/OtpVerificationPage.dart';
 import 'package:promoter_ott/app/ui/pages/sign%20in%20page/SplashScreen.dart';
-import 'package:promoter_ott/app/ui/pages/transaction%20page/TransactionPage.dart';
-import 'package:promoter_ott/app/ui/pages/promoter_wallet/wallet_page.dart';
 import 'package:promoter_ott/data/models/entity/promoter.dart';
 import 'package:promoter_ott/data/models/entity/user.dart';
 import 'routes.dart';
@@ -47,11 +41,12 @@ class RouteGenerator {
         );
       case AppRoutes.dashboard:
         return MaterialPageRoute(
-          builder: (_) => DashboardPage(),
+          builder: (_) => const NavigationPage(initialPageTitle: 'Dashboard'),
         );
       case AppRoutes.managePromoter:
         return MaterialPageRoute(
-          builder: (_) => ManagePromoterPage(),
+          builder: (_) =>
+              const NavigationPage(initialPageTitle: 'Manage Promoters'),
         );
       case AppRoutes.promoterDetails:
         final promoter = settings.arguments as PromoterObject;
@@ -62,7 +57,8 @@ class RouteGenerator {
         );
       case AppRoutes.manageUser:
         return MaterialPageRoute(
-          builder: (_) => ManageUserPage(),
+          builder: (_) =>
+              const NavigationPage(initialPageTitle: 'Manage User'),
         );
       case AppRoutes.userDetails:
         final user = settings.arguments as User;
@@ -75,15 +71,17 @@ class RouteGenerator {
         );
       case AppRoutes.transaction:
         return MaterialPageRoute(
-          builder: (_) => TransactionPage(),
+          builder: (_) =>
+              const NavigationPage(initialPageTitle: 'Transaction'),
         );
       case AppRoutes.wallet:
         return MaterialPageRoute(
-          builder: (_) => const WalletPage(),
+          builder: (_) => const NavigationPage(initialPageTitle: 'Wallet'),
         );
       case AppRoutes.settlement:
         return MaterialPageRoute(
-          builder: (_) => SettlementPage(),
+          builder: (_) =>
+              const NavigationPage(initialPageTitle: 'Settlements'),
         );
       case AppRoutes.helpdesk:
         return MaterialPageRoute(
@@ -91,7 +89,7 @@ class RouteGenerator {
         );
       case AppRoutes.profile:
         return MaterialPageRoute(
-          builder: (_) => ProfilePage(),
+          builder: (_) => const NavigationPage(initialPageTitle: 'Profile'),
         );
       case AppRoutes.editProfile:
         return MaterialPageRoute(

@@ -69,6 +69,14 @@ class LocalSharePreferences {
     return null;
   }
 
+  Future<void> setPromoter(Map<String, dynamic> promoter) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      SharedPreferencesConstant.currentPromoter,
+      jsonEncode(promoter),
+    );
+  }
+
   Future<bool> logOut() async {
     SharedPreferences prefs = await SharedPreferences.getInstance();
     prefs.clear();
