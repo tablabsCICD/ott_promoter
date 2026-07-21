@@ -465,7 +465,7 @@ class _UserDetailsPageState extends State<UserDetailsPage> {
         backgroundColor: theme.scaffoldBackgroundColor,
         elevation: 0,
         leading: BackButton(color: theme.canvasColor),
-        title: Text(_fullName),
+        title: Text(_fullName, style: TextStyle(color: theme.canvasColor)),
         actions: [
           IconButton(
             icon: const Icon(Icons.delete, color: Colors.red),

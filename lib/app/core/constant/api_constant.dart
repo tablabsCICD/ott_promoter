@@ -72,7 +72,7 @@ class ApiConstant {
     required int page,
     required int size,
   }) =>
-      Uri.parse('${baseUrl}ott/api/settlements/promoter/$promoterId')
+      Uri.parse('${baseUrl}api/settlements/promoter/$promoterId')
           .replace(queryParameters: {
         'level': promoterLevel,
         'page': '$page',
