@@ -229,8 +229,9 @@ class _ProfilePageState extends State<ProfilePage> {
                       ProfileOption(
                         icon: Icons.shield_outlined,
                         title: "Privacy Policy",
-                        onTap: () => _openLegalDocument(
-                          LegalDocumentType.privacyPolicy,
+                        onTap: () => Navigator.pushNamed(
+                          context,
+                          AppRoutes.privacyPolicy,
                         ),
                       ),
                       ProfileOption(

@@ -24,6 +24,7 @@ class WithdrawalHistorySection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isMobile = MediaQuery.sizeOf(context).width < 600;
 
     final rows = result?.content ?? const <WithdrawalRecord>[];
     return walletSection(
@@ -32,24 +33,28 @@ class WithdrawalHistorySection extends StatelessWidget {
         child: Column(children: [
           Wrap(spacing: 8, runSpacing: 8, children: [
             SizedBox(
-                width: 230,
+                width: isMobile ? double.infinity : 230,
                 child: TextField(
                     onChanged: onSearch,
-                    decoration: InputDecoration(
-                        prefixIcon: Icon(
-                          Icons.search,
-                          color: theme.canvasColor,
-                        ),
-                        hintText: 'Search bank account',
-                        isDense: true,
-                        border: OutlineInputBorder()))),
+                    decoration: walletInputDecoration(
+                      theme,
+                      label: 'Search bank account',
+                      prefixIcon: Icons.search,
+                    ))),
             SizedBox(
-                width: 145,
+                width: isMobile ? double.infinity : 145,
                 child: DropdownButtonFormField<String>(
-                    value: status,
+                    key: ValueKey(status),
+                    initialValue: status,
                     isDense: true,
-                    decoration: const InputDecoration(
-                        labelText: 'Status', border: OutlineInputBorder()),
+                    isExpanded: true,
+                    dropdownColor: theme.colorScheme.surface,
+                    iconEnabledColor: theme.colorScheme.primary,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurface,
+                    ),
+                    decoration:
+                        walletInputDecoration(theme, label: 'Status'),
                     items: const [
                       'ALL',
                       'PENDING',
@@ -73,6 +78,8 @@ class WithdrawalHistorySection extends StatelessWidget {
                 child: Text('No withdrawal requests found.',
                     style: TextStyle(
                         color: theme.canvasColor.withValues(alpha: .7))))
+          else if (isMobile)
+            ...rows.map((record) => _mobileCard(theme, record))
           else
             SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
@@ -95,11 +102,52 @@ class WithdrawalHistorySection extends StatelessWidget {
         ]));
   }
 
+  Widget _mobileCard(ThemeData theme, WithdrawalRecord record) => Container(
+        width: double.infinity,
+        margin: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: theme.colorScheme.surface,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: theme.colorScheme.outlineVariant),
+        ),
+        child: Column(
+          children: [
+            walletDetailRow(
+              theme,
+              'Amount',
+              Text(
+                walletCurrency.format(record.amount),
+                style: TextStyle(
+                  color: theme.colorScheme.primary,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              icon: Icons.payments_outlined,
+            ),
+            walletDetailRow(theme, 'Status', statusChip(record.status)),
+            walletDetailRow(
+              theme,
+              'Request date',
+              Text(record.requestDate, textAlign: TextAlign.right),
+            ),
+            walletDetailRow(
+              theme,
+              'Bank account',
+              Text(record.bankAccount, textAlign: TextAlign.right),
+            ),
+          ],
+        ),
+      );
+
   Widget _pagination(ThemeData theme) {
     final r = result!;
     return Padding(
         padding: const EdgeInsets.only(top: 8),
-        child: Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+        child: Wrap(
+            alignment: WrapAlignment.end,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
           Text('${r.totalElements} records',
               style: TextStyle(color: theme.canvasColor.withValues(alpha: .7))),
           IconButton(

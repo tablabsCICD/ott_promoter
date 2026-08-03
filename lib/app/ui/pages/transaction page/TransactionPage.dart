@@ -33,7 +33,7 @@ class _TransactionPageState extends State<TransactionPage> {
   Future<void> _loadInitial() async {
     final provider = context.read<TransactionProvider>();
     await Future.wait([
-      provider.fetchUserTransactions(''),
+      provider.fetchUserTransactions('', status: '', type: ''),
       provider.fetchChart(isWeek: true),
       provider.fetchSummary(),
     ]);
@@ -68,8 +68,18 @@ class _TransactionPageState extends State<TransactionPage> {
       _page = 0;
       _range = 'W';
     });
-    provider.clearSearch();
+    provider.fetchUserTransactions('', status: '', type: '');
+    provider.searchController.clear();
     provider.fetchChart(isWeek: true);
+  }
+
+  Future<void> _applyFilters() async {
+    setState(() => _page = 0);
+    await context.read<TransactionProvider>().fetchUserTransactions(
+          context.read<TransactionProvider>().searchController.text.trim(),
+          status: _status == 'ALL' ? '' : _status,
+          type: _contentType == 'ALL' ? '' : _contentType,
+        );
   }
 
   @override
@@ -137,13 +147,13 @@ class _TransactionPageState extends State<TransactionPage> {
         Icons.people_alt_outlined
       ),
       (
-        'Gross Revenue',
-        currency.format(provider.summary.grossRevenue),
+        'Net Revenue',
+        currency.format(provider.summary.promoterGrossAmount),
         Icons.payments_outlined
       ),
       (
-        'Net Revenue',
-        currency.format(provider.summary.netRevenue),
+        'Total Payable Amount',
+        currency.format(provider.summary.finalPayableAmount),
         Icons.account_balance_wallet_outlined
       ),
       (
@@ -371,26 +381,32 @@ class _TransactionPageState extends State<TransactionPage> {
                       ),
                     ),
                   ),
-                  _dropdown(
-                      theme,
-                      'Payment status',
-                      _status,
-                      const ['ALL', 'Paid', 'Unpaid', 'Cancelled'],
-                      (value) => setState(() {
-                            _status = value!;
-                            _page = 0;
-                          })),
-                  _dropdown(
-                      theme,
-                      'Content type',
-                      _contentType,
-                      const ['ALL', 'MOVIE', 'SERIES', 'MINI SERIES'],
-                      (value) => setState(() {
-                            _contentType = value!;
-                            _page = 0;
-                          })),
+                  _dropdown(theme, 'Payment status', _status,
+                      const ['ALL', 'Paid', 'Unpaid', 'Cancelled'], (value) {
+                    if (value == null) return;
+                    setState(() {
+                      _status = value;
+                      _page = 0;
+                    });
+                    _applyFilters();
+                  }),
+                  _dropdown(theme, 'Content type', _contentType, const [
+                    'ALL',
+                    'MOVIE',
+                    'SERIES',
+                    'MINI SERIES',
+                    "SHORT FILM"
+                  ], (value) {
+                    if (value == null) return;
+                    setState(() {
+                      _contentType = value;
+                      _page = 0;
+                    });
+                    _applyFilters();
+                  }),
                   FilledButton.icon(
-                    onPressed: () => setState(() => _page = 0),
+                    onPressed:
+                        provider.isLoadingTransactions ? null : _applyFilters,
                     icon: const Icon(Icons.filter_alt_outlined),
                     label: const Text('Apply Filters'),
                   ),
@@ -410,8 +426,11 @@ class _TransactionPageState extends State<TransactionPage> {
                 height: 220,
                 child: _errorState(
                     provider.transactionError!,
-                    () => provider
-                        .fetchUserTransactions(provider.searchController.text)))
+                    () => provider.fetchUserTransactions(
+                          provider.searchController.text,
+                          status: _status == 'ALL' ? '' : _status,
+                          type: _contentType == 'ALL' ? '' : _contentType,
+                        )))
           else if (visible.isEmpty)
             const SizedBox(
                 height: 180,
@@ -532,7 +551,10 @@ class _TransactionPageState extends State<TransactionPage> {
                                 child:
                                     CircularProgressIndicator(strokeWidth: 2),
                               )
-                            : const Icon(Icons.description_outlined),
+                            : Icon(
+                                Icons.description_outlined,
+                                color: theme.canvasColor,
+                              ),
                         onPressed: item.id == null ||
                                 _openingReportIds.contains(item.id)
                             ? null
@@ -540,7 +562,10 @@ class _TransactionPageState extends State<TransactionPage> {
                       ),
                       IconButton(
                           tooltip: 'Share',
-                          icon: const Icon(Icons.share_outlined),
+                          icon: Icon(
+                            Icons.share_outlined,
+                            color: theme.canvasColor,
+                          ),
                           onPressed: () => Share.share(
                               'Transaction TXN${item.id}\nContent: ${item.movie?.title ?? 'N/A'}\nAmount: ${money.format(item.price ?? item.movie?.price ?? 0)}')),
                     ])),

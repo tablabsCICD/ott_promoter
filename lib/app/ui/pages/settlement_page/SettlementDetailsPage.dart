@@ -51,11 +51,12 @@ class _SettlementDetailsPageState extends State<SettlementDetailsPage> {
                   initiallyExpanded: true,
                   children: [
                     _amountRow(
-                        theme, 'Customer Payment', settlement.grossRevenue),
-                    _amountRow(theme, 'GST Charges', settlement.gstCharges,
+                        theme, 'Customer Payment', settlement.customerPayment),
+                    _amountRow(theme, 'Base Amount', settlement.baseAmount),
+                    _amountRow(theme, 'GST Amount', settlement.gstAmount,
                         negative: true),
                     _amountRow(
-                        theme, 'Platform Charges', settlement.platformCharges,
+                        theme, 'Gateway Charges', settlement.gatewayCharges,
                         negative: true),
                     const Divider(),
                     _amountRow(theme, 'Net Revenue', settlement.netRevenue,
@@ -77,11 +78,13 @@ class _SettlementDetailsPageState extends State<SettlementDetailsPage> {
                     _textRow(
                       theme,
                       'Commission Percentage',
-                      _percentage(settlement.commissionPercentage),
+                      _percentage(settlement.promoterCommissionPercentage),
                     ),
                     const Divider(),
                     _amountRow(
-                        theme, 'Commission Amount', settlement.commissionAmount,
+                        theme,
+                        'Promoter Gross Amount',
+                        settlement.promoterGrossAmount,
                         strong: true),
                   ],
                 ),
@@ -90,11 +93,14 @@ class _SettlementDetailsPageState extends State<SettlementDetailsPage> {
                   title: 'Settlement Deductions',
                   icon: Icons.remove_circle_outline_rounded,
                   children: [
-                    _amountRow(theme, 'TDS', settlement.tds, negative: true),
+                    _amountRow(theme, 'TDS', settlement.tdsAmount,
+                        negative: true),
+                    _amountRow(
+                        theme, 'Amount After TDS', settlement.amountAfterTds),
                     _amountRow(
                       theme,
-                      'Settlement Platform Charges',
-                      settlement.settlementPlatformCharges,
+                      'Payout Charge',
+                      settlement.payoutCharge,
                       negative: true,
                     ),
                     _amountRow(
@@ -159,7 +165,9 @@ class _SettlementDetailsPageState extends State<SettlementDetailsPage> {
             _overviewItem(theme, 'Status', settlement.status,
                 color: _statusColor(settlement.status)),
             _overviewItem(
-                theme, 'Total Transactions', '${settlement.totalPurchases}'),
+                theme, 'Total Transactions', '${settlement.totalTransactions}'),
+            _overviewItem(
+                theme, 'Total Purchases', '${settlement.totalPurchases}'),
           ],
         ),
       ),
@@ -242,7 +250,8 @@ class _SettlementDetailsPageState extends State<SettlementDetailsPage> {
           ]),
           const SizedBox(height: 14),
           _amountRow(theme, 'Total Net Revenue', settlement.netRevenue),
-          _amountRow(theme, 'Promoter Commission', settlement.commissionAmount),
+          _amountRow(
+              theme, 'Promoter Gross Amount', settlement.promoterGrossAmount),
           _amountRow(theme, 'Total Deductions', settlement.totalDeductions,
               negative: true),
           const Divider(height: 24),

@@ -67,6 +67,7 @@ class _CustomLineGraphState extends State<CustomLineGraph> {
       firstDate: DateTime(2020),
       lastDate: today,
     );
+    if (!mounted) return;
     if (picked != null) {
       setState(() {
         selectedDateRange = picked;
@@ -171,6 +172,9 @@ class _CustomLineGraphState extends State<CustomLineGraph> {
           series: widget.metrics.map((metric) {
             return LineSeries<Map<String, dynamic>, String>(
               name: metric,
+              // Syncfusion's fade transition can attempt to refresh its render
+              // object while this chart is being unmounted on Flutter web.
+              animationDuration: 0,
               dataSource:
                   widget.graphData.where((e) => e.containsKey(metric)).toList(),
               xValueMapper: (data, _) => data["label"].toString(),

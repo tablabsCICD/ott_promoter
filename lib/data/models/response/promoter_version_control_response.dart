@@ -1,10 +1,12 @@
 class PromoterVersionControlResponse {
   final int? id;
   final String? version;
+  final bool isMandatory;
 
   const PromoterVersionControlResponse({
     this.id,
     this.version,
+    this.isMandatory = false,
   });
 
   factory PromoterVersionControlResponse.fromJson(Map<String, dynamic> json) {
@@ -16,6 +18,7 @@ class PromoterVersionControlResponse {
     return PromoterVersionControlResponse(
       id: _readInt(versionJson["id"]),
       version: versionJson["version"]?.toString(),
+      isMandatory: _readMandatory(versionJson) || _readMandatory(json),
     );
   }
 
@@ -57,5 +60,25 @@ class PromoterVersionControlResponse {
     if (value is num) return value.toInt();
     if (value is String) return int.tryParse(value);
     return null;
+  }
+
+  static bool _readMandatory(Map<String, dynamic> json) {
+    final value = json["isMandatory"] ??
+        json["mandatory"] ??
+        json["forceUpdate"] ??
+        json["isForceUpdate"] ??
+        json["force_update"] ??
+        json["updateType"];
+    if (value is bool) return value;
+    if (value is num) return value != 0;
+    if (value is String) {
+      final normalized = value.trim().toLowerCase();
+      return normalized == "true" ||
+          normalized == "1" ||
+          normalized == "mandatory" ||
+          normalized == "force" ||
+          normalized == "forced";
+    }
+    return false;
   }
 }

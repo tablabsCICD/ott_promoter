@@ -37,6 +37,7 @@ class _RevenueHistorySectionState extends State<RevenueHistorySection> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isMobile = MediaQuery.sizeOf(context).width < 600;
     final records = [...?widget.result?.content];
     _sort(records);
     return walletSection(
@@ -47,7 +48,51 @@ class _RevenueHistorySectionState extends State<RevenueHistorySection> {
             onPressed: records.isEmpty ? null : () => _export(records),
             icon: Icon(Icons.download_rounded, color: theme.primaryColor)),
         child: Column(children: [
-          _filters(theme),
+          _filters(theme, isMobile),
+          if (isMobile) ...[
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: DropdownButtonFormField<int>(
+                    key: ValueKey(sortColumn),
+                    initialValue: sortColumn ?? -1,
+                    isExpanded: true,
+                    dropdownColor: theme.colorScheme.surface,
+                    iconEnabledColor: theme.colorScheme.primary,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurface,
+                    ),
+                    decoration:
+                        walletInputDecoration(theme, label: 'Sort records'),
+                    items: const [
+                      DropdownMenuItem(value: -1, child: Text('Default')),
+                      DropdownMenuItem(value: 0, child: Text('Date & time')),
+                      DropdownMenuItem(value: 1, child: Text('User name')),
+                      DropdownMenuItem(value: 2, child: Text('Plan name')),
+                      DropdownMenuItem(value: 3, child: Text('Amount paid')),
+                      DropdownMenuItem(value: 4, child: Text('Promoter %')),
+                      DropdownMenuItem(value: 5, child: Text('Revenue earned')),
+                    ],
+                    onChanged: (value) =>
+                        setState(() => sortColumn = value == -1 ? null : value),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                IconButton.filledTonal(
+                  tooltip: ascending ? 'Ascending' : 'Descending',
+                  onPressed: sortColumn == null
+                      ? null
+                      : () => setState(() => ascending = !ascending),
+                  icon: Icon(
+                    ascending
+                        ? Icons.arrow_upward_rounded
+                        : Icons.arrow_downward_rounded,
+                  ),
+                ),
+              ],
+            ),
+          ],
           const SizedBox(height: 10),
           if (widget.error != null)
             walletError(
@@ -57,36 +102,42 @@ class _RevenueHistorySectionState extends State<RevenueHistorySection> {
                 height: 220, child: Center(child: CircularProgressIndicator()))
           else if (records.isEmpty)
             _empty(theme)
+          else if (isMobile)
+            ...records.map((record) => _mobileCard(theme, record))
           else
             _table(records),
           if (widget.result != null && widget.error == null) _pagination(theme)
         ]));
   }
 
-  Widget _filters(ThemeData theme) => Wrap(
+  Widget _filters(ThemeData theme, bool isMobile) => Wrap(
           spacing: 8,
           runSpacing: 8,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             SizedBox(
-                width: 230,
+                width: isMobile ? double.infinity : 230,
                 child: TextField(
                     onChanged: widget.onSearch,
-                    decoration: InputDecoration(
-                        prefixIcon: Icon(
-                          Icons.search,
-                          color: theme.canvasColor,
-                        ),
-                        hintText: 'Search user or plan',
-                        isDense: true,
-                        border: OutlineInputBorder()))),
+                    decoration: walletInputDecoration(
+                      theme,
+                      label: 'Search user or plan',
+                      prefixIcon: Icons.search,
+                    ))),
             SizedBox(
-                width: 145,
+                width: isMobile ? double.infinity : 145,
                 child: DropdownButtonFormField<String>(
-                    value: widget.status,
+                    key: ValueKey(widget.status),
+                    initialValue: widget.status,
                     isDense: true,
-                    decoration: const InputDecoration(
-                        labelText: 'Status', border: OutlineInputBorder()),
+                    isExpanded: true,
+                    dropdownColor: theme.colorScheme.surface,
+                    iconEnabledColor: theme.colorScheme.primary,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurface,
+                    ),
+                    decoration:
+                        walletInputDecoration(theme, label: 'Status'),
                     items: const ['ALL', 'PENDING', 'CREDITED', 'WITHDRAWN']
                         .map((v) => DropdownMenuItem(value: v, child: Text(v)))
                         .toList(),
@@ -103,13 +154,68 @@ class _RevenueHistorySectionState extends State<RevenueHistorySection> {
                 icon: const Icon(Icons.date_range),
                 label: Text(widget.dateRange == null
                     ? 'Date range'
-                    : '${DateFormat('dd MMM').format(widget.dateRange!.start)} - ${DateFormat('dd MMM').format(widget.dateRange!.end)}')),
+                    : '${DateFormat('dd MMM').format(widget.dateRange!.start)} - ${DateFormat('dd MMM').format(widget.dateRange!.end)}'),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: Size(isMobile ? double.infinity : 0, 48),
+                )),
             if (widget.dateRange != null)
               IconButton(
                   tooltip: 'Clear date range',
                   onPressed: () => widget.onDateRange(null),
                   icon: const Icon(Icons.clear)),
           ]);
+
+  Widget _mobileCard(ThemeData theme, RevenueRecord record) => Container(
+        width: double.infinity,
+        margin: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: theme.colorScheme.surface,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: theme.colorScheme.outlineVariant),
+        ),
+        child: Column(
+          children: [
+            walletDetailRow(
+              theme,
+              record.userName,
+              statusChip(record.status),
+              icon: Icons.person_outline,
+            ),
+            walletDetailRow(
+              theme,
+              'Plan',
+              Text(record.planName, textAlign: TextAlign.right),
+            ),
+            walletDetailRow(
+              theme,
+              'Amount paid',
+              Text(walletCurrency.format(record.amountPaid)),
+            ),
+            walletDetailRow(
+              theme,
+              'Promoter percentage',
+              Text('${record.promoterPercentage.toStringAsFixed(2)}%'),
+            ),
+            walletDetailRow(
+              theme,
+              'Revenue earned',
+              Text(
+                walletCurrency.format(record.revenueEarned),
+                style: TextStyle(
+                  color: theme.colorScheme.primary,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            walletDetailRow(
+              theme,
+              'Date & time',
+              Text(record.date, textAlign: TextAlign.right),
+            ),
+          ],
+        ),
+      );
   Widget _table(List<RevenueRecord> records) => SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: DataTable(
@@ -168,7 +274,10 @@ class _RevenueHistorySectionState extends State<RevenueHistorySection> {
     final r = widget.result!;
     return Padding(
         padding: const EdgeInsets.only(top: 8),
-        child: Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+        child: Wrap(
+            alignment: WrapAlignment.end,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
           Text('${r.totalElements} records',
               style: TextStyle(color: theme.canvasColor.withValues(alpha: .7))),
           IconButton(

@@ -22,6 +22,7 @@ import 'package:promoter_ott/app/provider/promoter_wallet_provider.dart';
 import 'package:promoter_ott/app/ui/pages/sign%20in%20page/SplashScreen.dart';
 import 'package:provider/provider.dart';
 import 'package:promoter_ott/app/core/storage/storage_service.dart';
+import 'package:promoter_ott/app/core/services/app_update_coordinator.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -111,25 +112,43 @@ class MyApp extends StatelessWidget {
 
   const MyApp({super.key, required this.isLoggedIn});
 
+  static final navigatorKey = GlobalKey<NavigatorState>();
+
   @override
   Widget build(BuildContext context) {
+    final platformRoute = WidgetsBinding.instance.platformDispatcher.defaultRouteName;
+    final initialRoute = platformRoute == AppRoutes.privacyPolicy
+        ? AppRoutes.privacyPolicy
+        : AppRoutes.entry;
+
     return Consumer<ThemeProvider>(
       builder: (context, ThemeProvider themeNotifier, child) {
-        return MaterialApp(
-          theme: themeNotifier.getTheme,
-          debugShowCheckedModeBanner: false,
-          onGenerateRoute: RouteGenerator.generateRoute,
-          initialRoute: AppRoutes.entry,
-          onGenerateInitialRoutes: (initialRoute) {
-            return [
-              MaterialPageRoute(
-                builder: (_) => SplashScreen(
-                  isLoggedIn: isLoggedIn,
-                ),
-                settings: RouteSettings(name: AppRoutes.entry),
-              )
-            ];
-          },
+        return AppUpdateCoordinator(
+          navigatorKey: navigatorKey,
+          child: MaterialApp(
+            navigatorKey: navigatorKey,
+            theme: themeNotifier.getTheme,
+            debugShowCheckedModeBanner: false,
+            onGenerateRoute: RouteGenerator.generateRoute,
+            initialRoute: initialRoute,
+            onGenerateInitialRoutes: (routeName) {
+              if (routeName == AppRoutes.privacyPolicy) {
+                return [
+                  RouteGenerator.generateRoute(
+                    const RouteSettings(name: AppRoutes.privacyPolicy),
+                  ),
+                ];
+              }
+              return [
+                MaterialPageRoute(
+                  builder: (_) => SplashScreen(
+                    isLoggedIn: isLoggedIn,
+                  ),
+                  settings: RouteSettings(name: AppRoutes.entry),
+                )
+              ];
+            },
+          ),
         );
       },
     );

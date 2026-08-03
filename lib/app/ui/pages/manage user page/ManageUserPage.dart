@@ -377,8 +377,18 @@ class _UserDetailsPageState extends State<UserDetailsPage> {
     final userId = widget.user.id;
     if (userId != null) {
       context.read<UserListProvider>().clearContentPurchased();
-      context.read<UserListProvider>().getContentPurchasedByUserId(userId);
+      _loadContent();
     }
+  }
+
+  Future<void> _loadContent() async {
+    final userId = widget.user.id;
+    if (userId == null) return;
+    await context.read<UserListProvider>().getContentPurchasedByUserId(
+          userId,
+          filter: _selectedFilter == 'All' ? null : _selectedFilter,
+          contentTab: _selectedContentTab,
+        );
   }
 
   void _removeUser() {
@@ -755,7 +765,12 @@ class _UserDetailsPageState extends State<UserDetailsPage> {
     final selected = _selectedContentTab == value;
     return InkWell(
       borderRadius: BorderRadius.circular(6),
-      onTap: () => setState(() => _selectedContentTab = value),
+      onTap: selected
+          ? null
+          : () {
+              setState(() => _selectedContentTab = value);
+              _loadContent();
+            },
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 160),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
@@ -801,6 +816,7 @@ class _UserDetailsPageState extends State<UserDetailsPage> {
           onChanged: (value) {
             if (value == null) return;
             setState(() => _selectedFilter = value);
+            _loadContent();
           },
         ),
       ),

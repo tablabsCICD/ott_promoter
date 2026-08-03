@@ -20,4 +20,5 @@ class AppRoutes {
   static const String helpdesk = '/helpdesk';
   static const String profile = '/profile';
   static const String editProfile = '/edit_profile';
+  static const String privacyPolicy = '/privacypolicy.html';
 }

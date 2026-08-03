@@ -19,6 +19,44 @@ void main() {
   });
 
   group('SettlementRecord calculations', () {
+    test('parses clean settlement calculation fields', () {
+      final record = SettlementRecord.fromJson({
+        'settlementId': 'LEGACY-28',
+        'promoterId': 2,
+        'promoterLevel': 'National',
+        'settlementPeriod': 'Weekly',
+        'totalTransactions': 1,
+        'totalPurchases': 1,
+        'customerPayment': 199.0000,
+        'baseAmount': 168.6441,
+        'gstAmount': 30.3559,
+        'gatewayCharges': 3.9800,
+        'netRevenue': 164.6641,
+        'promoterCommissionPercentage': 1.0000,
+        'promoterGrossAmount': 1.6466,
+        'tdsAmount': 0.1647,
+        'amountAfterTds': 1.4820,
+        'payoutCharge': 0.0296,
+        'totalDeductions': 0.1943,
+        'finalPayableAmount': 1.4523,
+      });
+
+      expect(record.totalTransactions, 1);
+      expect(record.totalPurchases, 1);
+      expect(record.customerPayment, 199);
+      expect(record.baseAmount, 168.6441);
+      expect(record.gstAmount, 30.3559);
+      expect(record.gatewayCharges, 3.98);
+      expect(record.netRevenue, 164.6641);
+      expect(record.promoterCommissionPercentage, 1);
+      expect(record.promoterGrossAmount, 1.6466);
+      expect(record.tdsAmount, 0.1647);
+      expect(record.amountAfterTds, 1.482);
+      expect(record.payoutCharge, 0.0296);
+      expect(record.totalDeductions, 0.1943);
+      expect(record.finalPayableAmount, 1.4523);
+    });
+
     test('calculates missing financial values using backend percentage', () {
       final record = SettlementRecord.fromJson({
         'settlementId': 'SET-100',

@@ -102,6 +102,9 @@ class _NavigationPageState extends State<NavigationPage> {
     var selectedThemeData = themeProvider.getTheme;
     bool isDark = selectedThemeData.brightness == Brightness.dark;
     final accessControlProvider = Provider.of<AccessControlProvider>(context);
+    final promoterLevel = context.watch<PromoterProvider>().getCurrentLevel();
+    final isTalukaPromoter =
+        promoterLevel.trim().toLowerCase() == 'taluka';
     late final List<PageData> pages;
     pages = [
       PageData(
@@ -117,11 +120,12 @@ class _NavigationPageState extends State<NavigationPage> {
           icon: Icons.people_alt_rounded,
           page: ManageUserPage(),
         ),
-      PageData(
-        title: 'Manage Promoters',
-        icon: Icons.supervisor_account,
-        page: const ManagePromoterPage(),
-      ),
+      if (!isTalukaPromoter)
+        PageData(
+          title: 'Manage Promoters',
+          icon: Icons.supervisor_account,
+          page: const ManagePromoterPage(),
+        ),
       PageData(
         title: 'My Percentage',
         icon: Icons.percent_rounded,

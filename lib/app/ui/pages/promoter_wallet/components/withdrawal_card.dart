@@ -57,10 +57,10 @@ class _WithdrawalCardState extends State<WithdrawalCard> {
                                   keyboardType:
                                       const TextInputType.numberWithOptions(
                                           decimal: true),
-                                  decoration: const InputDecoration(
-                                      labelText: 'Withdrawal Amount',
-                                      prefixText: '₹ ',
-                                      border: OutlineInputBorder()),
+                                  decoration: walletInputDecoration(
+                                    theme,
+                                    label: 'Withdrawal Amount',
+                                  ).copyWith(prefixText: '₹ '),
                                   validator: _validate)),
                           FilledButton.icon(
                               onPressed: widget.isSubmitting ? null : _request,
@@ -73,7 +73,13 @@ class _WithdrawalCardState extends State<WithdrawalCard> {
                                   : const Icon(Icons.send_rounded),
                               label: Text(widget.isSubmitting
                                   ? 'Submitting...'
-                                  : 'Withdraw')),
+                                  : 'Withdraw'),
+                              style: FilledButton.styleFrom(
+                                minimumSize: Size(
+                                  box.maxWidth < 650 ? box.maxWidth : 130,
+                                  48,
+                                ),
+                              )),
                         ]))));
   }
 
@@ -95,8 +101,9 @@ class _WithdrawalCardState extends State<WithdrawalCard> {
     final amount = double.tryParse(value?.trim() ?? '');
     if (amount == null) return 'Amount is required';
     if (amount <= 0) return 'Amount must be greater than zero';
-    if (amount > widget.availableBalance)
+    if (amount > widget.availableBalance) {
       return 'Amount cannot exceed available balance';
+    }
     return null;
   }
 

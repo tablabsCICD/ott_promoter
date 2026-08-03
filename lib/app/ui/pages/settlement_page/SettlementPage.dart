@@ -72,10 +72,6 @@ class _SettlementPageState extends State<SettlementPage> {
               physics: const AlwaysScrollableScrollPhysics(),
               slivers: [
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
-                  sliver: SliverToBoxAdapter(child: _header(theme)),
-                ),
-                SliverPadding(
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   sliver: SliverToBoxAdapter(child: _search(theme)),
                 ),
@@ -154,8 +150,12 @@ class _SettlementPageState extends State<SettlementPage> {
     final payable = records.fold<num>(
         0, (total, record) => total + record.finalPayableAmount);
     final items = [
-      ('Total settlements', '${provider.totalElements}', Icons.list_alt_rounded),
       (
+        'Total settlements',
+        '${provider.totalElements}',
+        Icons.list_alt_rounded
+      ),
+      /*  (
         'Current page',
         provider.totalPages == 0 ? '0' : '${provider.currentPage + 1}',
         Icons.menu_book_outlined
@@ -165,7 +165,7 @@ class _SettlementPageState extends State<SettlementPage> {
         'Records displayed',
         '${provider.numberOfElements}',
         Icons.format_list_numbered
-      ),
+      ), */
       (
         'Payable amount on this page',
         _currency(payable),
@@ -392,13 +392,15 @@ class _SettlementPageState extends State<SettlementPage> {
               const SizedBox(height: 12),
               _cardRow(theme, 'Period', record.settlementPeriod),
               _cardRow(theme, 'Settlement Date', _date(record.settlementDate)),
-              _cardRow(theme, 'Transactions', '${record.totalPurchases}'),
-              _cardRow(theme, 'Customer Payment', _currency(record.grossRevenue)),
+              _cardRow(theme, 'Transactions', '${record.totalTransactions}'),
+              _cardRow(theme, 'Purchases', '${record.totalPurchases}'),
+              _cardRow(
+                  theme, 'Customer Payment', _currency(record.customerPayment)),
               _cardRow(theme, 'Net Revenue', _currency(record.netRevenue)),
               _cardRow(theme, 'Promoter Commission',
-                  _currency(record.commissionAmount)),
-              _cardRow(theme, 'Total Deductions',
-                  _currency(record.totalDeductions)),
+                  _currency(record.promoterGrossAmount)),
+              _cardRow(
+                  theme, 'Total Deductions', _currency(record.totalDeductions)),
               const Spacer(),
               Divider(color: theme.canvasColor.withValues(alpha: 0.12)),
               Row(children: [
@@ -500,8 +502,7 @@ class _SettlementPageState extends State<SettlementPage> {
     }).toList();
   }
 
-  String _currency(num value) =>
-      NumberFormat.currency(
+  String _currency(num value) => NumberFormat.currency(
         locale: 'en_IN',
         symbol: '\u20b9',
         decimalDigits: 4,

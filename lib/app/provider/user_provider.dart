@@ -70,7 +70,7 @@ class UserProvider extends ChangeNotifier {
 
   setValue() async {
     User? user = await LocalSharePreferences.localSharePreferences.getUser();
-    print("SEtData${user!.firstName}");
+    print("filmytell.com ${user!.firstName}");
     firstNameController.text = user.firstName ?? "";
     lastNameController.text = user.lastName ?? "";
     mobileController.text = user.mobileNumber ?? "";
@@ -584,7 +584,9 @@ class UserProvider extends ChangeNotifier {
       final deviceInfo = await _collectDeviceInfo();
       final requestData = {
         ...deviceInfo,
-        "deviceType": "MOBILE",
+        "deviceType": deviceInfo["osName"]?.toLowerCase() == "web"
+            ? "WEB"
+            : "MOBILE",
         "otp": otp,
         "username": username,
       };

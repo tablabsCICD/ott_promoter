@@ -7,7 +7,7 @@ class AppConstant {
   static const appStoreLink = webAppLink;
 
   static const privacyPolicy =
-      "https://filmytell-document.s3.ap-south-1.amazonaws.com/filmytell_privacy_policy.html";
+      "https://filmytell.com/#/privacypolicy.html";
   static const termsAndCondition =
       "https://filmytell-document.s3.ap-south-1.amazonaws.com/filmytell_privacy_policy.html";
 }

@@ -223,18 +223,23 @@ class _DashboardPageState extends State<DashboardPage> {
     final count = NumberFormat.decimalPattern('en_IN');
     final metrics = [
       (
-        'Users',
-        count.format(provider.totalUser),
+        'Total Users',
+        count.format(overview.totalUsers),
         Icons.person_add_alt_1_rounded
       ),
       (
-        'Total Purchase',
-        count.format(0),
+        'Total Purchases',
+        count.format(overview.totalPurchases),
+        Icons.ads_click_rounded
+      ),
+      (
+        'Total Gross Revenue',
+        currency.format(overview.promoterGrossAmount),
         Icons.play_circle_outline
       ),
       (
-        'Revenue',
-        currency.format(provider.totalIncentive),
+        'Total Net Revenue',
+        currency.format(overview.finalPayableAmount),
         Icons.savings_outlined
       ),
     ];
@@ -273,11 +278,11 @@ class _DashboardPageState extends State<DashboardPage> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const Text('Total Earnings',
+                          const Text('Final Payable Amount',
                               style: TextStyle(color: Colors.white70)),
                           const SizedBox(height: 8),
                           Text(
-                            currency.format(provider.totalIncentive),
+                            currency.format(overview.finalPayableAmount),
                             style: const TextStyle(
                               color: Colors.white,
                               fontSize: 30,
@@ -286,7 +291,7 @@ class _DashboardPageState extends State<DashboardPage> {
                           ),
                           const SizedBox(height: 8),
                           Text(
-                            '${currency.format(overview.thisMonthEarnings)} this month',
+                            '${currency.format(overview.thisMonthFinalPayableAmount)} this month',
                             style: const TextStyle(
                                 color: Colors.white70, fontSize: 12),
                           ),
@@ -298,6 +303,16 @@ class _DashboardPageState extends State<DashboardPage> {
                   ],
                 ),
         ),
+        if (provider.overviewError != null) ...[
+          const SizedBox(height: 8),
+          Text(
+            provider.overviewError!,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.error,
+            ),
+          ),
+        ],
         const SizedBox(height: 12),
         LayoutBuilder(builder: (_, constraints) {
           final columns = constraints.maxWidth >= 850 ? 4 : 2;
@@ -476,7 +491,7 @@ class _DashboardPageState extends State<DashboardPage> {
         Expanded(
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(activity.title,
+            Text(activity.title + ' - ' + activity.subtitle,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(fontWeight: FontWeight.w600)),
@@ -688,15 +703,6 @@ class _DashboardPageState extends State<DashboardPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Settlement Overview',
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w700,
-              color: theme.canvasColor,
-            ),
-          ),
-          const SizedBox(height: 8),
           SettlementCard(settlementsData: settlementsList),
         ],
       ),

@@ -64,7 +64,8 @@ class SettlementResponse {
           ? dataMap['last'] == false
           : page + 1 < totalPages,
       first: dataMap['first'] == true || page == 0,
-      last: dataMap['last'] == true || totalPages == 0 || page + 1 >= totalPages,
+      last:
+          dataMap['last'] == true || totalPages == 0 || page + 1 >= totalPages,
       size: _readInt(dataMap['size'], fallback: 10),
       numberOfElements: _readInt(
         dataMap['numberOfElements'],
@@ -78,7 +79,9 @@ class SettlementRecord {
   final String? transactionId;
   final int startDate;
   final int endDate;
+  final int totalTransactions;
   final num grossRevenue;
+  final num baseAmount;
   final num taxDeduction;
   final num netRevenue;
   final num ottPlatformSharePercentage;
@@ -102,6 +105,7 @@ class SettlementRecord {
   final num tds;
   final num settlementPlatformCharges;
   final num otherDeductions;
+  final num amountAfterTds;
   final num finalPayableAmount;
   final num? apiTotalDeductions;
   final List<SettlementTransaction> transactions;
@@ -110,7 +114,9 @@ class SettlementRecord {
     this.transactionId,
     this.startDate = 0,
     this.endDate = 0,
+    this.totalTransactions = 0,
     this.grossRevenue = 0,
+    this.baseAmount = 0,
     this.taxDeduction = 0,
     this.netRevenue = 0,
     this.ottPlatformSharePercentage = 0,
@@ -133,6 +139,7 @@ class SettlementRecord {
     this.tds = 0,
     this.settlementPlatformCharges = 0,
     this.otherDeductions = 0,
+    this.amountAfterTds = 0,
     this.finalPayableAmount = 0,
     this.apiTotalDeductions,
     this.transactions = const [],
@@ -142,15 +149,17 @@ class SettlementRecord {
     final customerPayment = _readNum(json['customerPayment'] ??
         json['totalRevenue'] ??
         json['grossRevenue']);
-    final gst = _readNum(json['gstCharges'] ??
+    final baseAmount = _readNum(json['baseAmount']);
+    final gst = _readNum(json['gstAmount'] ??
+        json['gstCharges'] ??
         json['gst'] ??
-        json['gstAmount'] ??
         json['taxDeduction']);
-    final customerPlatformCharges = _readNum(json['customerPlatformCharges'] ??
+    final gatewayCharges = _readNum(json['gatewayCharges'] ??
+        json['customerPlatformCharges'] ??
         json['platformChargesBeforeCommission'] ??
         json['platformCharges']);
-    final calculatedNet = customerPayment - gst - customerPlatformCharges;
-    final net = _readOptionalNum(json['netRevenue']) ?? calculatedNet;
+    final net = _readOptionalNum(json['netRevenue']) ??
+        customerPayment - gst - gatewayCharges;
     final percentage = _readNum(json['promoterCommissionPercentage'] ??
         json['promoterCommissionPercent'] ??
         json['commissionPercentage'] ??
@@ -158,24 +167,32 @@ class SettlementRecord {
         json['promoterPercentage'] ??
         json['promoterSharePercentage']);
     final calculatedCommission = net * percentage / 100;
-    final commission = _readOptionalNum(json['promoterCommission'] ??
+    final commission = _readOptionalNum(json['promoterGrossAmount'] ??
+            json['promoterCommission'] ??
             json['commissionAmount'] ??
             json['promoterRevenueShare'] ??
             json['promoterShare'] ??
             json['commissionEarned']) ??
         calculatedCommission;
-    final tds = _readNum(json['tds'] ?? json['tdsAmount']);
-    final settlementPlatform = _readNum(json['settlementPlatformCharges'] ??
+    final tds = _readNum(json['tdsAmount'] ?? json['tds']);
+    final amountAfterTds = _readOptionalNum(json['amountAfterTds']) ??
+        commission - tds;
+    final settlementPlatform = _readNum(json['payoutCharge'] ??
+        json['settlementPlatformCharges'] ??
         json['promoterPlatformCharges'] ??
         json['platformSettlementCharges']);
-    final other = _readDeductionTotal(json['otherDeductions'] ??
+    final apiDeductions = _readOptionalNum(json['totalDeductions']);
+    final legacyOther = _readDeductionTotal(json['otherDeductions'] ??
         json['otherDeduction'] ??
         json['deductions']);
+    final other = apiDeductions == null
+        ? legacyOther
+        : apiDeductions - tds - settlementPlatform;
     final payable = _readOptionalNum(json['finalPayableAmount'] ??
             json['netPayableAmount'] ??
             json['netPayable'] ??
             json['payableAmount']) ??
-        (commission - tds - settlementPlatform - other);
+        amountAfterTds - settlementPlatform - other;
     final rawTransactions = json['transactions'] ??
         json['transactionBreakdown'] ??
         json['purchaseTransactions'] ??
@@ -187,15 +204,18 @@ class SettlementRecord {
               ?.toString(),
       startDate: _readMillis(json['startDate'] ?? json['periodStartDate']),
       endDate: _readMillis(json['endDate'] ?? json['periodEndDate']),
+      totalTransactions: _readInt(
+          json['totalTransactions'] ?? json['transactionCount']),
       grossRevenue: customerPayment,
-      taxDeduction: _readNum(json['taxDeduction'] ?? gst),
+      baseAmount: baseAmount,
+      taxDeduction: gst,
       netRevenue: net,
       ottPlatformSharePercentage: _readNum(json['ottPlatformSharePercentage']),
       ottPlatformRevenueShare: _readNum(json['ottPlatformRevenueShare']),
       mediaHouseSharePercentage: _readNum(json['mediaHouseSharePercentage']),
       mediaHouseRevenueShare: _readNum(json['mediaHouseRevenueShare']),
-      totalPurchases: _readInt(json['totalTransactions'] ??
-          json['totalPurchases'] ??
+      totalPurchases: _readInt(json['totalPurchases'] ??
+          json['totalTransactions'] ??
           json['transactionCount']),
       totalUniqueMoviesSold: _readInt(json['totalUniqueMoviesSold']),
       listOfMoviesSold: _readMovieMap(json['listOfMoviesSold']),
@@ -221,14 +241,15 @@ class SettlementRecord {
       status:
           (json['settlementStatus'] ?? json['status'] ?? 'Pending').toString(),
       gstCharges: gst,
-      platformCharges: customerPlatformCharges,
+      platformCharges: gatewayCharges,
       commissionPercentage: percentage,
       commissionAmount: commission,
       tds: tds,
       settlementPlatformCharges: settlementPlatform,
       otherDeductions: other,
+      amountAfterTds: amountAfterTds,
       finalPayableAmount: payable,
-      apiTotalDeductions: _readOptionalNum(json['totalDeductions']),
+      apiTotalDeductions: apiDeductions,
       transactions: rawTransactions is List
           ? rawTransactions
               .whereType<Map>()
@@ -243,6 +264,14 @@ class SettlementRecord {
 
   num get totalDeductions =>
       apiTotalDeductions ?? tds + settlementPlatformCharges + otherDeductions;
+
+  num get customerPayment => grossRevenue;
+  num get gstAmount => gstCharges;
+  num get gatewayCharges => platformCharges;
+  num get promoterCommissionPercentage => commissionPercentage;
+  num get promoterGrossAmount => commissionAmount;
+  num get tdsAmount => tds;
+  num get payoutCharge => settlementPlatformCharges;
 }
 
 class SettlementTransaction {

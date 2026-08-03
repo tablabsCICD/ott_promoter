@@ -2,11 +2,20 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:promoter_ott/app/core/constant/api_constant.dart';
-import 'package:promoter_ott/app/core/constant/app_constant.dart';
 import 'package:promoter_ott/app/core/network/api_helper.dart';
 import 'package:promoter_ott/data/models/response/promoter_version_control_response.dart';
 
 enum PromoterAppPlatform { android, ios }
+
+class AppUpdateDecision {
+  final String latestVersion;
+  final bool isMandatory;
+
+  const AppUpdateDecision({
+    required this.latestVersion,
+    required this.isMandatory,
+  });
+}
 
 class AppVersionProvider extends ChangeNotifier {
   bool _isLoading = false;
@@ -51,21 +60,24 @@ class AppVersionProvider extends ChangeNotifier {
           ? ApiConstant.latestPromoterAndroidVersionControl
           : ApiConstant.latestPromoterIosVersionControl;
       final response = await ApiHelper().getApi(apiUrl);
-      final responseBody = json.decode(response.body) as Map<String, dynamic>;
+      final decodedBody = json.decode(response.body);
+      final responseBody = _responseMap(decodedBody);
 
-      if (response.statusCode == 200) {
+      if (response.statusCode == 200 && responseBody != null) {
         _latestVersionControl =
             PromoterVersionControlResponse.fromJson(responseBody);
         return _latestVersionControl;
       }
 
       _latestVersionControl = null;
-      _error = (responseBody["message"] as String?) ??
+      _error = (responseBody?["message"] as String?) ??
           "Failed to fetch latest app version (${response.statusCode}).";
+      debugPrint(_error);
       return null;
     } catch (error) {
       _latestVersionControl = null;
       _error = "Failed to fetch latest app version: $error";
+      debugPrint(_error);
       return null;
     } finally {
       _isLoading = false;
@@ -91,19 +103,25 @@ class AppVersionProvider extends ChangeNotifier {
     return [];
   }
 
-  Future<bool> isUpdateAvailable({
+  Future<AppUpdateDecision?> checkForUpdate({
     required PromoterAppPlatform platform,
-    String currentVersion = AppConstant.appVersion,
+    required String currentVersion,
   }) async {
     final latest = await fetchLatestVersionControl(platform: platform);
-    final latestVersion = latest?.version;
+    final latestVersion = latest?.version?.trim();
     if (latestVersion == null || latestVersion.trim().isEmpty) {
-      return false;
+      return null;
     }
-    return _compareVersions(latestVersion, currentVersion) > 0;
+    if (compareVersions(latestVersion, currentVersion) <= 0) {
+      return null;
+    }
+    return AppUpdateDecision(
+      latestVersion: latestVersion,
+      isMandatory: latest!.isMandatory,
+    );
   }
 
-  static int _compareVersions(String first, String second) {
+  static int compareVersions(String first, String second) {
     final firstParts = _versionParts(first);
     final secondParts = _versionParts(second);
     final maxLength = firstParts.length > secondParts.length
@@ -127,5 +145,15 @@ class AppVersionProvider extends ChangeNotifier {
         .map((part) => int.tryParse(part.replaceAll(RegExp(r"[^0-9]"), "")))
         .map((part) => part ?? 0)
         .toList();
+  }
+
+  static Map<String, dynamic>? _responseMap(dynamic value) {
+    if (value is Map<String, dynamic>) return value;
+    if (value is Map) return Map<String, dynamic>.from(value);
+    if (value is List && value.isNotEmpty) {
+      final first = value.first;
+      if (first is Map) return Map<String, dynamic>.from(first);
+    }
+    return null;
   }
 }

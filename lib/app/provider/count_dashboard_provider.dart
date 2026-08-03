@@ -122,17 +122,18 @@ class CountDashboardProvider extends ChangeNotifier {
         throw Exception('HTTP ${response.statusCode}');
       }
       final decoded = jsonDecode(response.body);
-      if (decoded is! Map ||
-          decoded['success'] != true ||
-          decoded['data'] is! Map) {
+      if (decoded is! Map || decoded['data'] is! Map) {
         throw const FormatException('Invalid dashboard overview response');
+      }
+      if (decoded['success'] == false) {
+        throw const FormatException('Dashboard overview request failed');
       }
       _overview = PromoterDashboardOverview.fromJson(
         Map<String, dynamic>.from(decoded['data'] as Map),
       );
     } catch (_) {
       _overview = const PromoterDashboardOverview.zero();
-      _overviewError = 'Dashboard overview API is not available yet.';
+      _overviewError = 'Unable to load dashboard overview.';
     } finally {
       _isOverviewLoading = false;
       notifyListeners();

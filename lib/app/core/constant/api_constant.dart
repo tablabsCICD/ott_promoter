@@ -1,10 +1,10 @@
 class ApiConstant {
   /* static const String baseUrl =
       "http://ec2-13-201-5-93.ap-south-1.compute.amazonaws.com:8080/ott/";
-      
+     
  */
 
-  static const String baseUrl = "https://filmytell.in/ott/";
+  static const String baseUrl = "https://filmytell.com/ott/";
 
   static String login = "${baseUrl}auth/two-step/login";
   static String verifyTwoStepOtp = "${baseUrl}auth/two-step/verify-otp";
@@ -95,8 +95,17 @@ class ApiConstant {
   static String getAllPromoter = "${baseUrl}api/Promoters/getAllActive";
   static String getUserListByPromoterId(id) =>
       "${baseUrl}api/promotersLineCharts/userByPromoterId?promoterId=$id";
-  static String getContentPurchasedByUserId(id) =>
-      "${baseUrl}api/filter/%7BuserId%7D?userId=$id";
+  static String getContentPurchasedByUserId(
+    id, {
+    String? filter,
+    String? contentTab,
+  }) =>
+      Uri.parse("${baseUrl}api/filter/%7BuserId%7D").replace(queryParameters: {
+        'userId': '$id',
+        if (filter?.trim().isNotEmpty == true) 'filter': filter!.trim(),
+        if (contentTab?.trim().isNotEmpty == true)
+          'contentTab': contentTab!.trim(),
+      }).toString();
   static String fetchLang = "${baseUrl}api/Languages/getAll";
   static String reportingPromoterApi(level, location) =>
       "${baseUrl}api/getByLevelAndLocation?level=$level&location=$location";
@@ -108,15 +117,23 @@ class ApiConstant {
   static String deleteUserById(id) => "${baseUrl}user/deleteUserBy/$id";
   static String searchUser(char) => "${baseUrl}user/search?search=$char";
 
-  static String userTransactionApi(userId, searchKey) => Uri.parse(
+  static String userTransactionApi(
+    userId,
+    searchKey, {
+    String status = '',
+    String type = '',
+  }) =>
+      Uri.parse(
         "${baseUrl}api/promoter/list",
       ).replace(queryParameters: {
         'userId': '$userId',
         'search': '$searchKey',
+        'status': status,
+        'type': type,
       }).toString();
   // TODO: Replace this temporary promoter summary API with the final backend endpoint.
   static String promoterTransactionSummary(userId, startDate, endDate) =>
-      Uri.parse("${baseUrl}api/promoter-transactions/summary")
+      Uri.parse("${baseUrl}ott/api/promoter-transactions/summary")
           .replace(queryParameters: {
         'userId': '$userId',
         if (startDate != null) 'startDate': '$startDate',

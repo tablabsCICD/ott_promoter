@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'dart:developer';
+
 import 'package:flutter/material.dart';
 import 'package:promoter_ott/app/core/constant/api_constant.dart';
 import 'package:promoter_ott/app/core/network/api_helper.dart';
@@ -71,8 +71,16 @@ class UserListProvider with ChangeNotifier {
   }
 
   // Fetch content purchased by a specific user
-  Future<void> getContentPurchasedByUserId(int id) async {
-    final String apiUrl = ApiConstant.getContentPurchasedByUserId(id);
+  Future<void> getContentPurchasedByUserId(
+    int id, {
+    String? filter,
+    String? contentTab,
+  }) async {
+    final String apiUrl = ApiConstant.getContentPurchasedByUserId(
+      id,
+      filter: filter,
+      contentTab: contentTab,
+    );
     final ApiHelper apiHelper = ApiHelper();
     try {
       final response = await apiHelper.getApi(apiUrl);

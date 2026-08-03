@@ -3,6 +3,7 @@ import 'package:promoter_ott/app/ui/NavigationPage.dart';
 import 'package:promoter_ott/app/ui/pages/help%20desk/help_desk_page.dart';
 import 'package:promoter_ott/app/ui/pages/manage%20user%20page/ManageUserPage.dart';
 import 'package:promoter_ott/app/ui/pages/profile%20page/component/EditProfilePage.dart';
+import 'package:promoter_ott/app/ui/pages/legal_document_page/PromoterPrivacyPolicyPage.dart';
 import 'package:promoter_ott/app/ui/pages/promoter%20details%20page/promoter_details_page.dart';
 import 'package:promoter_ott/app/ui/pages/sign%20in%20page/LoginCard.dart';
 import 'package:promoter_ott/app/ui/pages/sign%20in%20page/OtpVerificationPage.dart';
@@ -94,6 +95,11 @@ class RouteGenerator {
       case AppRoutes.editProfile:
         return MaterialPageRoute(
           builder: (_) => EditProfilePage(),
+        );
+      case AppRoutes.privacyPolicy:
+        return MaterialPageRoute(
+          builder: (_) => const PromoterPrivacyPolicyPage(),
+          settings: settings,
         );
       default:
         return MaterialPageRoute(

@@ -18,6 +18,9 @@ class TransactionProvider extends ChangeNotifier {
 
   final TextEditingController searchController = TextEditingController();
   Timer? _searchDebounce;
+  String _transactionStatus = '';
+  String _transactionType = '';
+  int _transactionRequestId = 0;
 
   bool isLoadingTransactions = false;
   bool isLoadingChart = false;
@@ -41,8 +44,19 @@ class TransactionProvider extends ChangeNotifier {
   Future<int?> _loggedInUserId() async =>
       (await LocalSharePreferences.localSharePreferences.getUser())?.id;
 
-  Future<void> fetchUserTransactions([String? search]) async {
+  Future<void> fetchUserTransactions(
+    String? search, {
+    String? status,
+    String? type,
+  }) async {
+    if (status != null) _transactionStatus = status;
+    if (type != null) _transactionType = type;
+    final requestStatus = _transactionStatus;
+    final requestType = _transactionType;
+    final requestId = ++_transactionRequestId;
+
     final userId = await _loggedInUserId();
+    if (requestId != _transactionRequestId) return;
     if (userId == null) {
       transactionError = 'Promoter account information is unavailable.';
       notifyListeners();
@@ -53,8 +67,15 @@ class TransactionProvider extends ChangeNotifier {
     transactionError = null;
     notifyListeners();
     try {
-      final response = await ApiHelper()
-          .getApi(ApiConstant.userTransactionApi(userId, search ?? ''));
+      final response = await ApiHelper().getApi(
+        ApiConstant.userTransactionApi(
+          userId,
+          search ?? '',
+          status: requestStatus,
+          type: requestType,
+        ),
+      );
+      if (requestId != _transactionRequestId) return;
       if (response.statusCode != 200) {
         throw Exception('HTTP ${response.statusCode}');
       }
@@ -66,10 +87,13 @@ class TransactionProvider extends ChangeNotifier {
       _userTransactionList = parsed.data ?? [];
       _filteredUserTransactionList = _userTransactionList;
     } catch (_) {
+      if (requestId != _transactionRequestId) return;
       transactionError = 'Unable to load transaction data.';
     } finally {
-      isLoadingTransactions = false;
-      notifyListeners();
+      if (requestId == _transactionRequestId) {
+        isLoadingTransactions = false;
+        notifyListeners();
+      }
     }
   }
 

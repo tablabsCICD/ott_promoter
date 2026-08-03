@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:promoter_ott/app/provider/themeProvider.dart';
+import 'package:promoter_ott/app/ui/pages/settlement_page/SettlementDetailsPage.dart';
 import 'package:promoter_ott/app/widgets/custom_textfield.dart';
 import 'package:promoter_ott/data/models/response/settlement_model.dart';
 import 'package:promoter_ott/device/utils/ResponsiveWidget.dart';
@@ -135,7 +136,7 @@ class _SettlementCardState extends State<SettlementCard> {
 
   Widget _buildSettlementList(ThemeData theme) {
     return SizedBox(
-      height: 160,
+      height: 220,
       child: ListView.builder(
         scrollDirection: Axis.horizontal,
         itemCount: filteredSettlements.length,
@@ -150,9 +151,14 @@ class _SettlementCardState extends State<SettlementCard> {
   Widget _buildSettlementCard(
       BuildContext context, SettlementRecord data, ThemeData theme) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4.0),
+      padding: EdgeInsets.symmetric(horizontal: 4.0),
       child: GestureDetector(
-        onTap: () => _showDetailsDialog(context, data, theme),
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => SettlementDetailsPage(settlement: data),
+          ),
+        ),
         child: Container(
           decoration: BoxDecoration(
             color: theme.cardColor,
@@ -184,12 +190,20 @@ class _SettlementCardState extends State<SettlementCard> {
                     child: Divider(),
                   ),
                   _buildDetailRow(
-                    'Total Revenue', '0',
-                    //data.netRevenue.toString(),
+                    'Net Revenue',
+                    data.commissionAmount.toString(),
                   ),
                   _buildDetailRow(
-                    'Total Incentive', '0',
-                    //data.netRevenue.toString(),
+                    'TDS Amount',
+                    data.tds.toString(),
+                  ),
+                  _buildDetailRow(
+                    'Platform Charges',
+                    data.settlementPlatformCharges.toString(),
+                  ),
+                  _buildDetailRow(
+                    'Groass Revenue',
+                    data.finalPayableAmount.toString(),
                   ),
                   const SizedBox(height: 5),
                 ],
