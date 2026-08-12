@@ -16,8 +16,24 @@ class ShowReferralQr {
   static final GlobalKey _qrKey = GlobalKey();
   static bool _isSharing = false;
 
+  static String buildReferralLink(User? user) {
+    if (user?.referralLink != null && user!.referralLink!.trim().isNotEmpty) {
+      return user.referralLink!.trim();
+    }
+    final code = user?.refferCode?.trim() ?? '';
+    if (code.isEmpty) return '';
+    return 'https://filmytell.in/register?referralCode=${Uri.encodeComponent(code)}';
+  }
+
+  static String buildShareMessage(User? user) {
+    final code = user?.refferCode?.trim() ?? '';
+    final link = buildReferralLink(user);
+    if (code.isEmpty) return 'Join Filmytell!';
+    return 'Join Filmytell using my referral code $code: $link';
+  }
+
   static Future<void> _shareQr(
-      BuildContext context, String referralCode) async {
+      BuildContext context, User? user) async {
     if (_isSharing) return;
     _isSharing = true;
     try {
@@ -39,19 +55,25 @@ class ShowReferralQr {
         name: 'filmytell_referral_qr.png',
       );
 
+      final shareMessage = buildShareMessage(user);
+
       await Share.shareXFiles(
         [qrFile],
-        text: '*Filmytell* - Stream. Discover. Enjoy.\n\n'
-            '*Referral Code:* $referralCode',
+        text: shareMessage,
         subject: 'Filmytell referral QR',
         fileNameOverrides: const ['filmytell_referral_qr.png'],
       );
+      if (context.mounted) {
+        CustomToast.show(context, 'QR code saved and ready to share.', isSuccess: true);
+      }
     } catch (e) {
-      CustomToast.show(
-        context,
-        "Unable to share QR. Please try again.",
-        isSuccess: false,
-      );
+      if (context.mounted) {
+        CustomToast.show(
+          context,
+          'Unable to save/share QR code. Please try again.',
+          isSuccess: false,
+        );
+      }
     } finally {
       _isSharing = false;
     }
@@ -60,8 +82,9 @@ class ShowReferralQr {
   static void show(BuildContext context, User? user) {
     final theme = Theme.of(context);
 
-    final referralCode = user?.refferCode ?? "NA";
-    final qrData = "https://filmytell.com/ottAdmin/#/splash?ref=$referralCode";
+    final referralCode = (user?.refferCode ?? '').trim();
+    final referralLink = buildReferralLink(user);
+    final hasReferralCode = referralCode.isNotEmpty;
 
     showDialog(
       context: context,
@@ -70,142 +93,181 @@ class ShowReferralQr {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         child: ConstrainedBox(
           constraints: BoxConstraints(
-            maxWidth:
-                ResponsiveWidget.isMobile(context) ? double.infinity : 450,
+            maxWidth: ResponsiveWidget.isMobile(context) ? double.infinity : 450,
           ),
           child: Padding(
             padding: const EdgeInsets.all(20),
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              /// Header
-              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                SizedBox(
-                  height: 30,
-                  width: 30,
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
-                    child: Image.asset(ImageConstant.logo),
-                  ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                /// Header
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    SizedBox(
+                      height: 30,
+                      width: 30,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: Image.asset(ImageConstant.logo),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        '${user?.firstName ?? ''} ${user?.lastName ?? ''}'.trim(),
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: theme.canvasColor,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 5),
-                Text(
-                  "${user?.firstName ?? ""} ${user?.lastName ?? ""}",
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: theme.canvasColor,
-                  ),
-                ),
-              ]),
 
-              const SizedBox(height: 20),
+                const SizedBox(height: 16),
 
-              /// QR
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: RepaintBoundary(
-                  key: _qrKey,
-                  child: Container(
-                    color: Colors.white,
-                    padding: const EdgeInsets.all(16),
+                if (!hasReferralCode) ...[
+                  Padding(
+                    padding: const EdgeInsets.all(24.0),
                     child: Column(
-                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Text(
-                          'Filmytell',
-                          style: TextStyle(
-                            color: Colors.black,
-                            fontSize: 22,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        QrImageView(
-                          data: qrData,
-                          version: QrVersions.auto,
-                          size: 220,
-                          backgroundColor: Colors.white,
-                        ),
-                        const SizedBox(height: 8),
+                        Icon(Icons.qr_code_2_outlined, size: 64, color: theme.disabledColor),
+                        const SizedBox(height: 12),
                         Text(
-                          'Referral Code: $referralCode',
-                          style: const TextStyle(
-                            color: Colors.black,
+                          'No Referral Code Available',
+                          style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w600,
+                            color: theme.canvasColor,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Your account does not have an active referral code assigned.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: theme.canvasColor.withValues(alpha: 0.6),
                           ),
                         ),
                       ],
                     ),
                   ),
-                ),
-              ),
-
-              const SizedBox(height: 8),
-
-              Text(
-                referralCode,
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: theme.primaryColor,
-                ),
-              ),
-
-              const SizedBox(height: 20),
-
-              /// Actions
-              Row(children: [
-                GestureDetector(
-                  onTap: () async {
-                    Clipboard.setData(ClipboardData(text: referralCode));
-                    CustomToast.show(context, "Refer code copied");
-
-                    await _shareQr(context, referralCode);
-                  },
-                  child: Column(children: [
-                    Icon(Icons.share,
-                        color: theme.canvasColor.withOpacity(0.8)),
-                    Text("Share",
-                        style: TextStyle(
-                            fontSize: 10,
-                            color: theme.canvasColor.withOpacity(0.8))),
-                  ]),
-                ),
-                const SizedBox(width: 20),
-                GestureDetector(
-                  onTap: () => _shareQr(context, referralCode),
-                  child: Column(children: [
-                    Icon(Icons.download,
-                        color: theme.canvasColor.withOpacity(0.8)),
-                    Text("Download",
-                        style: TextStyle(
-                            fontSize: 10,
-                            color: theme.canvasColor.withOpacity(0.8))),
-                  ]),
-                ),
-                const Spacer(),
-                ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: theme.primaryColor,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  onPressed: () => Navigator.pop(context),
-                  child: const Text(
-                    "Close",
-                    style: TextStyle(
+                ] else ...[
+                  /// QR Container
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
                       color: Colors.white,
-                      fontWeight: FontWeight.bold,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: RepaintBoundary(
+                      key: _qrKey,
+                      child: Container(
+                        color: Colors.white,
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Text(
+                              'Filmytell',
+                              style: TextStyle(
+                                color: Colors.black,
+                                fontSize: 22,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            QrImageView(
+                              data: referralLink,
+                              version: QrVersions.auto,
+                              size: 200,
+                              backgroundColor: Colors.white,
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              'Code: $referralCode',
+                              style: const TextStyle(
+                                color: Colors.black,
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
+
+                  const SizedBox(height: 12),
+
+                  SelectableText(
+                    referralLink,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: theme.canvasColor.withValues(alpha: 0.75),
+                    ),
+                  ),
+
+                  const SizedBox(height: 16),
+
+                  /// Actions
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    spacing: 12,
+                    runSpacing: 12,
+                    children: [
+                      OutlinedButton.icon(
+                        onPressed: () {
+                          Clipboard.setData(ClipboardData(text: referralCode));
+                          CustomToast.show(context, 'Referral code copied!', isSuccess: true);
+                        },
+                        icon: const Icon(Icons.copy, size: 16),
+                        label: const Text('Copy Code'),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: () {
+                          Clipboard.setData(ClipboardData(text: referralLink));
+                          CustomToast.show(context, 'Referral link copied!', isSuccess: true);
+                        },
+                        icon: const Icon(Icons.link, size: 16),
+                        label: const Text('Copy Link'),
+                      ),
+                      FilledButton.icon(
+                        onPressed: () async {
+                          final msg = buildShareMessage(user);
+                          await Share.share(msg);
+                        },
+                        icon: const Icon(Icons.share, size: 16),
+                        label: const Text('Share'),
+                      ),
+                      FilledButton.icon(
+                        onPressed: () => _shareQr(context, user),
+                        icon: const Icon(Icons.download, size: 16),
+                        label: const Text('Save QR'),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: theme.colorScheme.secondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+
+                const SizedBox(height: 16),
+
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    onPressed: () => Navigator.pop(context),
+                    child: const Text('Close'),
+                  ),
                 ),
-              ])
-            ]),
+              ],
+            ),
           ),
         ),
       ),

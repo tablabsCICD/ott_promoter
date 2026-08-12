@@ -41,10 +41,17 @@ class ApiHelper {
     return request;
   }
 
-  Future<dynamic> postApiWithBody(String url, Map<String, dynamic> data) async {
+  Future<dynamic> postApiWithBody(
+    String url,
+    Map<String, dynamic> data, {
+    bool includeAuth = true,
+  }) async {
     var body = json.encode(data);
-    final response =
-        await http.post(Uri.parse(url), headers: await _headers(), body: body);
+    final response = await http.post(
+      Uri.parse(url),
+      headers: await _headers(includeAuth: includeAuth),
+      body: body,
+    );
     return response;
   }
 

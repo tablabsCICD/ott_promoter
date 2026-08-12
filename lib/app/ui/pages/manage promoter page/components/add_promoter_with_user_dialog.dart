@@ -52,14 +52,17 @@ class _AddPromoterWithUserDialogState extends State<AddPromoterWithUserDialog> {
 
   void _initLevels() {
     if (widget.selectedPromoterLevel == 'National') {
-      levels = ['State', 'District', 'Taluka'];
+      levels = ['State', 'District', 'Taluka', 'Influencer'];
       selectedLevel = 'State';
     } else if (widget.selectedPromoterLevel == 'State') {
-      levels = ['District', 'Taluka'];
+      levels = ['District', 'Taluka', 'Influencer'];
       selectedLevel = 'District';
-    } else {
-      levels = ['Taluka'];
+    } else if (widget.selectedPromoterLevel == 'District') {
+      levels = ['Taluka', 'Influencer'];
       selectedLevel = 'Taluka';
+    } else {
+      levels = ['Influencer'];
+      selectedLevel = 'Influencer';
     }
     setState(() {});
   }
@@ -74,7 +77,6 @@ class _AddPromoterWithUserDialogState extends State<AddPromoterWithUserDialog> {
     if (pickedDate != null) {
       setState(() => dateOfBirthController.text =
           pickedDate.toLocal().toString().split(' ')[0]);
-      //userProvider.setDate(pickedDate, true);
     }
   }
 
@@ -85,7 +87,7 @@ class _AddPromoterWithUserDialogState extends State<AddPromoterWithUserDialog> {
     return Consumer<PromoterProvider>(builder: (context, provider, child) {
       return AlertDialog(
         backgroundColor: theme.cardColor,
-        title: Text(
+        title: const Text(
           'Add New Promoter',
           style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20),
         ),
@@ -114,99 +116,67 @@ class _AddPromoterWithUserDialogState extends State<AddPromoterWithUserDialog> {
                   hintText: 'john@example.com',
                   textInputType: TextInputType.emailAddress,
                 ),
-                SizedBox(height: 10),
+                const SizedBox(height: 10),
                 Align(
-                    alignment: Alignment.centerLeft,
-                    child: Text("Birth Date",
-                        style: TextStyle(
-                            color: theme.canvasColor,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w500))),
-                SizedBox(height: 5),
-                TextFormField(
-                  cursorColor: const Color(0xFFE50914),
-                  controller: dateOfBirthController,
-                  readOnly: true,
-                  onTap: () {
-                    _selectDate();
-                  },
-                  decoration: InputDecoration(
-                    filled: true,
-                    fillColor: theme.cardColor,
-                    hintText: "Enter Birth Date",
-                    hintStyle: TextStyle(
-                      color: theme.canvasColor,
-                      fontSize: 13,
-                    ),
-                    border: OutlineInputBorder(
-                      borderSide: const BorderSide(color: Colors.transparent),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderSide: const BorderSide(color: Colors.transparent),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderSide: BorderSide(
-                        color: theme.primaryColor,
-                      ),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    suffixIcon: Icon(Icons.calendar_today),
-                  ),
+                  alignment: Alignment.centerLeft,
+                  child: Text("Birth Date",
+                      style: TextStyle(color: theme.canvasColor)),
                 ),
-                // /const SizedBox(height: 16),
-                // CustomTextField(
-                //   controller: countryController,
-                //   hintText: 'Country',
-                //   textInputType: TextInputType.name,
-                //   onValueChange: (value) {
-                //     provider.getReportingPromoters(selectedLevel, value);
-                //   },
-                // ),
-                if (['State', 'District', 'Taluka'].contains(selectedLevel) &&
-                    widget.selectedPromoterLevel == 'National')
-                  CustomTextField(
-                    controller: stateController,
-                    label: 'State',
-                    hintText: 'Enter State Name',
-                    textInputType: TextInputType.name,
-                    onValueChange: (value) {
-                      if (selectedLevel != 'State') {
-                        provider.getReportingPromoters('State', value);
-                      }
-                    },
-                  ),
-                if (['State', 'District', 'Taluka'].contains(selectedLevel) &&
-                        (widget.selectedPromoterLevel == 'National') ||
-                    (widget.selectedPromoterLevel == 'State'))
-                  CustomTextField(
-                    controller: districtController,
-                    label: 'District',
-                    hintText: 'Enter District Name',
-                    textInputType: TextInputType.name,
-                    onValueChange: (value) {
-                      if (selectedLevel == 'Taluka') {
-                        provider.getReportingPromoters('District', value);
-                      }
-                    },
-                  ),
+                const SizedBox(height: 5),
                 CustomTextField(
-                  controller: talukaController,
-                  label: 'Taluka',
-                  hintText: 'Enter Taluka Name',
-                  textInputType: TextInputType.name,
+                  controller: dateOfBirthController,
+                  hintText: '2000-01-01',
+                  textInputType: TextInputType.datetime,
+                  isValidator: false,
+                  readOnly: true,
+                  onTap: _selectDate,
+                  suffixIcon: Icons.calendar_month,
                 ),
-
+                if (selectedLevel != 'Influencer') ...[
+                  if (['State', 'District', 'Taluka'].contains(selectedLevel) &&
+                      widget.selectedPromoterLevel == 'National')
+                    CustomTextField(
+                      controller: stateController,
+                      hintText: 'Enter State Name',
+                      label: 'State',
+                      textInputType: TextInputType.name,
+                      onValueChange: (value) {
+                        if (selectedLevel != 'State') {
+                          provider.getReportingPromoters('State', value);
+                        }
+                      },
+                    ),
+                  if (['District', 'Taluka'].contains(selectedLevel) &&
+                      (widget.selectedPromoterLevel == 'State' ||
+                          widget.selectedPromoterLevel == 'National'))
+                    CustomTextField(
+                      controller: districtController,
+                      hintText: 'Enter District Name',
+                      label: 'District',
+                      textInputType: TextInputType.name,
+                      onValueChange: (value) {
+                        if (selectedLevel == 'Taluka') {
+                          provider.getReportingPromoters('District', value);
+                        }
+                      },
+                    ),
+                  if (selectedLevel == 'Taluka')
+                    CustomTextField(
+                      controller: talukaController,
+                      hintText: 'Enter Taluka Name',
+                      label: 'Taluka',
+                      textInputType: TextInputType.name,
+                    ),
+                ],
                 (widget.selectedPromoterLevel == "National" &&
                         selectedLevel == 'State')
-                    ? SizedBox()
+                    ? const SizedBox()
                     : (widget.selectedPromoterLevel == "State" &&
                             selectedLevel == 'District')
-                        ? SizedBox()
+                        ? const SizedBox()
                         : (widget.selectedPromoterLevel == "District" &&
                                 selectedLevel == 'Taluka')
-                            ? SizedBox()
+                            ? const SizedBox()
                             : _buildPromoterDropdownField(
                                 theme,
                                 provider.reportingPromoters,
@@ -225,34 +195,36 @@ class _AddPromoterWithUserDialogState extends State<AddPromoterWithUserDialog> {
             onTap: () async {
               var userProvider =
                   Provider.of<UserProvider>(context, listen: false);
-              //log("======= ======= ${userProvider.userObject.refferCode}");
               PromoterObject? currentMainPromoter = await LocalSharePreferences
                   .localSharePreferences
                   .getPromoter();
-              if (widget.selectedPromoterLevel == 'National') {
-                countryController.text =
-                    currentMainPromoter!.location!.country!;
-              } else if (widget.selectedPromoterLevel == 'State') {
-                countryController.text =
-                    currentMainPromoter!.location!.country!;
-                stateController.text = currentMainPromoter.location!.state!;
-              } else if (widget.selectedPromoterLevel == 'District') {
-                countryController.text =
-                    currentMainPromoter!.location!.country!;
-                stateController.text = currentMainPromoter.location!.state!;
-                districtController.text =
-                    currentMainPromoter.location!.district!;
-              } else {
-                countryController.text =
-                    currentMainPromoter!.location!.country!;
+              if (selectedLevel != 'Influencer') {
+                if (widget.selectedPromoterLevel == 'National') {
+                  countryController.text =
+                      currentMainPromoter?.location?.country ?? '';
+                } else if (widget.selectedPromoterLevel == 'State') {
+                  countryController.text =
+                      currentMainPromoter?.location?.country ?? '';
+                  stateController.text = currentMainPromoter?.location?.state ?? '';
+                } else if (widget.selectedPromoterLevel == 'District') {
+                  countryController.text =
+                      currentMainPromoter?.location?.country ?? '';
+                  stateController.text = currentMainPromoter?.location?.state ?? '';
+                  districtController.text =
+                      currentMainPromoter?.location?.district ?? '';
+                } else {
+                  countryController.text =
+                      currentMainPromoter?.location?.country ?? '';
+                }
               }
 
-              if (_selectedPromoters == null ?? true) {
+              if (_selectedPromoters == null) {
                 _selectedPromoters = PromotersList(
-                    id: currentMainPromoter!.id,
-                    promoterName: currentMainPromoter.promoterName,
-                    level: currentMainPromoter.level);
+                    id: currentMainPromoter?.id,
+                    promoterName: currentMainPromoter?.promoterName,
+                    level: currentMainPromoter?.level);
               }
+
               if (selectedLevel == 'State') {
                 if (nameController.text.isEmpty ||
                     stateController.text.isEmpty ||
@@ -290,6 +262,7 @@ class _AddPromoterWithUserDialogState extends State<AddPromoterWithUserDialog> {
                   return;
                 }
               } else {
+                // Influencer level: address is optional
                 if (nameController.text.isEmpty ||
                     selectedLevel.isEmpty ||
                     _selectedPromoters == null) {
@@ -324,12 +297,12 @@ class _AddPromoterWithUserDialogState extends State<AddPromoterWithUserDialog> {
                   lastName: lastName,
                   emailId: emailController.text.trim(),
                   mobileNumber: contactController.text.trim(),
-                  area: cityController.text.trim(),
-                  city: cityController.text.trim(),
-                  taluka: talukaController.text.trim(),
-                  district: districtController.text.trim(),
-                  state: stateController.text.trim(),
-                  country: countryController.text.trim(),
+                  area: selectedLevel == 'Influencer' ? '' : cityController.text.trim(),
+                  city: selectedLevel == 'Influencer' ? '' : cityController.text.trim(),
+                  taluka: selectedLevel == 'Influencer' ? '' : talukaController.text.trim(),
+                  district: selectedLevel == 'Influencer' ? '' : districtController.text.trim(),
+                  state: selectedLevel == 'Influencer' ? '' : stateController.text.trim(),
+                  country: selectedLevel == 'Influencer' ? '' : countryController.text.trim(),
                   pincode: '',
                   createdDate: DateTime.now().toString().split(' ')[0],
                   dob: dateOfBirthController.text.trim(),
@@ -374,10 +347,14 @@ class _AddPromoterWithUserDialogState extends State<AddPromoterWithUserDialog> {
   }
 
   Widget _buildLevelDropdown(ThemeData theme, PromoterProvider provider) {
+    final String? effectiveLevel =
+        levels.contains(selectedLevel) ? selectedLevel : (levels.isNotEmpty ? levels.first : null);
+
     return DropdownButtonFormField<String>(
-      value: selectedLevel,
+      value: effectiveLevel,
       onChanged: (value) {
-        provider.getReportingPromoters(value!, '');
+        if (value == null) return;
+        provider.getReportingPromoters(value, '');
         setState(() => selectedLevel = value);
       },
       decoration: InputDecoration(
@@ -413,12 +390,15 @@ class _AddPromoterWithUserDialogState extends State<AddPromoterWithUserDialog> {
     List<PromotersList> promoters,
     PromoterProvider provider,
   ) {
+    final PromotersList? effectivePromoter =
+        promoters.contains(_selectedPromoters) ? _selectedPromoters : null;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(height: 8),
         DropdownButtonFormField<PromotersList>(
-          value: _selectedPromoters,
+          value: effectivePromoter,
           items: promoters.map((promoter) {
             return DropdownMenuItem<PromotersList>(
               value: promoter,
@@ -503,7 +483,6 @@ class _AddPromoterWithUserDialogState extends State<AddPromoterWithUserDialog> {
   }
 }
 
-// Call this to show the dialog
 void showAddPromoterWithUserDialog(
   BuildContext context,
   Future<Map<String, dynamic>> Function(SavePromoterWithUserRequest) onAdd,

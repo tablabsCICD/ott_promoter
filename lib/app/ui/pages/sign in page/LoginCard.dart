@@ -13,6 +13,7 @@ import 'package:promoter_ott/app/provider/themeProvider.dart';
 import 'package:promoter_ott/app/widgets/custom_toast.dart';
 import 'package:promoter_ott/device/utils/ResponsiveWidget.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:promoter_ott/app/config/routes/routes.dart';
 
 class LoginCard extends StatefulWidget {
   final String? initialMobileNumber;
@@ -77,6 +78,8 @@ class _LoginCardState extends State<LoginCard> {
         return PromoterLevel.District;
       case 'taluka':
         return PromoterLevel.Taluka;
+      case 'influencer':
+        return PromoterLevel.Influencer;
       default:
         return null;
     }
@@ -334,6 +337,18 @@ class _LoginCardState extends State<LoginCard> {
                                       }
                                       return null;
                                     },
+                                  ),
+                                  Align(
+                                    alignment: Alignment.centerRight,
+                                    child: TextButton(
+                                      onPressed: isLoading
+                                          ? null
+                                          : () => Navigator.pushNamed(
+                                                context,
+                                                AppRoutes.forgotPassword,
+                                              ),
+                                      child: const Text('Forgot Password?'),
+                                    ),
                                   ),
                                   const SizedBox(height: 20),
 

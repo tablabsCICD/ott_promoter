@@ -29,6 +29,28 @@ class _RegisterPageState extends State<RegisterPage> {
   bool _showDocumentErrors = false;
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final uri = Uri.base;
+      final referralCode = uri.queryParameters['referralCode'] ??
+          uri.queryParameters['ref'] ??
+          uri.queryParameters['refferedBy'];
+
+      if (referralCode != null && referralCode.trim().isNotEmpty) {
+        final p = Provider.of<RegisterProvider>(context, listen: false);
+        p.referredByController.text = referralCode.trim();
+        CustomToast.show(
+          context,
+          'Referral code applied: ${referralCode.trim()}',
+          isSuccess: true,
+        );
+      }
+    });
+  }
+
+  @override
   void dispose() {
     for (final node in _fieldFocusNodes.values) {
       node.dispose();
@@ -428,10 +450,10 @@ class _RegisterPageState extends State<RegisterPage> {
               onPick: p.pickLivePhoto,
               onRemove: () => p.clearDocument('livePhoto'),
               isCompulsory: true,
-              errorText: _showDocumentErrors &&
-                      !p.hasSelectedDocument('livePhoto')
-                  ? 'Live Photo is required'
-                  : null,
+              errorText:
+                  _showDocumentErrors && !p.hasSelectedDocument('livePhoto')
+                      ? 'Live Photo is required'
+                      : null,
               focusNode: _fieldFocusNodes['livePhoto'],
             ),
             _docTile(
@@ -441,10 +463,10 @@ class _RegisterPageState extends State<RegisterPage> {
               onRemove: () => p.clearDocument('bankProof'),
               isCompulsory: true,
               focusNode: _fieldFocusNodes['bankProof'],
-              errorText: _showDocumentErrors &&
-                      !p.hasSelectedDocument('bankProof')
-                  ? 'Bank Proof is required'
-                  : null,
+              errorText:
+                  _showDocumentErrors && !p.hasSelectedDocument('bankProof')
+                      ? 'Bank Proof is required'
+                      : null,
             ),
             _docTile(
               title: 'Aadhar Card',
@@ -452,10 +474,10 @@ class _RegisterPageState extends State<RegisterPage> {
               onPick: () => p.pickDocument('aadharCard'),
               onRemove: () => p.clearDocument('aadharCard'),
               isCompulsory: true,
-              errorText: _showDocumentErrors &&
-                      !p.hasSelectedDocument('aadharCard')
-                  ? 'Aadhar Card is required'
-                  : null,
+              errorText:
+                  _showDocumentErrors && !p.hasSelectedDocument('aadharCard')
+                      ? 'Aadhar Card is required'
+                      : null,
               focusNode: _fieldFocusNodes['aadharCard'],
             ),
             _docTile(
@@ -464,10 +486,10 @@ class _RegisterPageState extends State<RegisterPage> {
               onPick: () => p.pickDocument('panCard'),
               onRemove: () => p.clearDocument('panCard'),
               isCompulsory: true,
-              errorText: _showDocumentErrors &&
-                      !p.hasSelectedDocument('panCard')
-                  ? 'PAN Card is required'
-                  : null,
+              errorText:
+                  _showDocumentErrors && !p.hasSelectedDocument('panCard')
+                      ? 'PAN Card is required'
+                      : null,
               focusNode: _fieldFocusNodes['panCard'],
             ),
             _docTile(
@@ -559,7 +581,7 @@ class _RegisterPageState extends State<RegisterPage> {
               ? null
               : () async {
                   if (!isLast) {
-                  //  if (!_validateCurrentStep(p)) return;
+                    //  if (!_validateCurrentStep(p)) return;
                     setState(() => _currentStep += 1);
                     return;
                   }
@@ -674,8 +696,7 @@ class _RegisterPageState extends State<RegisterPage> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _formKey.currentState?.validate();
-      final firstInvalidFocus =
-          _fieldFocusNodes[validation.firstInvalidField];
+      final firstInvalidFocus = _fieldFocusNodes[validation.firstInvalidField];
       firstInvalidFocus?.requestFocus();
       final invalidContext = firstInvalidFocus?.context;
       if (invalidContext != null) {
@@ -974,53 +995,53 @@ class _RegisterPageState extends State<RegisterPage> {
         onTap: onPick,
         borderRadius: BorderRadius.circular(10),
         child: Container(
-        margin: const EdgeInsets.only(bottom: 10),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(
-            color: errorText != null
-                ? theme.primaryColor
-                : file == null
-                    ? Colors.grey.shade400
-                    : Colors.green,
+          margin: const EdgeInsets.only(bottom: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: errorText != null
+                  ? theme.primaryColor
+                  : file == null
+                      ? Colors.grey.shade400
+                      : Colors.green,
+            ),
+            color: Theme.of(context).cardColor,
           ),
-          color: Theme.of(context).cardColor,
-        ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
-            Icon(
-              file == null ? Icons.upload_file : Icons.check_circle,
-              color: file == null ? Colors.grey.shade700 : Colors.green,
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text.rich(
-                TextSpan(
-                  text: file == null ? title : '$title added',
-                  style: TextStyle(color: theme.canvasColor),
-                  children: [
-                    isCompulsory && file == null
-                        ? TextSpan(
-                            text: ' *',
-                            style: TextStyle(color: theme.primaryColor),
-                          )
-                        : TextSpan(
-                            text: '',
-                            style: TextStyle(color: theme.primaryColor),
-                          ),
-                  ],
-                ),
-              ),
-            ),
-            if (file != null)
-              IconButton(
-                onPressed: onRemove,
-                icon: const Icon(Icons.close, size: 18),
-              )
+                  Icon(
+                    file == null ? Icons.upload_file : Icons.check_circle,
+                    color: file == null ? Colors.grey.shade700 : Colors.green,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text.rich(
+                      TextSpan(
+                        text: file == null ? title : '$title added',
+                        style: TextStyle(color: theme.canvasColor),
+                        children: [
+                          isCompulsory && file == null
+                              ? TextSpan(
+                                  text: ' *',
+                                  style: TextStyle(color: theme.primaryColor),
+                                )
+                              : TextSpan(
+                                  text: '',
+                                  style: TextStyle(color: theme.primaryColor),
+                                ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  if (file != null)
+                    IconButton(
+                      onPressed: onRemove,
+                      icon: const Icon(Icons.close, size: 18),
+                    )
                 ],
               ),
               if (errorText != null) ...[
@@ -1145,9 +1166,7 @@ class _RegisterPageState extends State<RegisterPage> {
     }
     final dob = DateTime.tryParse(value.trim());
     final today = DateTime.now();
-    if (dob == null ||
-        dob.isBefore(DateTime(1940)) ||
-        dob.isAfter(today)) {
+    if (dob == null || dob.isBefore(DateTime(1940)) || dob.isAfter(today)) {
       return 'Enter a valid date of birth';
     }
     return null;

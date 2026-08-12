@@ -22,6 +22,7 @@ import 'package:promoter_ott/app/provider/promoter_wallet_provider.dart';
 import 'package:promoter_ott/app/ui/pages/sign%20in%20page/SplashScreen.dart';
 import 'package:provider/provider.dart';
 import 'package:promoter_ott/app/core/storage/storage_service.dart';
+import 'package:promoter_ott/app/core/storage/storage_keys.dart';
 import 'package:promoter_ott/app/core/services/app_update_coordinator.dart';
 
 Future<void> main() async {
@@ -33,9 +34,25 @@ Future<void> main() async {
   // Check theme preference
   final themeBool = await preferences.getThemeMode() == 'dark';
 
-  // Check if user is logged in
-  final isLoggedIn = await preferences.isLoggedIn() &&
-      (await StorageService.instance.auth.getAccessToken()) != null;
+  // The persisted session is the source of truth on a browser reload. The
+  // legacy boolean flags can be absent in older sessions or become stale, so
+  // requiring them here incorrectly sends an authenticated user to login.
+  final accessToken = await StorageService.instance.auth.getAccessToken();
+  final hasPersistedUser = StorageService.instance.rawPreferences
+      .getString(StorageKeys.legacyCurrentUser)
+      ?.trim()
+      .isNotEmpty ??
+      false;
+  final isLoggedIn = accessToken != null && hasPersistedUser;
+
+  if (isLoggedIn && !await preferences.isLoggedIn()) {
+    await Future.wait([
+      StorageService.instance.rawPreferences
+          .setBool(StorageKeys.legacyLoggedIn, true),
+      StorageService.instance.rawPreferences
+          .setBool(StorageKeys.legacyLoggedInAlias, true),
+    ]);
+  }
 
   // Initialize Firebase
 

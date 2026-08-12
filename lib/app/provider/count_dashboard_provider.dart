@@ -35,11 +35,11 @@ class CountDashboardProvider extends ChangeNotifier {
   // Initialize provider separately after creation
   void initialize(BuildContext context) {
     //log('Initializing CountDashboardProvider...');
-    Future.microtask(() => getDashboardData());
+    // Future.microtask(() => getDashboardData());
   }
 
   // Fetch Dashboard Data
-  Future<void> getDashboardData(
+  /* Future<void> getDashboardData(
       {LocationFilterProvider? locationFilterProvider}) async {
     try {
       // Load filters from provider
@@ -97,7 +97,7 @@ class CountDashboardProvider extends ChangeNotifier {
       //log("Error fetching dashboard data: $error");
     }
   }
-
+ */
   Future<void> getPromoterDashboardOverview() async {
     final preferences = LocalSharePreferences.localSharePreferences;
     final promoter = await preferences.getPromoter();

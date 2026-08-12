@@ -24,6 +24,8 @@ import 'package:promoter_ott/data/models/response/promoter_dashboard_overview.da
 import 'package:promoter_ott/device/utils/ResponsiveWidget.dart';
 import 'package:provider/provider.dart';
 
+import 'package:promoter_ott/app/widgets/profile_image_widget.dart';
+
 class DashboardPage extends StatefulWidget {
   const DashboardPage({super.key, this.onNavigateToDrawerPage});
 
@@ -124,14 +126,12 @@ class _DashboardPageState extends State<DashboardPage> {
         children: [
           Row(
             children: [
-              CircleAvatar(
+              ProfileImageWidget(
+                imageUrl: profilePhoto,
                 radius: 28,
                 backgroundColor: theme.scaffoldBackgroundColor,
-                backgroundImage:
-                    profilePhoto.isNotEmpty ? NetworkImage(profilePhoto) : null,
-                child: profilePhoto.isEmpty
-                    ? Icon(Icons.person, size: 30, color: theme.primaryColor)
-                    : null,
+                iconColor: theme.primaryColor,
+                iconSize: 30,
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -901,8 +901,8 @@ class _DashboardPageState extends State<DashboardPage> {
     final userProvider = context.read<UserProvider>();
 
     await locationProvider.loadFilters();
-    await countProvider.getDashboardData(
-        locationFilterProvider: locationProvider);
+    /*  await countProvider.getDashboardData(
+        locationFilterProvider: locationProvider); */
     await countProvider.getPromoterDashboardOverview();
     await settlementProvider.fetchSettlementRecords();
     await userProvider.setValue();

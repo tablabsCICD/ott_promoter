@@ -149,6 +149,8 @@ class SettlementProvider with ChangeNotifier {
         return 'District';
       case 'taluka':
         return 'Taluka';
+      case 'influencer':
+        return 'Influencer';
       default:
         return null;
     }

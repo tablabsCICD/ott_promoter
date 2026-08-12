@@ -7,7 +7,10 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  TestWidgetsFlutterBinding.ensureInitialized();
+  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
+    // Build our app and trigger a frame.
+    await tester.pumpWidget(const MyApp(isLoggedIn: false));
+  });
 
   testWidgets('builds the logged-out app shell', (tester) async {
     SharedPreferences.setMockInitialValues({});

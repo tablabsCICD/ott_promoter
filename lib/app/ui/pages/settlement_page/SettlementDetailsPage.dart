@@ -71,9 +71,7 @@ class _SettlementDetailsPageState extends State<SettlementDetailsPage> {
                     _textRow(
                       theme,
                       'Promoter Level',
-                      settlement.promoterLevel.isEmpty
-                          ? 'N/A'
-                          : settlement.promoterLevel,
+                      _displayPromoterLevel(settlement.promoterLevel),
                     ),
                     _textRow(
                       theme,
@@ -151,9 +149,7 @@ class _SettlementDetailsPageState extends State<SettlementDetailsPage> {
             _overviewItem(
               theme,
               'Promoter Level',
-              settlement.promoterLevel.isEmpty
-                  ? 'N/A'
-                  : settlement.promoterLevel,
+              _displayPromoterLevel(settlement.promoterLevel),
             ),
             _overviewItem(theme, 'Period', settlement.settlementPeriod),
             _overviewItem(
@@ -428,5 +424,15 @@ class _SettlementDetailsPageState extends State<SettlementDetailsPage> {
       default:
         return Colors.orange;
     }
+  }
+
+  String _displayPromoterLevel(String level) {
+    final upper = level.trim().toUpperCase();
+    if (upper == 'INFLUENCER_PROMOTER' ||
+        upper == 'PROMOTER_INFLUENCER' ||
+        upper == 'INFLUENCER') {
+      return 'Influencer Promoter';
+    }
+    return level.isEmpty ? 'N/A' : level;
   }
 }

@@ -9,6 +9,7 @@ import 'package:promoter_ott/app/ui/pages/promoter%20details%20page/components/s
 import 'package:promoter_ott/app/ui/pages/promoter_summary_listpage.dart/promoter_summary_list.dart';
 import 'package:promoter_ott/app/widgets/CustomLineGraph.dart';
 import 'package:promoter_ott/app/widgets/custom_toast.dart';
+import 'package:promoter_ott/app/widgets/profile_image_widget.dart';
 import 'package:promoter_ott/data/models/entity/promoter.dart';
 import 'package:promoter_ott/device/utils/ResponsiveWidget.dart';
 import 'package:provider/provider.dart';
@@ -248,12 +249,10 @@ class _RequestPromoterDetailPageState extends State<RequestPromoterDetailPage> {
         children: [
           Hero(
             tag: widget.promoter.promoterName ?? displayName,
-            child: CircleAvatar(
+            child: ProfileImageWidget(
+              imageUrl: user?.profilePhoto,
               radius: ResponsiveWidget.isMobile(context) ? 46 : 54,
               backgroundColor: theme.scaffoldBackgroundColor,
-              backgroundImage: (user?.profilePhoto ?? '').isNotEmpty
-                  ? NetworkImage(user!.profilePhoto!)
-                  : AssetImage(ImageConstant.profile) as ImageProvider,
             ),
           ),
           const SizedBox(height: 12),
