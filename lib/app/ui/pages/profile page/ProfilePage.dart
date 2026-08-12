@@ -4,26 +4,24 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:promoter_ott/app/config/routes/routes.dart';
 import 'package:promoter_ott/app/core/constant/app_constant.dart';
-import 'package:promoter_ott/app/core/constant/image_constant.dart';
 import 'package:promoter_ott/app/core/network/legal_document_service.dart';
 import 'package:promoter_ott/app/core/storage/storage_service.dart';
 import 'package:promoter_ott/app/provider/PromoterProvider.dart';
-import 'package:promoter_ott/app/provider/access_control_provider.dart';
 import 'package:promoter_ott/app/provider/themeProvider.dart';
 import 'package:promoter_ott/app/provider/user_provider.dart';
 import 'package:promoter_ott/app/ui/pages/document_page/documentpage.dart';
 import 'package:promoter_ott/app/ui/pages/help%20support%20page/HelpSupportPage.dart';
 import 'package:promoter_ott/app/ui/pages/legal_document_page/LegalDocumentViewer.dart';
+import 'package:promoter_ott/app/ui/pages/notification%20page/NotificationPage.dart';
+import 'package:promoter_ott/app/ui/pages/profile%20page/component/EditProfilePage.dart';
 import 'package:promoter_ott/app/ui/pages/profile%20page/component/about_filmytell_dialog.dart';
 import 'package:promoter_ott/app/ui/pages/profile%20page/component/show_qr.dart';
 import 'package:promoter_ott/app/ui/pages/promoter_summary_listpage.dart/promoter_summary_list.dart';
-import 'package:promoter_ott/app/ui/pages/notification%20page/NotificationPage.dart';
-import 'package:promoter_ott/app/ui/pages/profile%20page/component/EditProfilePage.dart';
 import 'package:promoter_ott/app/widgets/custom_toast.dart';
+import 'package:promoter_ott/app/widgets/profile_image_widget.dart';
 import 'package:promoter_ott/device/utils/ResponsiveWidget.dart';
-import 'package:share_plus/share_plus.dart';
-
 import 'package:provider/provider.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class ProfilePage extends StatefulWidget {
@@ -35,10 +33,12 @@ class ProfilePage extends StatefulWidget {
 
 class _ProfilePageState extends State<ProfilePage> {
   bool _openingLegalDocument = false;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       Provider.of<UserProvider>(context, listen: false).setValue();
     });
   }
@@ -52,6 +52,11 @@ class _ProfilePageState extends State<ProfilePage> {
     return Scaffold(
       body: Consumer2<UserProvider, PromoterProvider>(
         builder: (context, userProvider, promoterProvider, child) {
+          final user = userProvider.userObject;
+          final profilePhoto = user.profilePhoto?.trim() ?? '';
+          final referralCode = (user.refferCode ?? '').trim();
+          final referralLink = ShowReferralQr.buildReferralLink(user);
+
           return SingleChildScrollView(
             child: Center(
               child: Column(
@@ -76,15 +81,12 @@ class _ProfilePageState extends State<ProfilePage> {
                         const SizedBox(height: 40),
                         Hero(
                           tag: "profile",
-                          child: CircleAvatar(
+                          child: ProfileImageWidget(
+                            imageUrl: profilePhoto,
                             radius: 50,
                             backgroundColor: selectedThemeData.cardColor,
-                            backgroundImage:
-                                userProvider.userObj.profilePhoto!.isNotEmpty
-                                    ? NetworkImage(
-                                        userProvider.userObj.profilePhoto!)
-                                    : AssetImage(ImageConstant.profile)
-                                        as ImageProvider,
+                            iconColor: theme.primaryColor,
+                            iconSize: 48,
                           ),
                         ),
                         const SizedBox(height: 12),
@@ -95,28 +97,30 @@ class _ProfilePageState extends State<ProfilePage> {
                           ),
                         ),
                         Text(
-                          "${userProvider.userObj.firstName} ${userProvider.userObj.lastName}",
+                          '${user.firstName ?? ''} ${user.lastName ?? ''}'.trim().isNotEmpty
+                              ? '${user.firstName ?? ''} ${user.lastName ?? ''}'.trim()
+                              : 'Partner',
                           style: const TextStyle(
                             color: Colors.white,
                             fontWeight: FontWeight.bold,
                             fontSize: 18,
                           ),
                         ),
-                        Text(
-                          userProvider.userObj.emailId ?? '',
-                          style: const TextStyle(color: Colors.white70),
-                        ),
-                        Text(
-                          userProvider.userObj.mobileNumber ?? '',
-                          style: const TextStyle(color: Colors.white70),
-                        ),
+                        if ((user.emailId ?? '').isNotEmpty)
+                          Text(
+                            user.emailId!,
+                            style: const TextStyle(color: Colors.white70),
+                          ),
+                        if ((user.mobileNumber ?? '').isNotEmpty)
+                          Text(
+                            user.mobileNumber!,
+                            style: const TextStyle(color: Colors.white70),
+                          ),
                         const SizedBox(height: 12),
                         ElevatedButton(
                           style: ElevatedButton.styleFrom(
                             backgroundColor: Colors.black12,
-
-                            foregroundColor:
-                                Colors.white, // Default text/icon color
+                            foregroundColor: Colors.white,
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 20, vertical: 12),
                             shape: RoundedRectangleBorder(
@@ -131,7 +135,7 @@ class _ProfilePageState extends State<ProfilePage> {
                               ),
                             );
                           },
-                          child: Text(
+                          child: const Text(
                             "Edit Profile",
                           ),
                         ),
@@ -178,29 +182,70 @@ class _ProfilePageState extends State<ProfilePage> {
                     ],
                   ),
 
-                  /// ================= REFER =================
+                  /// ================= REFERRAL =================
                   profileCard(
                     "Referral",
                     [
                       ProfileOption(
-                        icon: Icons.share,
-                        title: "Refer - ${userProvider.userObject.refferCode}",
+                        icon: Icons.copy,
+                        title: referralCode.isNotEmpty
+                            ? "Copy Code ($referralCode)"
+                            : "No Referral Code Available",
                         onTap: () {
+                          if (referralCode.isEmpty) {
+                            CustomToast.show(
+                              context,
+                              'No referral code available.',
+                              isSuccess: false,
+                            );
+                            return;
+                          }
                           Clipboard.setData(
-                            ClipboardData(
-                              text: userProvider.userObject.refferCode ?? "NA",
-                            ),
+                            ClipboardData(text: referralCode),
                           );
-
                           CustomToast.show(
-                              context, 'Refer code copied to clipboard');
-
-                          Share.share(
-                            '*Filmytell* – Stream. Discover. Enjoy.\n\n'
-                            '*Download Now:* https://filmytell.app.link/download\n\n'
-                            '*Referral Code:* ${userProvider.userObject.refferCode}\n'
-                            'Use this code to unlock exclusive rewards!',
+                            context,
+                            'Referral code copied to clipboard!',
+                            isSuccess: true,
                           );
+                        },
+                      ),
+                      ProfileOption(
+                        icon: Icons.link,
+                        title: "Copy Referral Link",
+                        onTap: () {
+                          if (referralCode.isEmpty) {
+                            CustomToast.show(
+                              context,
+                              'No referral code available.',
+                              isSuccess: false,
+                            );
+                            return;
+                          }
+                          Clipboard.setData(
+                            ClipboardData(text: referralLink),
+                          );
+                          CustomToast.show(
+                            context,
+                            'Referral link copied to clipboard!',
+                            isSuccess: true,
+                          );
+                        },
+                      ),
+                      ProfileOption(
+                        icon: Icons.share,
+                        title: "Share Referral",
+                        onTap: () {
+                          if (referralCode.isEmpty) {
+                            CustomToast.show(
+                              context,
+                              'No referral code available.',
+                              isSuccess: false,
+                            );
+                            return;
+                          }
+                          final shareMsg = ShowReferralQr.buildShareMessage(user);
+                          Share.share(shareMsg);
                         },
                       ),
                       ProfileOption(
@@ -469,14 +514,14 @@ class _ProfilePageState extends State<ProfilePage> {
 class ProfileOption extends StatelessWidget {
   final IconData icon;
   final String title;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
   final double? balance;
 
   const ProfileOption({
     super.key,
     required this.icon,
     required this.title,
-    required this.onTap,
+    this.onTap,
     this.balance,
   });
 
@@ -490,12 +535,12 @@ class ProfileOption extends StatelessWidget {
         dense: true,
         leading: Icon(
           icon,
-          color: theme.primaryColor,
+          color: onTap != null ? theme.primaryColor : theme.disabledColor,
         ),
         title: Text(
           title,
           style: TextStyle(
-            color: theme.canvasColor,
+            color: onTap != null ? theme.canvasColor : theme.disabledColor,
             fontWeight: FontWeight.normal,
             fontSize: 14,
           ),
@@ -504,7 +549,7 @@ class ProfileOption extends StatelessWidget {
             ? Text(
                 '₹ $balance',
                 style: TextStyle(
-                  color: theme.canvasColor.withOpacity(0.6),
+                  color: theme.canvasColor.withValues(alpha: 0.6),
                   fontSize: 12,
                 ),
               )

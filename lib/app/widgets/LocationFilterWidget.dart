@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:promoter_ott/app/provider/count_dashboard_provider.dart';
+import 'package:promoter_ott/app/core/services/location_service.dart';
 import 'package:promoter_ott/app/provider/location_filter_provider.dart';
 import 'package:promoter_ott/app/provider/themeProvider.dart';
 import 'package:promoter_ott/app/widgets/custom_toast.dart';
@@ -23,20 +23,12 @@ class _LocationFilterWidgetState extends State<LocationFilterWidget> {
     );
 
     if (!mounted) return;
-    await context
-        .read<CountDashboardProvider>()
-        .getDashboardData(locationFilterProvider: provider);
-    if (!mounted) return;
     CustomToast.show(context, 'Location filters applied.', isSuccess: true);
   }
 
   Future<void> _clearFilters() async {
     final provider = context.read<LocationFilterProvider>();
     await provider.clearFilters();
-    if (!mounted) return;
-    await context
-        .read<CountDashboardProvider>()
-        .getDashboardData(locationFilterProvider: provider);
     if (!mounted) return;
     CustomToast.show(context, 'Location filters cleared.', isSuccess: true);
   }
@@ -202,37 +194,69 @@ class _LocationFilterDialogState extends State<LocationFilterDialog> {
   String? selectedDistrict;
   String? selectedTaluka;
 
-  final Map<String, List<String>> countryStateMap = {
-    'India': ['Maharashtra', 'Gujarat'],
-    'USA': ['California', 'Texas'],
-  };
+  List<String> countries = [];
+  List<String> states = [];
+  List<String> districts = [];
 
-  final Map<String, List<String>> stateDistrictMap = {
-    'Maharashtra': ['Pune', 'Mumbai', 'Kolhapur'],
-    'Gujarat': ['Ahmedabad', 'Surat'],
-    'California': ['Los Angeles', 'San Francisco'],
-    'Texas': ['Houston', 'Dallas'],
-  };
-
-  final Map<String, List<String>> districtTalukaMap = {
-    'Pune': ['Haveli', 'Mulshi'],
-    'Kolhapur': ['Kagal', 'Radhanagari', 'Panhala'],
-    'Mumbai': ['Andheri', 'Borivali'],
-    'Ahmedabad': ['Daskroi', 'Sanand'],
-    'Surat': ['Choryasi', 'Kamrej'],
-    'Los Angeles': ['Hollywood', 'Compton'],
-    'San Francisco': ['Mission', 'Sunset'],
-    'Houston': ['Downtown', 'Midtown'],
-    'Dallas': ['Irving', 'Plano'],
-  };
+  bool isLoadingCountries = false;
+  bool isLoadingStates = false;
+  bool isLoadingDistricts = false;
 
   @override
   void initState() {
     super.initState();
-    selectedCountry = widget.initialCountry;
+    selectedCountry = widget.initialCountry ?? 'India';
     selectedState = widget.initialState;
     selectedDistrict = widget.initialDistrict;
     selectedTaluka = widget.initialTaluka;
+
+    _loadData();
+  }
+
+  Future<void> _loadData() async {
+    setState(() => isLoadingCountries = true);
+    final cList = await LocationService.instance.getCountries();
+    if (!mounted) return;
+    setState(() {
+      countries = cList;
+      isLoadingCountries = false;
+    });
+
+    if (selectedCountry != null) {
+      await _loadStates(selectedCountry!);
+    }
+  }
+
+  Future<void> _loadStates(String country) async {
+    setState(() => isLoadingStates = true);
+    final sList = await LocationService.instance.getStates(country);
+    if (!mounted) return;
+    setState(() {
+      states = sList;
+      isLoadingStates = false;
+    });
+
+    if (selectedState != null && states.contains(selectedState)) {
+      await _loadDistricts(country, selectedState!);
+    } else {
+      setState(() {
+        selectedState = null;
+        districts = [];
+      });
+    }
+  }
+
+  Future<void> _loadDistricts(String country, String state) async {
+    setState(() => isLoadingDistricts = true);
+    final dList = await LocationService.instance.getDistricts(country, state);
+    if (!mounted) return;
+    setState(() {
+      districts = dList;
+      isLoadingDistricts = false;
+      if (selectedDistrict != null && !districts.contains(selectedDistrict)) {
+        selectedDistrict = null;
+      }
+    });
   }
 
   @override
@@ -295,16 +319,24 @@ class _LocationFilterDialogState extends State<LocationFilterDialog> {
                 theme: theme,
                 title: 'Country',
                 icon: Icons.public,
+                isLoading: isLoadingCountries,
                 child: _buildDropdown(
                   value: selectedCountry,
-                  items: countryStateMap.keys.toList(),
-                  onChanged: (value) {
+                  items: countries,
+                  hintText: isLoadingCountries ? 'Loading countries...' : 'Select Country',
+                  onChanged: (value) async {
+                    if (value == selectedCountry) return;
                     setState(() {
                       selectedCountry = value;
                       selectedState = null;
                       selectedDistrict = null;
                       selectedTaluka = null;
+                      states = [];
+                      districts = [];
                     });
+                    if (value != null) {
+                      await _loadStates(value);
+                    }
                   },
                 ),
               ),
@@ -312,17 +344,26 @@ class _LocationFilterDialogState extends State<LocationFilterDialog> {
                 theme: theme,
                 title: 'State',
                 icon: Icons.map,
+                isLoading: isLoadingStates,
                 child: _buildDropdown(
                   value: selectedState,
-                  items: selectedCountry != null
-                      ? countryStateMap[selectedCountry] ?? []
-                      : [],
-                  onChanged: (value) {
+                  items: states,
+                  hintText: isLoadingStates
+                      ? 'Loading states...'
+                      : selectedCountry == null
+                          ? 'Select Country first'
+                          : 'Select State',
+                  onChanged: (value) async {
+                    if (value == selectedState) return;
                     setState(() {
                       selectedState = value;
                       selectedDistrict = null;
                       selectedTaluka = null;
+                      districts = [];
                     });
+                    if (selectedCountry != null && value != null) {
+                      await _loadDistricts(selectedCountry!, value);
+                    }
                   },
                 ),
               ),
@@ -330,11 +371,15 @@ class _LocationFilterDialogState extends State<LocationFilterDialog> {
                 theme: theme,
                 title: 'District',
                 icon: Icons.location_city,
+                isLoading: isLoadingDistricts,
                 child: _buildDropdown(
                   value: selectedDistrict,
-                  items: selectedState != null
-                      ? stateDistrictMap[selectedState] ?? []
-                      : [],
+                  items: districts,
+                  hintText: isLoadingDistricts
+                      ? 'Loading districts...'
+                      : selectedState == null
+                          ? 'Select State first'
+                          : 'Select District',
                   onChanged: (value) {
                     setState(() {
                       selectedDistrict = value;
@@ -345,17 +390,20 @@ class _LocationFilterDialogState extends State<LocationFilterDialog> {
               ),
               _buildDropdownCard(
                 theme: theme,
-                title: 'Taluka',
+                title: 'Taluka / City',
                 icon: Icons.pin_drop,
-                child: _buildDropdown(
-                  value: selectedTaluka,
-                  items: selectedDistrict != null
-                      ? districtTalukaMap[selectedDistrict] ?? []
-                      : [],
-                  onChanged: (value) {
-                    setState(() {
-                      selectedTaluka = value;
-                    });
+                child: TextFormField(
+                  initialValue: selectedTaluka,
+                  decoration: InputDecoration(
+                    hintText: 'Enter Taluka or City',
+                    isDense: true,
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                  ),
+                  onChanged: (val) {
+                    selectedTaluka = val.trim();
                   },
                 ),
               ),
@@ -370,6 +418,8 @@ class _LocationFilterDialogState extends State<LocationFilterDialog> {
                           selectedState = null;
                           selectedDistrict = null;
                           selectedTaluka = null;
+                          states = [];
+                          districts = [];
                         });
                       },
                       style: OutlinedButton.styleFrom(
@@ -420,6 +470,7 @@ class _LocationFilterDialogState extends State<LocationFilterDialog> {
     required String title,
     required IconData icon,
     required Widget child,
+    bool isLoading = false,
   }) {
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
@@ -444,6 +495,17 @@ class _LocationFilterDialogState extends State<LocationFilterDialog> {
                   fontWeight: FontWeight.w600,
                 ),
               ),
+              if (isLoading) ...[
+                const SizedBox(width: 8),
+                SizedBox(
+                  width: 12,
+                  height: 12,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: theme.primaryColor,
+                  ),
+                ),
+              ],
             ],
           ),
           const SizedBox(height: 8),
@@ -457,10 +519,13 @@ class _LocationFilterDialogState extends State<LocationFilterDialog> {
     required String? value,
     required List<String> items,
     required void Function(String?) onChanged,
+    String hintText = 'Select',
   }) {
     final theme = Theme.of(context);
+    final validValue = (value != null && items.contains(value)) ? value : null;
+
     return DropdownButtonFormField<String>(
-      initialValue: value,
+      initialValue: validValue,
       dropdownColor: theme.cardColor,
       decoration: InputDecoration(
         fillColor: theme.cardColor,
@@ -474,9 +539,9 @@ class _LocationFilterDialogState extends State<LocationFilterDialog> {
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
         ),
-        contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
       ),
-      hint: const Text('Select'),
+      hint: Text(hintText),
       items: items
           .map((item) => DropdownMenuItem<String>(
                 value: item,

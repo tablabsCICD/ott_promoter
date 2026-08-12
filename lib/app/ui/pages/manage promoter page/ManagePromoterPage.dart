@@ -12,6 +12,7 @@ import 'package:promoter_ott/app/ui/pages/promoter%20details%20page/request_prom
 import 'package:promoter_ott/app/widgets/custom_bar_graph.dart';
 import 'package:promoter_ott/app/widgets/custom_textfield.dart';
 import 'package:promoter_ott/app/widgets/custom_toast.dart';
+import 'package:promoter_ott/app/widgets/profile_image_widget.dart';
 import 'package:promoter_ott/data/models/entity/promoter.dart';
 import 'package:promoter_ott/data/models/entity/user.dart';
 import 'package:promoter_ott/data/models/request/save_promoter_request.dart';
@@ -119,6 +120,8 @@ class _ManagePromoterPageState extends State<ManagePromoterPage> {
         return 'district';
       case 'Taluka Level':
         return 'taluka';
+      case 'Influencer Level':
+        return 'influencer';
       default:
         return '';
     }
@@ -186,7 +189,10 @@ class _ManagePromoterPageState extends State<ManagePromoterPage> {
   }
 
   Widget _buildTopBar(ThemeData theme, String level) {
-    final levels = ['All', ..._allowedLevelsByCurrent(level)];
+    final allowed = _allowedLevelsByCurrent(level);
+    final levels = ['All', ...allowed];
+    final currentSelected =
+        levels.contains(selectedLevel) ? selectedLevel : levels.first;
 
     return Container(
       padding: const EdgeInsets.all(12),
@@ -225,9 +231,9 @@ class _ManagePromoterPageState extends State<ManagePromoterPage> {
               ),
               isValidator: false,
             ),
-            if (level != 'District')
+            if (allowed.isNotEmpty)
               DropdownButtonFormField<String>(
-                initialValue: selectedLevel,
+                value: currentSelected,
                 dropdownColor: theme.cardColor,
                 decoration: InputDecoration(
                   filled: true,
@@ -265,12 +271,12 @@ class _ManagePromoterPageState extends State<ManagePromoterPage> {
                     isValidator: false,
                   ),
                 ),
-                if (level != 'District') ...[
+                if (allowed.isNotEmpty) ...[
                   const SizedBox(width: 10),
                   SizedBox(
                     width: 220,
                     child: DropdownButtonFormField<String>(
-                      initialValue: selectedLevel,
+                      value: currentSelected,
                       dropdownColor: theme.cardColor,
                       decoration: InputDecoration(
                         filled: true,
@@ -304,13 +310,16 @@ class _ManagePromoterPageState extends State<ManagePromoterPage> {
 
   List<String> _allowedLevelsByCurrent(String level) {
     if (level == 'National') {
-      return ['State Level', 'District Level', 'Taluka Level'];
+      return ['State Level', 'District Level', 'Taluka Level', 'Influencer Level'];
     }
     if (level == 'State') {
-      return ['District Level', 'Taluka Level'];
+      return ['District Level', 'Taluka Level', 'Influencer Level'];
     }
     if (level == 'District') {
-      return ['Taluka Level'];
+      return ['Taluka Level', 'Influencer Level'];
+    }
+    if (level == 'Taluka') {
+      return ['Influencer Level'];
     }
     return [];
   }
@@ -321,21 +330,29 @@ class _ManagePromoterPageState extends State<ManagePromoterPage> {
     final stateCount = _countByLevel(promoters, 'State');
     final districtCount = _countByLevel(promoters, 'District');
     final talukaCount = _countByLevel(promoters, 'Taluka');
+    final influencerCount = _countByLevel(promoters, 'Influencer');
 
     if (level == 'National') {
       stats.addAll([
         {'title': 'State Promoters', 'value': stateCount},
         {'title': 'District Promoters', 'value': districtCount},
         {'title': 'Taluka Promoters', 'value': talukaCount},
+        {'title': 'Influencer Promoters', 'value': influencerCount},
       ]);
     } else if (level == 'State') {
       stats.addAll([
         {'title': 'District Promoters', 'value': districtCount},
         {'title': 'Taluka Promoters', 'value': talukaCount},
+        {'title': 'Influencer Promoters', 'value': influencerCount},
+      ]);
+    } else if (level == 'District') {
+      stats.addAll([
+        {'title': 'Taluka Promoters', 'value': talukaCount},
+        {'title': 'Influencer Promoters', 'value': influencerCount},
       ]);
     } else {
       stats.addAll([
-        {'title': 'Taluka Promoters', 'value': talukaCount},
+        {'title': 'Influencer Promoters', 'value': influencerCount},
       ]);
     }
 
@@ -497,13 +514,10 @@ class _ManagePromoterPageState extends State<ManagePromoterPage> {
                   ),
                   child: Row(
                     children: [
-                      CircleAvatar(
+                      ProfileImageWidget(
+                        imageUrl: user?.profilePhoto,
                         radius: 22,
                         backgroundColor: theme.cardColor,
-                        backgroundImage: (user?.profilePhoto ?? '').isNotEmpty
-                            ? NetworkImage(user!.profilePhoto!)
-                            : AssetImage(ImageConstant.profile)
-                                as ImageProvider,
                       ),
                       const SizedBox(width: 10),
                       Expanded(

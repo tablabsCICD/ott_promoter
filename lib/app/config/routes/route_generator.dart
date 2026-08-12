@@ -8,6 +8,7 @@ import 'package:promoter_ott/app/ui/pages/promoter%20details%20page/promoter_det
 import 'package:promoter_ott/app/ui/pages/sign%20in%20page/LoginCard.dart';
 import 'package:promoter_ott/app/ui/pages/sign%20in%20page/OtpVerificationPage.dart';
 import 'package:promoter_ott/app/ui/pages/sign%20in%20page/SplashScreen.dart';
+import 'package:promoter_ott/app/ui/pages/sign%20in%20page/ForgotPasswordPage.dart';
 import 'package:promoter_ott/data/models/entity/promoter.dart';
 import 'package:promoter_ott/data/models/entity/user.dart';
 import 'routes.dart';
@@ -18,6 +19,11 @@ class RouteGenerator {
       case AppRoutes.login:
         return MaterialPageRoute(
           builder: (_) => LoginCard(),
+        );
+      case AppRoutes.forgotPassword:
+        return MaterialPageRoute(
+          builder: (_) => const ForgotPasswordPage(),
+          settings: settings,
         );
       case AppRoutes.otpVerification:
         final args = settings.arguments as Map<String, dynamic>? ?? {};
@@ -58,8 +64,7 @@ class RouteGenerator {
         );
       case AppRoutes.manageUser:
         return MaterialPageRoute(
-          builder: (_) =>
-              const NavigationPage(initialPageTitle: 'Manage User'),
+          builder: (_) => const NavigationPage(initialPageTitle: 'Manage User'),
         );
       case AppRoutes.userDetails:
         final user = settings.arguments as User;
@@ -72,8 +77,7 @@ class RouteGenerator {
         );
       case AppRoutes.transaction:
         return MaterialPageRoute(
-          builder: (_) =>
-              const NavigationPage(initialPageTitle: 'Transaction'),
+          builder: (_) => const NavigationPage(initialPageTitle: 'Transaction'),
         );
       case AppRoutes.wallet:
         return MaterialPageRoute(
@@ -81,8 +85,7 @@ class RouteGenerator {
         );
       case AppRoutes.settlement:
         return MaterialPageRoute(
-          builder: (_) =>
-              const NavigationPage(initialPageTitle: 'Settlements'),
+          builder: (_) => const NavigationPage(initialPageTitle: 'Settlements'),
         );
       case AppRoutes.helpdesk:
         return MaterialPageRoute(

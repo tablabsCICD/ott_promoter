@@ -93,6 +93,8 @@ class ApiConstant {
       '${baseUrl}userNew/savePromotersNew/newUser';
 
   static String getAllPromoter = "${baseUrl}api/Promoters/getAllActive";
+  static String getPromotersByLevel(String level) =>
+      "${baseUrl}api/getPromotersByLevel/${Uri.encodeComponent(level)}";
   static String getUserListByPromoterId(id) =>
       "${baseUrl}api/promotersLineCharts/userByPromoterId?promoterId=$id";
   static String getContentPurchasedByUserId(
@@ -367,12 +369,32 @@ class ApiConstant {
   static String uploadImg = uploadDocument;
   static String dashboardData = "${baseUrl}api/filter/content-list/type?";
 
-  static String resetPassword(mobile, password) =>
-      "${baseUrl}user/resetPassword?mobileNumber=$mobile&password=$password";
-  static String forgotPassword(mobile) =>
-      "${baseUrl}user/forgotPassword/findUserAndSendOTP?mobileNumber=$mobile";
-  static String verifyOtp(mobile, otp) =>
-      "${baseUrl}user/verifyOTP?mobileNumber=$mobile&otp=$otp";
+  // Forgot-password endpoints are currently hosted on filmytell.in, unlike the
+  // rest of this app's filmytell.com API. Keep this explicit until the backend
+  // exposes a single canonical host.
+  static const String forgotPasswordBaseUrl = 'https://filmytell.in/ott/';
+
+  static Uri forgotPassword(String mobile) => Uri.parse(
+          '${forgotPasswordBaseUrl}user/forgotPassword/findUserAndSendOTP')
+      .replace(queryParameters: {'mobileNumber': mobile});
+
+  static Uri verifyForgotPasswordOtp(String mobile, String otp) =>
+      Uri.parse('${forgotPasswordBaseUrl}user/verifyOTP').replace(
+        queryParameters: {'mobileNumber': mobile, 'otp': otp},
+      );
+
+  static Uri resetForgotPassword({
+    required String mobile,
+    required String username,
+    required String password,
+  }) =>
+      Uri.parse('${forgotPasswordBaseUrl}user/resetPassword').replace(
+        queryParameters: {
+          'mobileNumber': mobile,
+          'username': username,
+          'password': password,
+        },
+      );
 
   static String requestSummaryAccess(
           int requestingPromoter, int targetPromoter, String reason) =>

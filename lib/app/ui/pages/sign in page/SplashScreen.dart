@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:promoter_ott/app/config/routes/routes.dart';
 import 'package:promoter_ott/app/core/constant/image_constant.dart';
 import 'package:promoter_ott/app/core/utils/sharepreferences.dart';
+import 'package:promoter_ott/app/provider/user_provider.dart';
 import 'package:promoter_ott/device/utils/ResponsiveWidget.dart';
+import 'package:provider/provider.dart';
 
 // ignore: must_be_immutable
 class SplashScreen extends StatefulWidget {
@@ -24,6 +26,11 @@ class _SplashScreenState extends State<SplashScreen> {
       final localSharePreferences = LocalSharePreferences();
       final user = await localSharePreferences.getUser();
       if (!mounted) return;
+      if (widget.isLoggedIn && user != null) {
+        await Provider.of<UserProvider>(context, listen: false)
+            .loadUserFromStorage();
+      }
+      if (!mounted) return;
       Navigator.pushReplacementNamed(
         context,
         (widget.isLoggedIn && user != null)
@@ -40,46 +47,27 @@ class _SplashScreenState extends State<SplashScreen> {
     return Scaffold(
       backgroundColor: theme.primaryColor,
       body: SafeArea(
-          child: Stack(fit: StackFit.expand, children: [
-        ResponsiveWidget.isMobile(context)
-            ? Hero(
-                tag: 'logo',
-                child: Image.asset(
-                  ImageConstant.fullScreenLogo,
-                  fit: BoxFit.cover,
-                ),
-              )
-            : Hero(
-                tag: 'logo',
-                child: Image.asset(
-                  ImageConstant.webFullScreenLogo,
-                  fit: BoxFit.cover,
-                ),
-              ),
-        /* Align(
-          alignment: Alignment.bottomCenter,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
-            child: Text(
-              'Watch First Day First Show',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: textSize,
-                color: Colors.white,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.8,
-                shadows: const [
-                  Shadow(
-                    blurRadius: 8,
-                    color: Colors.black54,
-                    offset: Offset(0, 2),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            ResponsiveWidget.isMobile(context)
+                ? Hero(
+                    tag: 'logo',
+                    child: Image.asset(
+                      ImageConstant.fullScreenLogo,
+                      fit: BoxFit.cover,
+                    ),
+                  )
+                : Hero(
+                    tag: 'logo',
+                    child: Image.asset(
+                      ImageConstant.webFullScreenLogo,
+                      fit: BoxFit.cover,
+                    ),
                   ),
-                ],
-              ),
-            ),
-          ),
-        ), */
-      ])),
+          ],
+        ),
+      ),
     );
   }
 }

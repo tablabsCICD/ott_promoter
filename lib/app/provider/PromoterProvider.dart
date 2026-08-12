@@ -1,12 +1,13 @@
+import 'dart:convert';
 import 'dart:developer';
 
 import 'package:flutter/material.dart';
 import 'package:promoter_ott/app/core/constant/api_constant.dart';
 import 'package:promoter_ott/app/core/network/api_helper.dart';
 import 'package:promoter_ott/app/core/utils/sharepreferences.dart';
-import 'package:promoter_ott/app/widgets/custom_toast.dart';
 import 'package:promoter_ott/app/widgets/show_toast.dart';
 import 'package:promoter_ott/data/models/entity/promoter.dart';
+import 'package:promoter_ott/data/models/entity/user.dart';
 import 'package:promoter_ott/data/models/request/promoter_request.dart';
 import 'package:promoter_ott/data/models/request/save_promoter_request.dart';
 import 'package:promoter_ott/data/models/request/save_promoter_with_user_request.dart';
@@ -14,17 +15,11 @@ import 'package:promoter_ott/data/models/response/addPromoterResponse.dart';
 import 'package:promoter_ott/data/models/response/getAllPromoterResponse.dart';
 import 'package:promoter_ott/data/models/response/promoters_by_status.dart';
 import 'package:promoter_ott/data/models/response/reportingPromoterResponse.dart';
-import 'dart:convert';
-
-import 'package:promoter_ott/data/models/entity/user.dart';
-
-// Assume PromoterRequest and related models are imported
 
 // ignore: constant_identifier_names
-enum PromoterLevel { National, State, District, Taluka }
+enum PromoterLevel { National, State, District, Taluka, Influencer }
 
 class PromoterProvider extends ChangeNotifier {
-  // Existing enum-based level logic
   PromoterLevel _currentLevel;
 
   PromoterProvider(this._currentLevel);
@@ -42,7 +37,6 @@ class PromoterProvider extends ChangeNotifier {
     return _currentLevel.toString().split('.').last;
   }
 
-  // New API and data management logic
   PromoterRequest? _promoterRequest;
   bool _isLoading = false;
   String? _errorMessage;
@@ -51,35 +45,6 @@ class PromoterProvider extends ChangeNotifier {
   Cast? get promoter => _promoterRequest?.data?.cast;
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
-
-  // Future<void> fetchPromoterData() async {
-  //   _isLoading = true;
-  //   _errorMessage = null;
-  //   notifyListeners();
-
-  //   try {
-  //     final response = await http.get(
-  //       Uri.parse('https://your.api.url/promoter'),
-  //       headers: {
-  //         'Content-Type': 'application/json',
-  //         'Authorization': 'Bearer YOUR_TOKEN', // if needed
-  //       },
-  //     );
-
-  //     if (response.statusCode == 200) {
-  //       final jsonResponse = json.decode(response.body);
-  //       _promoterRequest = PromoterRequest.fromJson(jsonResponse);
-  //     } else {
-  //       _errorMessage =
-  //           'Error ${response.statusCode}: ${response.reasonPhrase}';
-  //     }
-  //   } catch (e) {
-  //     _errorMessage = 'Failed to load promoter data: $e';
-  //   } finally {
-  //     _isLoading = false;
-  //     notifyListeners();
-  //   }
-  // }
 
   List<PromoterObject> _promoters = [];
   List<PromoterObject> _filteredPromoters = [];
@@ -143,7 +108,6 @@ class PromoterProvider extends ChangeNotifier {
   }
 
   // add promoter with user
-
   Future<Map<String, dynamic>> createPromotersWithUser(
       SavePromoterWithUserRequest promoter) async {
     String apiUrl = ApiConstant.savePromoterWithUserNew;
@@ -206,7 +170,8 @@ class PromoterProvider extends ChangeNotifier {
   String stateCount = '0',
       countryCount = '0',
       districtCount = '0',
-      talukaCount = '0';
+      talukaCount = '0',
+      influencerCount = '0';
 
   Future<void> fetchPromoters() async {
     String apiUrl = ApiConstant.getAllPromoter;
@@ -221,15 +186,13 @@ class PromoterProvider extends ChangeNotifier {
 
         if (getAllPromotersResponse.success == true) {
           if (getAllPromotersResponse.data != null) {
-            print(getAllPromotersResponse.data);
             _promoters.clear();
             _filteredPromoters.clear();
             _promoters = getAllPromotersResponse.data!.promoters!;
-            print(_promoters);
             _filteredPromoters.addAll(_promoters);
 
             // Count promoters by level
-            int state = 0, country = 0, taluka = 0, district = 0;
+            int state = 0, country = 0, taluka = 0, district = 0, influencer = 0;
 
             for (var promoter in _promoters) {
               switch (promoter.level) {
@@ -245,6 +208,9 @@ class PromoterProvider extends ChangeNotifier {
                 case 'District':
                   district++;
                   break;
+                case 'Influencer':
+                  influencer++;
+                  break;
                 default:
                   break;
               }
@@ -255,7 +221,7 @@ class PromoterProvider extends ChangeNotifier {
             countryCount = country.toString();
             talukaCount = taluka.toString();
             districtCount = district.toString();
-            print("FilterdPromoter List${_filteredPromoters.length}");
+            influencerCount = influencer.toString();
             notifyListeners();
           } else {
             debugPrint("empty list: ${getAllPromotersResponse.message}");
@@ -273,6 +239,30 @@ class PromoterProvider extends ChangeNotifier {
     }
   }
 
+  // Fetch promoters by specific level (e.g. Influencer)
+  Future<void> fetchPromotersByLevel(String level) async {
+    String apiUrl = ApiConstant.getPromotersByLevel(level);
+    ApiHelper apiHelper = ApiHelper();
+
+    try {
+      var response = await apiHelper.getApi(apiUrl);
+      if (response.statusCode == 200) {
+        Map<String, dynamic> responseBody = json.decode(response.body);
+        GetAllPromoterResponse getAllPromotersResponse =
+            GetAllPromoterResponse.fromJson(responseBody);
+
+        if (getAllPromotersResponse.success == true &&
+            getAllPromotersResponse.data != null) {
+          _promoters = getAllPromotersResponse.data!.promoters ?? [];
+          _filteredPromoters = List.from(_promoters);
+          notifyListeners();
+        }
+      }
+    } catch (error) {
+      debugPrint("Error fetching promoters by level ($level): $error");
+    }
+  }
+
   /// Get Users By User Referral Code
   List<User> _usersByPromoterCode = [];
   List<User> get usersByPromoterCode => _usersByPromoterCode;
@@ -285,18 +275,14 @@ class PromoterProvider extends ChangeNotifier {
 
     try {
       var response = await apiHelper.getApi(myUrl);
-      //log('response::: ${response.body}');
 
       if (response.statusCode == 200) {
-        // Decode the response body
         Map<String, dynamic> responseBody = json.decode(response.body);
 
-        // Extract the list of users
         List<User> userList = (responseBody["data"]["Users"] as List)
             .map((userJson) => User.fromJson(userJson))
             .toList();
 
-        // Assign values to class variables
         _usersByPromoterCode = userList;
         refer = responseBody["data"]["userCount"]?.toString();
         incentive = responseBody["data"]["TotalRevenueOfPromoter"]?.toString();
@@ -314,8 +300,6 @@ class PromoterProvider extends ChangeNotifier {
     }
   }
 
-  // / get Promoters By Promoter Code
-  // /
   List<PromoterObject> _promotersByPromoterCode = [];
   List<PromoterObject> get promotersByPromoterCode => _promotersByPromoterCode;
 
@@ -325,7 +309,6 @@ class PromoterProvider extends ChangeNotifier {
 
     try {
       final response = await apiHelper.getApi(url);
-      //log('Response Body: ${response.body}');
 
       if (response.statusCode == 200) {
         final Map<String, dynamic> responseBody = json.decode(response.body);
@@ -353,32 +336,26 @@ class PromoterProvider extends ChangeNotifier {
     }
   }
 
-//
-//
-  List<User> users = []; // if any user is already promoter still displayed
+  List<User> users = [];
   List<User> get userList => users;
 
-  // Fetch all users //By promoter code
   Future<void> fetchUsers() async {
     User? user = await LocalSharePreferences.localSharePreferences.getUser();
+    if (user?.refferCode == null) return;
     String apiUrl = ApiConstant.getUsersByPromoterCode(user!.refferCode);
 
     ApiHelper apiHelper = ApiHelper();
 
     try {
       var response = await apiHelper.getApi(apiUrl);
-      log('response:::  + ${response.body}');
 
       if (response.statusCode == 200) {
-        // Decode the response body
         Map<String, dynamic> responseBody = json.decode(response.body);
 
-        // Extract the list of users
         List<User> userList = (responseBody["data"]["Users"] as List)
             .map((userJson) => User.fromJson(userJson))
             .toList();
 
-        // Assign values to class variables
         users = userList;
         refer = responseBody["data"]["userCount"]?.toString();
         incentive = responseBody["data"]["TotalRevenueOfPromoter"]?.toString();
@@ -393,38 +370,6 @@ class PromoterProvider extends ChangeNotifier {
       debugPrint("Error: $error");
       throw Exception('An error occurred while fetching users.');
     }
-    // String apiUrl = ApiConstant.getAllUser;
-
-    // ApiHelper apiHelper = ApiHelper();
-
-    // try {
-    //   var response = await apiHelper.getApi(apiUrl);
-    //   log('response:::  + ${response.body}');
-
-    //   if (response.statusCode == 200) {
-    //     Map<String, dynamic> responseBody = json.decode(response.body);
-
-    //     GetAllUserResponse getAllUserResponse =
-    //         GetAllUserResponse.fromJson(responseBody);
-    //     if (getAllUserResponse.success == true) {
-    //       if (getAllUserResponse.data != null) {
-    //         users = getAllUserResponse.data!.users!;
-    //         print("User list:::::::" + users.length.toString());
-    //         notifyListeners();
-    //       } else {
-    //         debugPrint("empty list: ${getAllUserResponse.message}");
-    //       }
-    //     } else {
-    //       debugPrint("Error: ${getAllUserResponse.message}");
-    //     }
-    //   } else {
-    //     throw Exception(
-    //         'Failed to fetch users. Status code: ${response.statusCode}');
-    //   }
-    // } catch (error) {
-    //   debugPrint("Error: $error");
-    //   throw Exception('An error occurred while fetching users.');
-    // }
   }
 
   List<PromotersList> _reportingPromoters = [];
@@ -439,7 +384,6 @@ class PromoterProvider extends ChangeNotifier {
       var response = await apiHelper.getApi(myUrl);
       debugPrint(
           'getReportingPromoters response status=${response.statusCode}');
-      // log("response=== " + response.body);
       if (response.statusCode == 200) {
         Map<String, dynamic> responseBody = json.decode(response.body);
         ReportingPromotersResponse reportingPromotersResponse =
@@ -454,7 +398,7 @@ class PromoterProvider extends ChangeNotifier {
           }
         } else {
           showToast(
-              "Something went wrong!!!${reportingPromotersResponse.message}");
+              "Something went wrong! ${reportingPromotersResponse.message}");
         }
         notifyListeners();
       } else {
@@ -467,7 +411,6 @@ class PromoterProvider extends ChangeNotifier {
     }
   }
 
-  //get promoter by promoter id
   PromoterObject? _promoter;
   String? _error;
 
@@ -499,13 +442,6 @@ class PromoterProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  // List<PromoterObject> _filteredPromoters = [];
-  // List<PromoterObject> _filteredPromotersByStatus = [];
-  // List<PromoterObject> get filteredPromoters => _filteredPromoters;
-  // List<PromoterObject> get filteredPromotersByStatus =>
-  //    _filteredPromotersByStatus;
-
-// get list of approval pending promoters
   Future<void> fetchPromotersByStatus(String status) async {
     String apiUrl = ApiConstant.getPromoterByStatus(status);
     ApiHelper apiHelper = ApiHelper();
@@ -549,7 +485,6 @@ class PromoterProvider extends ChangeNotifier {
       var response = await apiHelper.putApi(apiUrl);
       debugPrint("response::: " + response.body);
       if (response.statusCode == 200) {
-        //CustomToast.show("Promoter status updated successfully");
         _filteredPromotersByStatus.removeWhere((promoter) => promoter.id == id);
         _filteredPromoters.removeWhere((promoter) => promoter.id == id);
         notifyListeners();
@@ -564,7 +499,6 @@ class PromoterProvider extends ChangeNotifier {
     }
   }
 
-  // Delete a user
   Future<void> deletePromoters(int id, context) async {
     String apiUrl = ApiConstant.deletePromoterById(id);
     ApiHelper apiHelper = ApiHelper();

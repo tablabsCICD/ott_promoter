@@ -10,6 +10,7 @@ import 'package:intl/intl.dart';
 import 'package:promoter_ott/app/core/constant/api_constant.dart';
 import 'package:promoter_ott/app/core/network/document_upload_service.dart';
 import 'package:promoter_ott/app/core/network/api_helper.dart';
+import 'package:promoter_ott/app/core/services/location_service.dart';
 import 'package:promoter_ott/app/core/utils/ifsc_code.dart';
 
 class RegistrationValidationResult {
@@ -109,8 +110,7 @@ class RegisterProvider extends ChangeNotifier {
   // reload from before these fields existed.
   Map<String, List<int>> get _webBytes =>
       _webDocumentBytes ??= <String, List<int>>{};
-  Map<String, String> get _webNames =>
-      _webDocumentNames ??= <String, String>{};
+  Map<String, String> get _webNames => _webDocumentNames ??= <String, String>{};
 
   File? _documentFile(String type) {
     switch (type) {
@@ -175,8 +175,8 @@ class RegisterProvider extends ChangeNotifier {
   void setStateValue(String value) {
     isManualState = false;
     manualStateController.clear();
-    selectedState = value;
-    indiaDistricts = List<String>.from(_districtByState[value] ?? []);
+    selectedState = value.toLowerCase() == 'maharaja' ? 'Maharashtra' : value;
+    indiaDistricts = List<String>.from(_districtByState[selectedState] ?? []);
     selectedDistrict = '';
     isManualDistrict = false;
     manualDistrictController.clear();
@@ -218,45 +218,14 @@ class RegisterProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final jsonText = await rootBundle.loadString(
-        'packages/country_state_city_picker/lib/assets/country.json',
-      );
-      final List<dynamic> rawList = jsonDecode(jsonText) as List<dynamic>;
-      final Map<String, dynamic>? india = rawList
-          .cast<Map<String, dynamic>>()
-          .where((item) => (item['name'] ?? '').toString() == 'India')
-          .cast<Map<String, dynamic>?>()
-          .firstWhere((item) => item != null, orElse: () => null);
-
-      if (india == null) {
-        _locationsLoaded = true;
-        return;
-      }
-
-      final List<dynamic> stateList = (india['state'] as List<dynamic>? ?? []);
+      final states = await LocationService.instance.getStates('India');
       final Map<String, List<String>> localDistrictByState = {};
-      final List<String> localStates = [];
-
-      for (final dynamic stateObj in stateList) {
-        final Map<String, dynamic> state = stateObj as Map<String, dynamic>;
-        final String stateName = (state['name'] ?? '').toString().trim();
-        if (stateName.isEmpty) continue;
-
-        final List<dynamic> cityList = (state['city'] as List<dynamic>? ?? []);
-        final List<String> districts = cityList
-            .map((dynamic cityObj) =>
-                (cityObj as Map<String, dynamic>)['name'].toString().trim())
-            .where((name) => name.isNotEmpty)
-            .toSet()
-            .toList()
-          ..sort();
-
-        localStates.add(stateName);
-        localDistrictByState[stateName] = districts;
+      for (final state in states) {
+        final dists = await LocationService.instance.getDistricts('India', state);
+        localDistrictByState[state] = dists;
       }
 
-      localStates.sort();
-      indiaStates = localStates;
+      indiaStates = states;
       _districtByState
         ..clear()
         ..addAll(localDistrictByState);
@@ -385,8 +354,7 @@ class RegisterProvider extends ChangeNotifier {
         !RegExp(r'^\d{10}$').hasMatch(alternateMobile)) {
       errors['mobileNumber2'] = 'Enter a valid 10-digit mobile number';
     } else if (alternateMobile.isNotEmpty && alternateMobile == mobile) {
-      errors['mobileNumber2'] =
-          'Alternate mobile number must be different';
+      errors['mobileNumber2'] = 'Alternate mobile number must be different';
     }
 
     final email = value(emailController);
@@ -465,9 +433,10 @@ class RegisterProvider extends ChangeNotifier {
       fileUrl = await DocumentUploadService.uploadDocumentBytes(
         bytes: bytes,
         fileName: fileName,
+        includeAuth: false,
       );
     } else {
-      fileUrl = await uploadDocument(file);
+      fileUrl = await uploadDocument(file, includeAuth: false);
     }
     if (fileUrl == null || fileUrl.isEmpty) {
       throw Exception(
@@ -544,21 +513,34 @@ class RegisterProvider extends ChangeNotifier {
         'workExperience': workExperienceController.text.trim(),
       };
 
-      debugPrint(
-        'Registration request URL: ${ApiConstant.savePromoterWithUserNew}',
-      );
-      debugPrint(
-        'Registration request payload:\n'
-        '${const JsonEncoder.withIndent('  ').convert(payload)}',
-      );
+      final registrationStopwatch = Stopwatch()..start();
+      debugPrint('''
+========== PROMOTER REGISTRATION REQUEST =====
+METHOD: POST
+API: ${ApiConstant.savePromoterWithUserNew}
+AUTHENTICATION: anonymous (no bearer token)
+HEADERS: {Content-Type: application/json}
+PAYLOAD:
+${const JsonEncoder.withIndent('  ').convert(payload)}
+=============================================
+''');
 
       final response = await ApiHelper().postApiWithBody(
         ApiConstant.savePromoterWithUserNew,
         payload,
+        includeAuth: false,
       );
 
-      debugPrint('Registration response status: ${response.statusCode}');
-      debugPrint('Registration response body: ${response.body}');
+      registrationStopwatch.stop();
+      debugPrint('''
+========== PROMOTER REGISTRATION RESPONSE ====
+API: ${ApiConstant.savePromoterWithUserNew}
+STATUS: ${response.statusCode} ${response.reasonPhrase ?? ''}
+HEADERS: ${response.headers}
+DURATION: ${registrationStopwatch.elapsedMilliseconds} ms
+BODY: ${response.body}
+=============================================
+''');
 
       Map<String, dynamic> body = const {};
       try {
@@ -574,13 +556,13 @@ class RegisterProvider extends ChangeNotifier {
       final bool apiRejected = responseSuccess == false ||
           responseSuccess.toString().toLowerCase() == 'false';
       final bool success = httpSuccess && !apiRejected;
-      final String message = (body['message'] ??
-              (success
-                  ? 'Registration completed successfully.'
-                  : response.body.trim().isNotEmpty
-                      ? response.body
-                      : 'Registration failed with status ${response.statusCode}'))
-          .toString();
+      final backendMessage = _backendErrorMessage(body);
+      final String message = backendMessage ??
+          (success
+              ? 'Registration completed successfully.'
+              : response.body.trim().isNotEmpty
+                  ? response.body.trim()
+                  : 'Registration failed with status ${response.statusCode}');
 
       if (success) {
         clearForm();
@@ -596,12 +578,49 @@ class RegisterProvider extends ChangeNotifier {
       debugPrintStack(stackTrace: stackTrace);
       return {
         'success': false,
-        'message': 'Registration failed: $e',
+        'message': _cleanExceptionMessage(e),
       };
     } finally {
       isSubmitting = false;
       notifyListeners();
     }
+  }
+
+  static String _cleanExceptionMessage(Object error) {
+    return error.toString().replaceFirst(RegExp(r'^Exception:\s*'), '').trim();
+  }
+
+  static String? _backendErrorMessage(Map<String, dynamic> body) {
+    final messages = <String>[];
+
+    void collect(dynamic value, {String? field}) {
+      if (value == null) return;
+      if (value is String || value is num || value is bool) {
+        final text = value.toString().trim();
+        if (text.isEmpty || text.toLowerCase() == 'false') return;
+        messages.add(field == null ? text : '$field: $text');
+        return;
+      }
+      if (value is List) {
+        for (final item in value) {
+          collect(item, field: field);
+        }
+        return;
+      }
+      if (value is Map) {
+        for (final entry in value.entries) {
+          collect(entry.value, field: entry.key.toString());
+        }
+      }
+    }
+
+    collect(body['message']);
+    collect(body['error']);
+    collect(body['detail']);
+    collect(body['errors']);
+
+    final unique = messages.toSet().toList();
+    return unique.isEmpty ? null : unique.join('\n');
   }
 
   void clearForm() {

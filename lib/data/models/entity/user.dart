@@ -21,6 +21,7 @@ class User {
   Location? location;
   String? refferCode;
   String? refferedBy;
+  String? referralLink;
   List<dynamic>? role;
   bool? active;
   bool? admin;
@@ -47,6 +48,7 @@ class User {
       this.location,
       this.refferCode,
       this.refferedBy,
+      this.referralLink,
       this.role,
       this.active,
       this.admin,
@@ -72,8 +74,9 @@ class User {
     gender = json['gender'] ?? "";
     location =
         json['location'] != null ? Location.fromJson(json['location']) : null;
-    refferCode = json['refferCode'];
-    refferedBy = json['refferedBy'];
+    refferCode = json['refferCode'] ?? json['referralCode'];
+    refferedBy = json['refferedBy'] ?? json['referredBy'];
+    referralLink = json['referralLink'] ?? json['refferLink'] ?? json['referralUrl'];
     role = json['role'];
     if (json['role'] != null) {
       role = <String>[];
@@ -81,7 +84,6 @@ class User {
         role!.add((v));
       });
     }
-    // role = json['role'].cast<String>();
     active = json['active'] ?? true;
     admin = json['admin'] ?? false;
     verified = json['verified'] ?? false;
@@ -113,10 +115,12 @@ class User {
     if (refferedBy != null) {
       data['refferedBy'] = refferedBy;
     }
+    if (referralLink != null) {
+      data['referralLink'] = referralLink;
+    }
     if (role != null) {
       data['role'] = role!.map((v) => v).toList();
     }
-    // data['role'] = this.role;
     data['active'] = active;
     data['admin'] = admin;
     data['verified'] = verified;

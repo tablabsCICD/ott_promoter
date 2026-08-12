@@ -143,13 +143,21 @@ bool _isScalar(dynamic value) =>
 String _display(dynamic value) =>
     value == null || '$value'.trim().isEmpty ? 'N/A' : value.toString();
 
-String _humanize(String value) => value
-    .replaceAllMapped(RegExp(r'([a-z])([A-Z])'), (m) => '${m[1]} ${m[2]}')
-    .replaceAll('_', ' ')
-    .split(' ')
-    .where((part) => part.isNotEmpty)
-    .map((part) => '${part[0].toUpperCase()}${part.substring(1)}')
-    .join(' ');
+String _humanize(String value) {
+  final upper = value.trim().toUpperCase();
+  if (upper == 'INFLUENCER_PROMOTER' ||
+      upper == 'PROMOTER_INFLUENCER' ||
+      upper == 'INFLUENCER') {
+    return 'Influencer Promoter';
+  }
+  return value
+      .replaceAllMapped(RegExp(r'([a-z])([A-Z])'), (m) => '${m[1]} ${m[2]}')
+      .replaceAll('_', ' ')
+      .split(' ')
+      .where((part) => part.isNotEmpty)
+      .map((part) => '${part[0].toUpperCase()}${part.substring(1)}')
+      .join(' ');
+}
 
 bool _isPromoterSafe(PromoterReportField field) {
   final label = field.label.toLowerCase();

@@ -7,9 +7,6 @@ import 'package:promoter_ott/app/provider/access_control_provider.dart';
 import 'package:promoter_ott/app/provider/themeProvider.dart';
 import 'package:promoter_ott/app/provider/user_provider.dart';
 import 'package:promoter_ott/app/ui/pages/dashboard%20page/DashboardPage.dart';
-// Temporarily hidden from navigation drawer.
-// import 'package:promoter_ott/app/ui/pages/manage%20mediahouse%20page/manageContentPage.dart';
-// import 'package:promoter_ott/app/ui/pages/manage%20mediahouse%20page/manageMediahousePage.dart';
 import 'package:promoter_ott/app/ui/pages/manage%20promoter%20page/ManagePromoterPage.dart';
 import 'package:promoter_ott/app/ui/pages/manage%20user%20page/ManageUserPage.dart';
 import 'package:promoter_ott/app/ui/pages/notification%20page/NotificationPage.dart';
@@ -18,16 +15,15 @@ import 'package:promoter_ott/app/ui/pages/promoter_percentage_page/promoter_perc
 import 'package:promoter_ott/app/ui/pages/promoter_wallet/wallet_page.dart';
 import 'package:promoter_ott/app/ui/pages/settlement_page/SettlementPage.dart';
 import 'package:promoter_ott/app/ui/pages/transaction%20page/TransactionPage.dart';
+import 'package:promoter_ott/app/widgets/profile_image_widget.dart';
 import 'package:promoter_ott/device/utils/ResponsiveWidget.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class NavigationPage extends StatefulWidget {
-  //final bool showWelcomeConfetti;
   const NavigationPage({
     super.key,
     this.initialPageTitle = 'Dashboard',
-    //this.showWelcomeConfetti = false,
   });
 
   final String initialPageTitle;
@@ -37,7 +33,6 @@ class NavigationPage extends StatefulWidget {
 }
 
 class _NavigationPageState extends State<NavigationPage> {
-  //late ConfettiController _confettiController;
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   int _selectedIndex = 0;
   bool _initialPageSelected = false;
@@ -50,14 +45,15 @@ class _NavigationPageState extends State<NavigationPage> {
   }
 
   Future<void> getData() async {
+    if (!mounted) return;
+    final userProvider = Provider.of<UserProvider>(context, listen: false);
+    await userProvider.loadUserFromStorage();
+
     final localSharePreferences = LocalSharePreferences();
     final user = await localSharePreferences.getUser();
 
-    if (user != null) {
-      if (mounted) {
-        await Provider.of<UserProvider>(context, listen: false)
-            .getUserById(user.id!);
-      }
+    if (user != null && user.id != null && mounted) {
+      await userProvider.getUserById(user.id!);
     }
   }
 
@@ -70,11 +66,9 @@ class _NavigationPageState extends State<NavigationPage> {
       await Provider.of<AccessControlProvider>(context, listen: false)
           .fetchLatestByPromoterLevel(promoter.level ?? "Taluka");
       if (promoterLevel != null) {
-        // Update provider
         Provider.of<PromoterProvider>(context, listen: false)
             .updateLevel(promoterLevel);
 
-        // Store in shared preferences
         final prefs = await SharedPreferences.getInstance();
         await prefs.setString('promoterLevel', promoter.level!);
       }
@@ -91,6 +85,8 @@ class _NavigationPageState extends State<NavigationPage> {
         return PromoterLevel.District;
       case 'taluka':
         return PromoterLevel.Taluka;
+      case 'influencer':
+        return PromoterLevel.Influencer;
       default:
         return null;
     }
@@ -237,8 +233,13 @@ class _NavigationPageState extends State<NavigationPage> {
 
   Widget _buildDrawerContent(BuildContext context, List<PageData> pages) {
     var themeProvider = Provider.of<ThemeProvider>(context, listen: true);
+    var userProvider = Provider.of<UserProvider>(context, listen: true);
     var selectedThemeData = themeProvider.getTheme;
     bool isDark = selectedThemeData.brightness == Brightness.dark;
+
+    final user = userProvider.userObj;
+    final fullName = '${user.firstName ?? ''} ${user.lastName ?? ''}'.trim();
+    final displayName = fullName.isNotEmpty ? fullName : 'Partner';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -247,14 +248,27 @@ class _NavigationPageState extends State<NavigationPage> {
           decoration: BoxDecoration(
             color: selectedThemeData.primaryColor,
           ),
-          child: Hero(
-            tag: "logo",
-            child: ClipRRect(
-              borderRadius: BorderRadiusGeometry.circular(25),
-              child: Image.asset(
-                ImageConstant.logo,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              ProfileImageWidget(
+                imageUrl: user.profilePhoto,
+                radius: 30,
+                backgroundColor: selectedThemeData.cardColor,
+                iconColor: selectedThemeData.primaryColor,
               ),
-            ),
+              const SizedBox(height: 8),
+              Text(
+                displayName,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 16,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
           ),
         ),
         Row(
@@ -271,7 +285,7 @@ class _NavigationPageState extends State<NavigationPage> {
                 ),
               ),
             ),
-            Spacer(),
+            const Spacer(),
             IconButton(
               icon: Icon(
                   isDark ? Icons.wb_sunny_outlined : Icons.nightlight_round,

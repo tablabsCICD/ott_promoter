@@ -68,16 +68,26 @@ class UserProvider extends ChangeNotifier {
 
   bool isEnbale = false;
 
-  setValue() async {
+  UserProvider() {
+    loadUserFromStorage();
+  }
+
+  Future<void> loadUserFromStorage() async {
     User? user = await LocalSharePreferences.localSharePreferences.getUser();
-    print("filmytell.com ${user!.firstName}");
-    firstNameController.text = user.firstName ?? "";
-    lastNameController.text = user.lastName ?? "";
-    mobileController.text = user.mobileNumber ?? "";
-    emailController.text = user.emailId ?? "";
-    dobController.text = user.dob ?? "";
-    profileController.text = user.profilePhoto ?? "";
-    notifyListeners();
+    if (user != null) {
+      userObject = user;
+      loadProfileControllersFromUser(user);
+      final storedPromoter =
+          await LocalSharePreferences.localSharePreferences.getPromoter();
+      if (storedPromoter != null) {
+        _promoter = storedPromoter;
+      }
+      notifyListeners();
+    }
+  }
+
+  setValue() async {
+    await loadUserFromStorage();
   }
 
   checkValidation() {
@@ -304,6 +314,18 @@ class UserProvider extends ChangeNotifier {
         "lastName": titleCaseText(lastNameController.text.trim()),
         "mobileNumber": mobileController.text.trim(),
         "profilePhoto": profileController.text.trim(),
+        "country": countryController.text.trim(),
+        "state": stateController.text.trim(),
+        "district": districtController.text.trim(),
+        "taluka": newTalukaController.text.trim(),
+        "city": cityController.text.trim(),
+        "location": {
+          "country": countryController.text.trim(),
+          "state": stateController.text.trim(),
+          "district": districtController.text.trim(),
+          "taluka": newTalukaController.text.trim(),
+          "city": cityController.text.trim(),
+        }
       };
 
   void loadProfileControllersFromUser(User user) {
@@ -312,6 +334,19 @@ class UserProvider extends ChangeNotifier {
     if (user.emailId != null) emailController.text = user.emailId!;
     if (user.mobileNumber != null) mobileController.text = user.mobileNumber!;
     if (user.profilePhoto != null) profileController.text = user.profilePhoto!;
+    if (user.dob != null) dobController.text = user.dob!;
+    if (user.location != null) {
+      if (user.location!.country != null)
+        countryController.text = user.location!.country!;
+      if (user.location!.state != null)
+        stateController.text = user.location!.state!;
+      if (user.location!.district != null)
+        districtController.text = user.location!.district!;
+      if (user.location!.taluka != null)
+        newTalukaController.text = user.location!.taluka!;
+      if (user.location!.city != null)
+        cityController.text = user.location!.city!;
+    }
   }
 
   // Delete a user
@@ -352,7 +387,12 @@ class UserProvider extends ChangeNotifier {
           if (addUserResponse.data != null &&
               addUserResponse.data!.user != null) {
             userObject = addUserResponse.data!.user!;
+            LocalSharePreferences localSharePreferences =
+                LocalSharePreferences();
+            await localSharePreferences.setString(
+                SharedPreferencesConstant.currentUser, jsonEncode(userObject));
             loadProfileControllersFromUser(userObject);
+            await fetchPromoterByUserId(id);
             notifyListeners();
           } else {
             debugPrint("empty data: ${addUserResponse.message}");
@@ -362,11 +402,10 @@ class UserProvider extends ChangeNotifier {
         }
       } else {
         throw Exception(
-            'Failed to delete user. Status code: ${response.statusCode}');
+            'Failed to fetch user. Status code: ${response.statusCode}');
       }
     } catch (error) {
       debugPrint("Error: $error");
-      throw Exception('An error occurred while delete user.');
     }
   }
 
@@ -584,9 +623,8 @@ class UserProvider extends ChangeNotifier {
       final deviceInfo = await _collectDeviceInfo();
       final requestData = {
         ...deviceInfo,
-        "deviceType": deviceInfo["osName"]?.toLowerCase() == "web"
-            ? "WEB"
-            : "MOBILE",
+        "deviceType":
+            deviceInfo["osName"]?.toLowerCase() == "web" ? "WEB" : "MOBILE",
         "otp": otp,
         "username": username,
       };
@@ -747,36 +785,34 @@ class UserProvider extends ChangeNotifier {
 
     try {
       var response = await apiHelper.getApi(apiUrl);
-      debugPrint("media house by id response::: ${response.body}");
+      debugPrint("promoter by id response::: ${response.body}");
 
       if (response.statusCode == 200) {
         Map<String, dynamic> responseBody = json.decode(response.body);
         PromoterResponse promoterResponse =
             PromoterResponse.fromJson(responseBody);
         if (promoterResponse.success == true) {
-          if (promoterResponse.data!.cast != null) {
+          if (promoterResponse.data != null &&
+              promoterResponse.data!.cast != null) {
             _promoter = promoterResponse.data!.cast!;
-            //setValue(_promoter);
             LocalSharePreferences localSharePreferences =
                 LocalSharePreferences();
             await localSharePreferences.setString(
                 SharedPreferencesConstant.currentPromoter,
                 jsonEncode(_promoter));
-            showToast(promoterResponse.message ?? "");
             notifyListeners();
           } else {
-            debugPrint("No data found: ${promoterResponse.message}");
+            debugPrint("No promoter data found: ${promoterResponse.message}");
           }
         } else {
-          showToast(promoterResponse.message ?? "");
+          debugPrint("Promoter fetch response un-successful: ${promoterResponse.message}");
         }
       } else {
-        throw Exception(
-            'Failed to fetch Media House. Status code: ${response.statusCode}');
+        debugPrint(
+            'Failed to fetch Promoter. Status code: ${response.statusCode}');
       }
     } catch (error) {
-      debugPrint("Error: $error");
-      throw Exception('An error occurred while fetching Media House.');
+      debugPrint("Error fetching promoter by user ID: $error");
     }
   }
 
