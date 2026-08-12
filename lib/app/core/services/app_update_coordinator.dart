@@ -30,16 +30,18 @@ class _AppUpdateCoordinatorState extends State<AppUpdateCoordinator>
   bool _dialogShownThisSession = false;
   bool _checkInProgress = false;
   DateTime? _lastCheckAt;
+  Timer? _startupTimer;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    Future<void>.delayed(_startupDelay, _checkForUpdate);
+    _startupTimer = Timer(_startupDelay, _checkForUpdate);
   }
 
   @override
   void dispose() {
+    _startupTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }

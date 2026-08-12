@@ -47,5 +47,7 @@
 	<true/>
 	<key>NSCameraUsageDescription</key>
 	<string>Camera access is required to capture live profile photos and registration documents.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Photo library access is required to upload existing profile photos, registration documents, and support images.</string>
 </dict>
 </plist>

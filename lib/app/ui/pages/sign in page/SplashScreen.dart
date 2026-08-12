@@ -18,10 +18,12 @@ class SplashScreen extends StatefulWidget {
 }
 
 class _SplashScreenState extends State<SplashScreen> {
+  Timer? _redirectTimer;
+
   @override
   void initState() {
     super.initState();
-    Timer(const Duration(seconds: 2), () async {
+    _redirectTimer = Timer(const Duration(seconds: 2), () async {
       if (!mounted) return;
       final localSharePreferences = LocalSharePreferences();
       final user = await localSharePreferences.getUser();
@@ -38,6 +40,12 @@ class _SplashScreenState extends State<SplashScreen> {
             : AppRoutes.login,
       );
     });
+  }
+
+  @override
+  void dispose() {
+    _redirectTimer?.cancel();
+    super.dispose();
   }
 
   @override
