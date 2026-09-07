@@ -22,7 +22,7 @@ class ShowReferralQr {
     }
     final code = user?.refferCode?.trim() ?? '';
     if (code.isEmpty) return '';
-    return 'https://filmytell.in/register?referralCode=${Uri.encodeComponent(code)}';
+    return 'https://filmytell.com/register?referralCode=${Uri.encodeComponent(code)}';
   }
 
   static String buildShareMessage(User? user) {

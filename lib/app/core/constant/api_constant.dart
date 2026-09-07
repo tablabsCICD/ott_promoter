@@ -1,8 +1,6 @@
 class ApiConstant {
   /* static const String baseUrl =
-      "http://ec2-13-201-5-93.ap-south-1.compute.amazonaws.com:8080/ott/";
-     
- */
+      "http://ec2-13-201-27-141.ap-south-1.compute.amazonaws.com:8080/ott/"; */
 
   static const String baseUrl = "https://filmytell.com/ott/";
 
@@ -369,10 +367,10 @@ class ApiConstant {
   static String uploadImg = uploadDocument;
   static String dashboardData = "${baseUrl}api/filter/content-list/type?";
 
-  // Forgot-password endpoints are currently hosted on filmytell.in, unlike the
+  // Forgot-password endpoints are currently hosted on filmytell.com, unlike the
   // rest of this app's filmytell.com API. Keep this explicit until the backend
   // exposes a single canonical host.
-  static const String forgotPasswordBaseUrl = 'https://filmytell.in/ott/';
+  static const String forgotPasswordBaseUrl = 'https://filmytell.com/ott/';
 
   static Uri forgotPassword(String mobile) => Uri.parse(
           '${forgotPasswordBaseUrl}user/forgotPassword/findUserAndSendOTP')

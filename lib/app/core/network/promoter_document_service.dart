@@ -11,6 +11,9 @@ class PromoterDocumentService {
     'bankProof',
     'blankCheck',
     'profilePhoto',
+    'adharCard',
+    'aadharCard',
+    'panCard',
   };
 
   final ApiHelper _apiHelper;
@@ -68,6 +71,10 @@ class PromoterDocumentService {
 
     final payload = Map<String, dynamic>.from(current);
     payload[field] = value;
+    if (field == 'adharCard' || field == 'aadharCard') {
+      payload['adharCard'] = value;
+      payload['aadharCard'] = value;
+    }
     final response = await _apiHelper.putApiWithBody(
       ApiConstant.updatePromoter(promoterId),
       payload,

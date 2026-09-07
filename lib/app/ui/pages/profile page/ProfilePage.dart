@@ -53,7 +53,9 @@ class _ProfilePageState extends State<ProfilePage> {
       body: Consumer2<UserProvider, PromoterProvider>(
         builder: (context, userProvider, promoterProvider, child) {
           final user = userProvider.userObject;
-          final profilePhoto = user.profilePhoto?.trim() ?? '';
+          final userPhoto = user.profilePhoto?.trim() ?? '';
+          final promoterPhoto = userProvider.promoter.profilePhoto?.trim() ?? '';
+          final profilePhoto = userPhoto.isNotEmpty ? userPhoto : promoterPhoto;
           final referralCode = (user.refferCode ?? '').trim();
           final referralLink = ShowReferralQr.buildReferralLink(user);
 

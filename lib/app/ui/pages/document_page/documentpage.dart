@@ -26,6 +26,24 @@ class _DocumentsPageState extends State<DocumentsPage> {
   String? _pageError;
 
   Map<String, Map<String, dynamic>> uploadedDocuments = {
+    'Aadhar Card': {
+      'field': 'adharCard',
+      'file': null,
+      'description': 'Aadhar Card identification document.',
+      'fileName': '',
+      'fileSize': '',
+      'fileUrl': '',
+      'isUploading': false,
+    },
+    'PAN Card': {
+      'field': 'panCard',
+      'file': null,
+      'description': 'PAN Card identification document.',
+      'fileName': '',
+      'fileSize': '',
+      'fileUrl': '',
+      'isUploading': false,
+    },
     'Address Proof': {
       'field': 'addressProof',
       'file': null,
@@ -93,7 +111,12 @@ class _DocumentsPageState extends State<DocumentsPage> {
       setState(() {
         for (final document in uploadedDocuments.values) {
           final field = document['field'] as String;
-          final url = promoter[field]?.toString().trim() ?? '';
+          String url = promoter[field]?.toString().trim() ?? '';
+          if (url.isEmpty && (field == 'adharCard' || field == 'aadharCard')) {
+            url = promoter['aadharCard']?.toString().trim() ??
+                promoter['adharCard']?.toString().trim() ??
+                '';
+          }
           final validUrl = _hasValidDocument(url) ? url : '';
           document['fileUrl'] = validUrl;
           document['fileName'] = _fileNameFromUrl(validUrl);

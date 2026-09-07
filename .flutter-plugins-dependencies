@@ -838,7 +838,7 @@
             "dependencies": []
         }
     ],
-    "date_created": "2026-08-03 18:12:52.616049",
+    "date_created": "2026-09-07 16:42:10.844649",
     "version": "3.38.0",
     "swift_package_manager_enabled": {
         "ios": false,

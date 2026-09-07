@@ -27,6 +27,8 @@ class _RegisterPageState extends State<RegisterPage> {
   int _currentStep = 0;
   bool _showLocationErrors = false;
   bool _showDocumentErrors = false;
+  bool _obscurePassword = true;
+  bool _obscureConfirmPassword = true;
 
   @override
   void initState() {
@@ -244,7 +246,7 @@ class _RegisterPageState extends State<RegisterPage> {
             _buildDropdownField(
               label: 'Promoter Level',
               value: p.selectedLevel,
-              items: const ['State', 'District', 'Taluka'],
+              items: ['State', 'District', 'Taluka', 'Influencer'],
               onChanged: (value) => p.setLevel(value!),
               isCompulsory: true,
               validator: (value) => value == null || value.trim().isEmpty
@@ -293,6 +295,51 @@ class _RegisterPageState extends State<RegisterPage> {
               validator: _emailValidator,
               isCompulsory: true,
               focusNode: _fieldFocusNodes['email'],
+            ),
+            _buildTextField(
+              controller: p.passwordController,
+              label: 'Password',
+              hint: 'Enter password',
+              textInputType: TextInputType.visiblePassword,
+              obscureText: _obscurePassword,
+              validator: _passwordValidator,
+              isCompulsory: true,
+              focusNode: _fieldFocusNodes['password'],
+              suffixIcon: IconButton(
+                icon: Icon(
+                  _obscurePassword ? Icons.visibility_off : Icons.visibility,
+                  color: Colors.grey,
+                ),
+                onPressed: () {
+                  setState(() {
+                    _obscurePassword = !_obscurePassword;
+                  });
+                },
+              ),
+            ),
+            _buildTextField(
+              controller: p.confirmPasswordController,
+              label: 'Confirm Password',
+              hint: 'Re-enter password',
+              textInputType: TextInputType.visiblePassword,
+              obscureText: _obscureConfirmPassword,
+              validator: (value) =>
+                  _confirmPasswordValidator(value, p.passwordController.text),
+              isCompulsory: true,
+              focusNode: _fieldFocusNodes['confirmPassword'],
+              suffixIcon: IconButton(
+                icon: Icon(
+                  _obscureConfirmPassword
+                      ? Icons.visibility_off
+                      : Icons.visibility,
+                  color: Colors.grey,
+                ),
+                onPressed: () {
+                  setState(() {
+                    _obscureConfirmPassword = !_obscureConfirmPassword;
+                  });
+                },
+              ),
             ),
             _buildDateField(p, focusNode: _fieldFocusNodes['dob']),
             _buildDropdownField(
@@ -638,6 +685,8 @@ class _RegisterPageState extends State<RegisterPage> {
           p.lastNameController,
           p.mobileNumberController,
           p.emailController,
+          p.passwordController,
+          p.confirmPasswordController,
           p.dobController,
         ]);
       case 1:
@@ -772,19 +821,23 @@ class _RegisterPageState extends State<RegisterPage> {
     required String? Function(String?) validator,
     int? maxLength,
     bool isCompulsory = false,
+    bool obscureText = false,
+    Widget? suffixIcon,
     bool? applyTitleCase,
     TextCapitalization? textCapitalization,
     List<TextInputFormatter>? inputFormatters,
     FocusNode? focusNode,
   }) {
     final capitalizeWords = applyTitleCase ??
-        (textInputType == TextInputType.name ||
-            textInputType == TextInputType.text);
+        (!obscureText &&
+            (textInputType == TextInputType.name ||
+                textInputType == TextInputType.text));
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: TextFormField(
         controller: controller,
         focusNode: focusNode,
+        obscureText: obscureText,
         keyboardType: textInputType,
         textCapitalization: textCapitalization ??
             (capitalizeWords
@@ -796,7 +849,10 @@ class _RegisterPageState extends State<RegisterPage> {
         cursorColor: Theme.of(context).primaryColor,
         maxLength: maxLength,
         decoration: _inputDecoration(
-            label: label, hint: hint, isCompulsory: isCompulsory),
+          label: label,
+          hint: hint,
+          isCompulsory: isCompulsory,
+        ).copyWith(suffixIcon: suffixIcon),
       ),
     );
   }
@@ -1175,5 +1231,25 @@ class _RegisterPageState extends State<RegisterPage> {
   String? _pincodeValidator(String? value) {
     if (value == null || value.trim().isEmpty) return 'Pincode is required';
     return RegExp(r'^\d{6}$').hasMatch(value.trim()) ? null : 'Enter 6 digits';
+  }
+
+  String? _passwordValidator(String? value) {
+    if (value == null || value.trim().isEmpty) {
+      return 'Password is required';
+    }
+    if (value.trim().length < 6) {
+      return 'Password must be at least 6 characters';
+    }
+    return null;
+  }
+
+  String? _confirmPasswordValidator(String? value, String password) {
+    if (value == null || value.trim().isEmpty) {
+      return 'Confirm password is required';
+    }
+    if (value.trim() != password.trim()) {
+      return 'Passwords do not match';
+    }
+    return null;
   }
 }

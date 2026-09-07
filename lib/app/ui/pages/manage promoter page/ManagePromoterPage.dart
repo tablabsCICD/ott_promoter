@@ -310,16 +310,16 @@ class _ManagePromoterPageState extends State<ManagePromoterPage> {
 
   List<String> _allowedLevelsByCurrent(String level) {
     if (level == 'National') {
-      return ['State Level', 'District Level', 'Taluka Level', 'Influencer Level'];
+      return ['State', 'District', 'Taluka', 'Influencer'];
     }
     if (level == 'State') {
-      return ['District Level', 'Taluka Level', 'Influencer Level'];
+      return ['District', 'Taluka', 'Influencer'];
     }
     if (level == 'District') {
-      return ['Taluka Level', 'Influencer Level'];
+      return ['Taluka', 'Influencer'];
     }
     if (level == 'Taluka') {
-      return ['Influencer Level'];
+      return ['Influencer'];
     }
     return [];
   }

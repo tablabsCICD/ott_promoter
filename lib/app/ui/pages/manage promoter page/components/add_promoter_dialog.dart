@@ -53,19 +53,10 @@ class _AddPromoterDialogState extends State<AddPromoterDialog> {
   }
 
   void _initLevels() {
-    if (widget.selectedPromoterLevel == 'National') {
-      levels = ['State', 'District', 'Taluka', 'Influencer'];
-      selectedLevel = 'State';
-    } else if (widget.selectedPromoterLevel == 'State') {
-      levels = ['District', 'Taluka', 'Influencer'];
-      selectedLevel = 'District';
-    } else if (widget.selectedPromoterLevel == 'District') {
-      levels = ['Taluka', 'Influencer'];
-      selectedLevel = 'Taluka';
-    } else {
-      levels = ['Influencer'];
-      selectedLevel = 'Influencer';
-    }
+    levels = ['National', 'State', 'District', 'Taluka', 'Influencer'];
+    selectedLevel = levels.contains(widget.selectedPromoterLevel)
+        ? widget.selectedPromoterLevel
+        : 'National';
     setState(() {});
   }
 
