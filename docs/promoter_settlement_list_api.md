@@ -46,7 +46,7 @@ Authorization: Bearer eyJhbGciOi...
 
 ```bash
 curl --request GET \
-  'https://filmytell.in/ott/api/settlements/promoter/248?level=District&page=0&size=10' \
+  'https://filmytell.com/ott/api/settlements/promoter/248?level=District&page=0&size=10' \
   --header 'Authorization: Bearer <access-token>' \
   --header 'Content-Type: application/json'
 ```

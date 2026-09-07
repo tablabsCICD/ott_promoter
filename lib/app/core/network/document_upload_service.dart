@@ -4,13 +4,19 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart';
 import 'package:promoter_ott/app/core/constant/api_constant.dart';
 import 'package:promoter_ott/app/core/storage/storage_service.dart';
 
-Future<String?> uploadDocument(File file, {bool includeAuth = true}) {
+Future<String?> uploadDocument(
+  File file, {
+  bool includeAuth = true,
+  String fieldName = 'file',
+}) {
   return DocumentUploadService.uploadDocument(
     file,
     includeAuth: includeAuth,
+    fieldName: fieldName,
   );
 }
 
@@ -20,6 +26,7 @@ class DocumentUploadService {
   static Future<String?> uploadDocument(
     File file, {
     bool includeAuth = true,
+    String fieldName = 'file',
   }) async {
     if (kIsWeb) {
       return _fail(
@@ -33,7 +40,16 @@ class DocumentUploadService {
     final request = await _baseRequest(includeAuth: includeAuth);
     if (request == null) return null;
 
-    request.files.add(await http.MultipartFile.fromPath('file', file.path));
+    final fileName = file.path.split(Platform.pathSeparator).last;
+    final contentType = _getMediaType(fileName);
+
+    request.files.add(
+      await http.MultipartFile.fromPath(
+        fieldName,
+        file.path,
+        contentType: contentType,
+      ),
+    );
     return _send(request);
   }
 
@@ -41,6 +57,7 @@ class DocumentUploadService {
     required List<int> bytes,
     required String fileName,
     bool includeAuth = true,
+    String fieldName = 'file',
   }) async {
     if (bytes.isEmpty) {
       return _fail('Invalid file selected.');
@@ -49,10 +66,43 @@ class DocumentUploadService {
     final request = await _baseRequest(includeAuth: includeAuth);
     if (request == null) return null;
 
+    final contentType = _getMediaType(fileName);
+
     request.files.add(
-      http.MultipartFile.fromBytes('file', bytes, filename: fileName),
+      http.MultipartFile.fromBytes(
+        fieldName,
+        bytes,
+        filename: fileName,
+        contentType: contentType,
+      ),
     );
     return _send(request);
+  }
+
+  static MediaType _getMediaType(String fileName) {
+    final ext = fileName.split('.').last.toLowerCase();
+    switch (ext) {
+      case 'jpg':
+      case 'jpeg':
+        return MediaType('image', 'jpeg');
+      case 'png':
+        return MediaType('image', 'png');
+      case 'gif':
+        return MediaType('image', 'gif');
+      case 'webp':
+        return MediaType('image', 'webp');
+      case 'pdf':
+        return MediaType('application', 'pdf');
+      case 'doc':
+        return MediaType('application', 'msword');
+      case 'docx':
+        return MediaType(
+          'application',
+          'vnd.openxmlformats-officedocument.wordprocessingml.document',
+        );
+      default:
+        return MediaType('application', 'octet-stream');
+    }
   }
 
   static Future<http.MultipartRequest?> _baseRequest({
@@ -84,7 +134,7 @@ class DocumentUploadService {
 METHOD: ${request.method}
 API: ${request.url}
 HEADERS: $safeHeaders
-FILES: ${request.files.map((file) => '${file.field}=${file.filename} (${file.length} bytes)').join(', ')}
+FILES: ${request.files.map((file) => '${file.field}=${file.filename} (${file.length} bytes, contentType=${file.contentType})').join(', ')}
 =============================================
 ''');
     try {
@@ -110,10 +160,18 @@ BODY: $responseBody
         return _fail('Unsupported document type.');
       }
 
-      if (_isSuccessStatus(streamedResponse.statusCode) &&
-          decoded['success'] == true) {
-        final fileUrl = _extractFileUrl(decoded);
-        if (fileUrl != null) return fileUrl;
+      if (_isSuccessStatus(streamedResponse.statusCode)) {
+        // If body explicitly marks success as false, treat as error
+        if (decoded['success'] == false) {
+          return _fail(
+            _messageFromBody(decoded) ??
+                'File upload failed with status ${streamedResponse.statusCode}.',
+          );
+        }
+
+        final fileUrl = _extractFileUrl(decoded, responseBody);
+        if (fileUrl != null && fileUrl.isNotEmpty) return fileUrl;
+
         return _fail('File uploaded but URL was missing from response.');
       }
 
@@ -170,8 +228,30 @@ $stackTrace
   static bool _isSuccessStatus(int statusCode) =>
       statusCode >= 200 && statusCode < 300;
 
-  static String? _extractFileUrl(Map<String, dynamic> body) {
+  static String? _extractFileUrl(Map<String, dynamic> body, String rawBody) {
+    final trimmedRaw = rawBody.trim();
+
+    // 1. Check if raw body is a plain string URL or json-quoted string URL
+    if (trimmedRaw.isNotEmpty) {
+      String unquoted = trimmedRaw;
+      if (trimmedRaw.startsWith('"') &&
+          trimmedRaw.endsWith('"') &&
+          trimmedRaw.length > 2) {
+        unquoted = trimmedRaw.substring(1, trimmedRaw.length - 1).trim();
+      }
+      if (_isValidUrlFormat(unquoted)) {
+        return _normalizeUrl(unquoted);
+      }
+    }
+
+    // 2. Check if data field itself is a direct string URL
     final data = body['data'];
+    if (data is String && data.trim().isNotEmpty) {
+      if (_isValidUrlFormat(data.trim())) {
+        return _normalizeUrl(data.trim());
+      }
+    }
+
     if (data is Map) {
       final exactUrl = data['fileUrl']?.toString().trim() ?? '';
       if (exactUrl.isNotEmpty) return _normalizeUrl(exactUrl);
@@ -185,11 +265,15 @@ $stackTrace
       'downloadUrl',
       'path',
       'location',
+      'filePath',
+      'file_url',
     };
 
     String? visit(dynamic value, {bool allowString = false}) {
       if (allowString && value is String && value.trim().isNotEmpty) {
-        return _normalizeUrl(value.trim());
+        if (_isValidUrlFormat(value.trim())) {
+          return _normalizeUrl(value.trim());
+        }
       }
 
       if (value is Map) {
@@ -214,7 +298,26 @@ $stackTrace
       return null;
     }
 
-    return visit(body['data'], allowString: true) ?? visit(body);
+    return visit(body['data'], allowString: true) ??
+        visit(body, allowString: true);
+  }
+
+  static bool _isValidUrlFormat(String str) {
+    if (str.isEmpty) return false;
+    final lower = str.toLowerCase();
+    if (lower.startsWith('http://') || lower.startsWith('https://')) return true;
+    if (str.contains('/') &&
+        (lower.endsWith('.jpg') ||
+            lower.endsWith('.jpeg') ||
+            lower.endsWith('.png') ||
+            lower.endsWith('.pdf') ||
+            lower.endsWith('.webp') ||
+            lower.endsWith('.gif') ||
+            lower.endsWith('.doc') ||
+            lower.endsWith('.docx'))) {
+      return true;
+    }
+    return false;
   }
 
   static String _normalizeUrl(String url) {

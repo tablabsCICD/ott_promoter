@@ -17,6 +17,7 @@ class SavePromoterWithUserRequest {
   String? lastName;
   String? level;
   String? mobileNumber;
+  String? password;
   String? pincode;
   int? promoterId;
   String? promoterName;
@@ -44,6 +45,7 @@ class SavePromoterWithUserRequest {
     this.lastName,
     this.level,
     this.mobileNumber,
+    this.password,
     this.pincode,
     this.promoterId,
     this.promoterName,
@@ -73,6 +75,7 @@ class SavePromoterWithUserRequest {
         lastName: json["lastName"],
         level: json["level"],
         mobileNumber: json["mobileNumber"],
+        password: json["password"],
         pincode: json["pincode"],
         promoterId: json["promoterId"],
         promoterName: json["promoterName"],
@@ -101,6 +104,7 @@ class SavePromoterWithUserRequest {
       "lastName": lastName,
       "level": level,
       "mobileNumber": mobileNumber,
+      "password": password,
       "pincode": pincode,
       "promoterId": promoterId,
       "promoterName": promoterName,

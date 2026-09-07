@@ -51,19 +51,10 @@ class _AddPromoterWithUserDialogState extends State<AddPromoterWithUserDialog> {
   }
 
   void _initLevels() {
-    if (widget.selectedPromoterLevel == 'National') {
-      levels = ['State', 'District', 'Taluka', 'Influencer'];
-      selectedLevel = 'State';
-    } else if (widget.selectedPromoterLevel == 'State') {
-      levels = ['District', 'Taluka', 'Influencer'];
-      selectedLevel = 'District';
-    } else if (widget.selectedPromoterLevel == 'District') {
-      levels = ['Taluka', 'Influencer'];
-      selectedLevel = 'Taluka';
-    } else {
-      levels = ['Influencer'];
-      selectedLevel = 'Influencer';
-    }
+    levels = ['National', 'State', 'District', 'Taluka', 'Influencer'];
+    selectedLevel = levels.contains(widget.selectedPromoterLevel)
+        ? widget.selectedPromoterLevel
+        : 'National';
     setState(() {});
   }
 
@@ -307,7 +298,7 @@ class _AddPromoterWithUserDialogState extends State<AddPromoterWithUserDialog> {
                   createdDate: DateTime.now().toString().split(' ')[0],
                   dob: dateOfBirthController.text.trim(),
                   level: selectedLevel,
-                  role: "PROMOTER",
+                  role: selectedLevel == 'Influencer' ? 'Influencer' : "PROMOTER",
                   addressProof: '',
                   identityProof: '',
                   bankProof: '',

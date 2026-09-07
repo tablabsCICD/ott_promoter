@@ -32,6 +32,8 @@ class RegisterProvider extends ChangeNotifier {
     'mobileNumber': 0,
     'mobileNumber2': 0,
     'email': 0,
+    'password': 0,
+    'confirmPassword': 0,
     'dob': 0,
     'gender': 0,
     'maritalStatus': 0,
@@ -64,6 +66,9 @@ class RegisterProvider extends ChangeNotifier {
   final TextEditingController mobileNumberController = TextEditingController();
   final TextEditingController mobileNumber2Controller = TextEditingController();
   final TextEditingController emailController = TextEditingController();
+  final TextEditingController passwordController = TextEditingController();
+  final TextEditingController confirmPasswordController =
+      TextEditingController();
   final TextEditingController dobController = TextEditingController();
   final TextEditingController educationController = TextEditingController();
   final TextEditingController workExperienceController =
@@ -103,6 +108,13 @@ class RegisterProvider extends ChangeNotifier {
   File? identityProof;
   File? addressProof;
   File? bankProof;
+
+  String livePhotoUrl = '';
+  String aadharUrl = '';
+  String panUrl = '';
+  String identityProofUrl = '';
+  String addressProofUrl = '';
+  String bankProofUrl = '';
   Map<String, List<int>>? _webDocumentBytes;
   Map<String, String>? _webDocumentNames;
 
@@ -251,6 +263,13 @@ class RegisterProvider extends ChangeNotifier {
       }
       livePhoto = File(image.path);
       notifyListeners();
+
+      try {
+        livePhotoUrl = await _uploadFile('livePhoto', livePhoto);
+      } catch (e) {
+        debugPrint('Immediate upload failed for livePhoto: $e');
+        // Let it retry on final submit if it failed here
+      }
     }
   }
 
@@ -297,6 +316,29 @@ class RegisterProvider extends ChangeNotifier {
     }
 
     notifyListeners();
+
+    try {
+      final url = await _uploadFile(type, file);
+      switch (type) {
+        case 'aadharCard':
+          aadharUrl = url;
+          break;
+        case 'panCard':
+          panUrl = url;
+          break;
+        case 'identityProof':
+          identityProofUrl = url;
+          break;
+        case 'addressProof':
+          addressProofUrl = url;
+          break;
+        case 'bankProof':
+          bankProofUrl = url;
+          break;
+      }
+    } catch (e) {
+      debugPrint('Immediate upload failed for $type: $e');
+    }
   }
 
   void clearDocument(String type) {
@@ -305,22 +347,28 @@ class RegisterProvider extends ChangeNotifier {
     switch (type) {
       case 'livePhoto':
         livePhoto = null;
+        livePhotoUrl = '';
         break;
       case 'aadharCard':
         aadharCard = null;
+        aadharUrl = '';
         break;
       case 'panCard':
         panCard = null;
+        panUrl = '';
         break;
 
       case 'identityProof':
         identityProof = null;
+        identityProofUrl = '';
         break;
       case 'addressProof':
         addressProof = null;
+        addressProofUrl = '';
         break;
       case 'bankProof':
         bankProof = null;
+        bankProofUrl = '';
         break;
     }
 
@@ -362,6 +410,17 @@ class RegisterProvider extends ChangeNotifier {
     if (email.isNotEmpty &&
         !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
       errors['email'] = 'Enter a valid email';
+    }
+
+    final password = value(passwordController);
+    required('password', password, 'Password is required');
+    if (password.isNotEmpty && password.length < 6) {
+      errors['password'] = 'Password must be at least 6 characters';
+    }
+    final confirmPassword = value(confirmPasswordController);
+    required('confirmPassword', confirmPassword, 'Confirm password is required');
+    if (confirmPassword.isNotEmpty && confirmPassword != password) {
+      errors['confirmPassword'] = 'Passwords do not match';
     }
 
     final dob = value(dobController);
@@ -433,10 +492,10 @@ class RegisterProvider extends ChangeNotifier {
       fileUrl = await DocumentUploadService.uploadDocumentBytes(
         bytes: bytes,
         fileName: fileName,
-        includeAuth: false,
+        includeAuth: true,
       );
     } else {
-      fileUrl = await uploadDocument(file, includeAuth: false);
+      fileUrl = await uploadDocument(file, includeAuth: true);
     }
     if (fileUrl == null || fileUrl.isEmpty) {
       throw Exception(
@@ -467,25 +526,54 @@ class RegisterProvider extends ChangeNotifier {
 
     try {
       final registeredMobile = mobileNumberController.text.trim();
-      final livePhotoUrl = await _uploadFile('livePhoto', livePhoto);
-      final aadharUrl = await _uploadFile('aadharCard', aadharCard);
-      final panUrl = await _uploadFile('panCard', panCard);
-      final identityProofUrl =
-          await _uploadFile('identityProof', identityProof);
-      final addressProofUrl = await _uploadFile('addressProof', addressProof);
-      final bankProofUrl = await _uploadFile('bankProof', bankProof);
+      
+      String finalLivePhotoUrl = this.livePhotoUrl;
+      if (finalLivePhotoUrl.isEmpty && livePhoto != null) {
+        finalLivePhotoUrl = await _uploadFile('livePhoto', livePhoto);
+        this.livePhotoUrl = finalLivePhotoUrl;
+      }
+
+      String finalAadharUrl = this.aadharUrl;
+      if (finalAadharUrl.isEmpty && aadharCard != null) {
+        finalAadharUrl = await _uploadFile('aadharCard', aadharCard);
+        this.aadharUrl = finalAadharUrl;
+      }
+
+      String finalPanUrl = this.panUrl;
+      if (finalPanUrl.isEmpty && panCard != null) {
+        finalPanUrl = await _uploadFile('panCard', panCard);
+        this.panUrl = finalPanUrl;
+      }
+
+      String finalIdentityProofUrl = this.identityProofUrl;
+      if (finalIdentityProofUrl.isEmpty && identityProof != null) {
+        finalIdentityProofUrl = await _uploadFile('identityProof', identityProof);
+        this.identityProofUrl = finalIdentityProofUrl;
+      }
+
+      String finalAddressProofUrl = this.addressProofUrl;
+      if (finalAddressProofUrl.isEmpty && addressProof != null) {
+        finalAddressProofUrl = await _uploadFile('addressProof', addressProof);
+        this.addressProofUrl = finalAddressProofUrl;
+      }
+
+      String finalBankProofUrl = this.bankProofUrl;
+      if (finalBankProofUrl.isEmpty && bankProof != null) {
+        finalBankProofUrl = await _uploadFile('bankProof', bankProof);
+        this.bankProofUrl = finalBankProofUrl;
+      }
 
       final payload = {
         'access': 'true',
-        'addressProof': addressProofUrl,
-        'adharCard': aadharUrl,
+        'addressProof': finalAddressProofUrl,
+        'adharCard': finalAadharUrl,
         'area': "",
         'bankAccountNumber': bankAccountController.text.trim(),
         'bankHolderName': bankHolderController.text.trim(),
         'bankIFSCNumber': normalizeIfscCode(bankIfscController.text),
         'bankName': bankNameController.text.trim(),
-        'bankProof': bankProofUrl,
-        'blankCheck': bankProofUrl,
+        'bankProof': finalBankProofUrl,
+        'blankCheck': finalBankProofUrl,
         'city': cityController.text.trim(),
         'country': selectedCountry,
         'createdDate': DateFormat('yyyy-MM-dd').format(DateTime.now()),
@@ -495,14 +583,15 @@ class RegisterProvider extends ChangeNotifier {
         'emailId': emailController.text.trim(),
         'firstName': firstNameController.text.trim(),
         'gender': selectedGender,
-        'identityProof': identityProofUrl,
+        'identityProof': finalIdentityProofUrl,
         'lastName': lastNameController.text.trim(),
         'level': selectedLevel,
-        'livePhoto': livePhotoUrl,
+        'livePhoto': finalLivePhotoUrl,
         'maritalStatus': selectedMaritalStatus,
         'mobileNumber': mobileNumberController.text.trim(),
         'mobileNumber2': mobileNumber2Controller.text.trim(),
-        'panCard': panUrl,
+        'panCard': finalPanUrl,
+        'password': passwordController.text.trim(),
         'pincode': pincodeController.text.trim(),
         'promoterId': 0,
         'promoterName': promoterName,
@@ -629,6 +718,8 @@ BODY: ${response.body}
     mobileNumberController.clear();
     mobileNumber2Controller.clear();
     emailController.clear();
+    passwordController.clear();
+    confirmPasswordController.clear();
     dobController.clear();
     educationController.clear();
     workExperienceController.clear();
@@ -675,6 +766,8 @@ BODY: ${response.body}
     mobileNumberController.dispose();
     mobileNumber2Controller.dispose();
     emailController.dispose();
+    passwordController.dispose();
+    confirmPasswordController.dispose();
     dobController.dispose();
     educationController.dispose();
     workExperienceController.dispose();

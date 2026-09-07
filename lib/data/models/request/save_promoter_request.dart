@@ -12,6 +12,7 @@ class SavePromoterRequest {
   int? id;
   String? identityProof;
   String? level;
+  String? password;
   String? pincode;
   int? promoterId;
   String? promoterName;
@@ -34,6 +35,7 @@ class SavePromoterRequest {
     this.id,
     this.identityProof,
     this.level,
+    this.password,
     this.pincode,
     this.promoterId,
     this.promoterName,
@@ -58,6 +60,7 @@ class SavePromoterRequest {
         id: json["id"],
         identityProof: json["identityProof"],
         level: json["level"],
+        password: json["password"],
         pincode: json["pincode"],
         promoterId: json["promoterId"],
         promoterName: json["promoterName"],
@@ -81,6 +84,7 @@ class SavePromoterRequest {
         "id": id,
         "identityProof": identityProof,
         "level": level,
+        "password": password,
         "pincode": pincode,
         "promoterId": promoterId,
         "promoterName": promoterName,

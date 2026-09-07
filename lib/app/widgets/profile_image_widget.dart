@@ -36,9 +36,7 @@ class ProfileImageWidget extends StatelessWidget {
     }
 
     // Handle relative paths
-    final baseUri = Uri.parse(ApiConstant.baseUrl);
-    final normalizedPath = trimmed.startsWith('/') ? trimmed : '/$trimmed';
-    return '${baseUri.scheme}://${baseUri.host}$normalizedPath';
+    return Uri.parse(ApiConstant.baseUrl).resolve(trimmed).toString();
   }
 
   @override
