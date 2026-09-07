@@ -1,7 +1,8 @@
 // ignore_for_file: deprecated_member_use
 
-import 'dart:typed_data';
 import 'dart:ui' as ui;
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -13,7 +14,6 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 
 class ShowReferralQr {
-  static final GlobalKey _qrKey = GlobalKey();
   static bool _isSharing = false;
 
   static String buildReferralLink(User? user) {
@@ -32,45 +32,67 @@ class ShowReferralQr {
     return 'Join Filmytell using my referral code $code: $link';
   }
 
-  static Future<void> _shareQr(
-      BuildContext context, User? user) async {
+  static Future<void> _exportQr(
+    BuildContext context,
+    User? user,
+    GlobalKey qrKey, {
+    required bool save,
+  }) async {
     if (_isSharing) return;
     _isSharing = true;
     try {
-      final renderObject = _qrKey.currentContext?.findRenderObject();
+      final box = context.findRenderObject() as RenderBox;
+      final shareOrigin = box.localToGlobal(Offset.zero) & box.size;
+      // Wait for the QR to finish painting before capturing its pixels.
+      await WidgetsBinding.instance.endOfFrame;
+      final renderObject = qrKey.currentContext?.findRenderObject();
       if (renderObject is! RenderRepaintBoundary) {
         throw StateError('QR image is not ready');
       }
 
       final ui.Image image = await renderObject.toImage(pixelRatio: 3);
-      final ByteData? byteData =
-          await image.toByteData(format: ui.ImageByteFormat.png);
-      image.dispose();
-      if (byteData == null) throw StateError('Unable to create QR image');
-
-      final Uint8List pngBytes = byteData.buffer.asUint8List();
-      final qrFile = XFile.fromData(
-        pngBytes,
-        mimeType: 'image/png',
-        name: 'filmytell_referral_qr.png',
-      );
-
-      final shareMessage = buildShareMessage(user);
-
-      await Share.shareXFiles(
-        [qrFile],
-        text: shareMessage,
-        subject: 'Filmytell referral QR',
-        fileNameOverrides: const ['filmytell_referral_qr.png'],
-      );
-      if (context.mounted) {
-        CustomToast.show(context, 'QR code saved and ready to share.', isSuccess: true);
+      late final ByteData? byteData;
+      try {
+        byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+      } finally {
+        image.dispose();
       }
-    } catch (e) {
+      if (byteData == null) throw StateError('Unable to create QR image');
+      if (!context.mounted) return;
+
+      final pngBytes = byteData.buffer.asUint8List(
+        byteData.offsetInBytes,
+        byteData.lengthInBytes,
+      );
+      const fileName = 'filmytell_referral_qr.png';
+      if (save && !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
+        final path = await FilePicker.platform.saveFile(
+          dialogTitle: 'Save QR',
+          fileName: fileName,
+          type: FileType.custom,
+          allowedExtensions: ['png'],
+          bytes: pngBytes,
+        );
+        if (path != null && context.mounted) {
+          CustomToast.show(context, 'QR code saved to Files.', isSuccess: true);
+        }
+      } else {
+        await Share.shareXFiles(
+          [XFile.fromData(pngBytes, mimeType: 'image/png', name: fileName)],
+          text: buildShareMessage(user),
+          subject: 'Filmytell referral QR',
+          fileNameOverrides: const [fileName],
+          sharePositionOrigin: shareOrigin,
+        );
+      }
+    } catch (e, stack) {
+      debugPrint('QR export failed: $e\n$stack');
       if (context.mounted) {
         CustomToast.show(
           context,
-          'Unable to save/share QR code. Please try again.',
+          save
+              ? 'Unable to save QR code. Please try again.'
+              : 'Unable to share QR code. Please try again.',
           isSuccess: false,
         );
       }
@@ -81,6 +103,7 @@ class ShowReferralQr {
 
   static void show(BuildContext context, User? user) {
     final theme = Theme.of(context);
+    final qrKey = GlobalKey();
 
     final referralCode = (user?.refferCode ?? '').trim();
     final referralLink = buildReferralLink(user);
@@ -93,9 +116,10 @@ class ShowReferralQr {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         child: ConstrainedBox(
           constraints: BoxConstraints(
-            maxWidth: ResponsiveWidget.isMobile(context) ? double.infinity : 450,
+            maxWidth:
+                ResponsiveWidget.isMobile(context) ? double.infinity : 450,
           ),
-          child: Padding(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.all(20),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -115,7 +139,8 @@ class ShowReferralQr {
                     const SizedBox(width: 8),
                     Flexible(
                       child: Text(
-                        '${user?.firstName ?? ''} ${user?.lastName ?? ''}'.trim(),
+                        '${user?.firstName ?? ''} ${user?.lastName ?? ''}'
+                            .trim(),
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
@@ -134,7 +159,8 @@ class ShowReferralQr {
                     padding: const EdgeInsets.all(24.0),
                     child: Column(
                       children: [
-                        Icon(Icons.qr_code_2_outlined, size: 64, color: theme.disabledColor),
+                        Icon(Icons.qr_code_2_outlined,
+                            size: 64, color: theme.disabledColor),
                         const SizedBox(height: 12),
                         Text(
                           'No Referral Code Available',
@@ -165,7 +191,7 @@ class ShowReferralQr {
                       borderRadius: BorderRadius.circular(16),
                     ),
                     child: RepaintBoundary(
-                      key: _qrKey,
+                      key: qrKey,
                       child: Container(
                         color: Colors.white,
                         padding: const EdgeInsets.all(16),
@@ -224,7 +250,8 @@ class ShowReferralQr {
                       OutlinedButton.icon(
                         onPressed: () {
                           Clipboard.setData(ClipboardData(text: referralCode));
-                          CustomToast.show(context, 'Referral code copied!', isSuccess: true);
+                          CustomToast.show(context, 'Referral code copied!',
+                              isSuccess: true);
                         },
                         icon: const Icon(Icons.copy, size: 16),
                         label: const Text('Copy Code'),
@@ -232,25 +259,37 @@ class ShowReferralQr {
                       OutlinedButton.icon(
                         onPressed: () {
                           Clipboard.setData(ClipboardData(text: referralLink));
-                          CustomToast.show(context, 'Referral link copied!', isSuccess: true);
+                          CustomToast.show(context, 'Referral link copied!',
+                              isSuccess: true);
                         },
                         icon: const Icon(Icons.link, size: 16),
                         label: const Text('Copy Link'),
                       ),
-                      FilledButton.icon(
-                        onPressed: () async {
-                          final msg = buildShareMessage(user);
-                          await Share.share(msg);
-                        },
-                        icon: const Icon(Icons.share, size: 16),
-                        label: const Text('Share'),
+                      Builder(
+                        builder: (buttonContext) => FilledButton.icon(
+                          onPressed: () => _exportQr(
+                            buttonContext,
+                            user,
+                            qrKey,
+                            save: false,
+                          ),
+                          icon: const Icon(Icons.share, size: 16),
+                          label: const Text('Share'),
+                        ),
                       ),
-                      FilledButton.icon(
-                        onPressed: () => _shareQr(context, user),
-                        icon: const Icon(Icons.download, size: 16),
-                        label: const Text('Save QR'),
-                        style: FilledButton.styleFrom(
-                          backgroundColor: theme.colorScheme.secondary,
+                      Builder(
+                        builder: (buttonContext) => FilledButton.icon(
+                          onPressed: () => _exportQr(
+                            buttonContext,
+                            user,
+                            qrKey,
+                            save: true,
+                          ),
+                          icon: const Icon(Icons.download, size: 16),
+                          label: const Text('Save QR'),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: theme.colorScheme.secondary,
+                          ),
                         ),
                       ),
                     ],

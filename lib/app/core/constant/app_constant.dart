@@ -1,5 +1,5 @@
 class AppConstant {
-  static const String appVersion = "1.1.0"; // 9
+  static const String appVersion = "1.0.0"; // 3
   static final String GOOGLE_KEY = "AIzaSyAm332fBuy8QoCC6ZFv7pizIqdmaT-jz30";
   static const playStoreLink =
       "https://play.google.com/store/apps/details?id=com.filmytell.partner";
